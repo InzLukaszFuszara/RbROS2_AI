@@ -1,7 +1,8 @@
 # ROADMAP — RbROS2 (bindingi Ruby do `rclcpp`, ROS 2 Jazzy)
 
 Legenda statusu: `✅` zrobione, `⬜` zaplanowane, `n/d` nie dotyczy Ruby
-(uzasadnienie w kolumnie Ruby). Wersja 1.0 = 100% wierszy `✅` lub `n/d`.
+(uzasadnienie w kolumnie Ruby). Wersja 1.0 = 100% wierszy `✅` lub `n/d`
+w sekcjach 0.x; wersje 1.x — w swoich sekcjach (pakiety towarzyszące).
 Zasady nazewnictwa: `KNOWLEDGE.md`.
 
 ## Milestones
@@ -18,6 +19,9 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 0.8.0 | **Completeness** ✅ | interfejsy węzła (`node_interfaces`), warianty makr logowania, wyjątki, `QosOverridingOptions`, odroczona odpowiedź serwisu, wiele kontekstów | ~98% |
 | 0.9.0 | **API freeze** ✅ | zamrożenie API (nazwy zgodne z konwencjami Ruby), pełne rdoc, `examples/`, testy integracyjne między procesami, benchmark | 100% (beta) |
 | 1.0.0 | **Stable** | 100% API `rclcpp`, stabilne API gemu | 100% |
+| 1.1.0 | **Actions** | `rclcpp_action`: serwer i klient akcji, uchwyty celów, typy akcji ładowane w czasie działania | 100% `rclcpp` + `rclcpp_action` |
+| 1.2.0 | **Lifecycle** | `rclcpp_lifecycle`: `LifecycleNode`, stany i przejścia, `LifecyclePublisher`, encje zarządzane | + `rclcpp_lifecycle` |
+| 1.3.0 | **Components** | `rclcpp_components`: `ComponentManager`, `ComponentManagerIsolated`, `NodeFactory`, komponenty C++ i Ruby | + `rclcpp_components` |
 
 ## Tabela funkcji: `rclcpp` → gem Ruby
 
@@ -453,3 +457,154 @@ Zmiany nazw w 0.9.0 (bez aliasów):
 
 Od 1.0.0 publiczne API podlega [Semantic Versioning](https://semver.org/):
 zmiany łamiące tylko w nowej wersji głównej.
+
+## Wersje 1.x — pakiety towarzyszące `rclcpp`
+
+Po 1.0.0 gem obejmuje kolejne pakiety z repozytorium `rclcpp` (Jazzy), każdy
+w osobnej wersji pomocniczej (nowe API bez zmian łamiących API 1.0, SemVer).
+Kolejność wynika z zależności:
+
+1. **1.1.0 `rclcpp_action`** — zależy tylko od `rclcpp` (i `rcl_action`).
+   Akcje są najczęściej używane, a 1.2 i 1.3 korzystają z nich w testach.
+2. **1.2.0 `rclcpp_lifecycle`** — zależy tylko od `rclcpp`; po 1.1 można od
+   razu sprawdzić serwer i klienta akcji na `LifecycleNode`.
+3. **1.3.0 `rclcpp_components`** — kontener ładuje dowolne węzły (także
+   `LifecycleNode` z 1.2) i potrzebuje executorów z 0.5, więc jest ostatni.
+
+Przestrzenie nazw: `rclcpp_action::` → `RbROS2::Action::`,
+`rclcpp_lifecycle::` → `RbROS2::Lifecycle::`, `rclcpp_components::` →
+`RbROS2::Components::` (`KNOWLEDGE.md`). Wersja 1.x = 100% wierszy jej
+sekcji `✅` lub `n/d`.
+
+### 1.1.0 — Actions (`rclcpp_action`)
+
+| rclcpp_action (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| typesupport akcji (`rosidl_typesupport_cpp::get_action_type_support_handle<ActionT>()`) | wewnętrznie w `RbROS2::ActionDefinition.load` (symbol z biblioteki typesupport, jak `MessageType`) | ⬜ |
+| Typy akcji (`ActionT::Goal` / `Result` / `Feedback`) | `RbROS2::ActionDefinition.load('pkg/action/Name')` → klasa z `::Goal`, `::Result`, `::Feedback` (klasy `Message`) | ⬜ |
+| `ActionT::Impl::*` (`SendGoalService`, `GetResultService`, `CancelGoalService`, `FeedbackMessage`, `GoalStatusMessage`) | n/d — typy wewnętrzne protokołu akcji, obsługiwane natywnie przez `Client` / `Server` | n/d |
+| `rclcpp_action::create_server<ActionT>(node, name, handle_goal, handle_cancel, handle_accepted, options, group)` | `RbROS2::Action.create_server(node, action_type, name, handle_goal:, handle_cancel:, handle_accepted:, options: nil, group: nil)` → `Server` (callbacki: `Proc` / `lambda`) | ⬜ |
+| `create_server<ActionT>(node_base, node_clock, node_logging, node_waitables, name, ...)` | `RbROS2::Action.create_server(node_base_interface, node_clock_interface, node_logging_interface, node_waitables_interface, action_type, name, ...)` (`Node*Interface` z 0.8) | ⬜ |
+| `rcl_action_server_options_t` (`goal_service_qos`, `cancel_service_qos`, `result_service_qos`, `feedback_topic_qos`, `status_topic_qos`, `result_timeout`) | `RbROS2::Action::ServerOptions.new` — atrybuty o tych nazwach (`QoS`, `Duration`) | ⬜ |
+| `rcl_action_server_options_t::allocator` / `rcl_action_client_options_t::allocator` | n/d — alokator C | n/d |
+| `Server::GoalCallback(uuid, goal)` | `handle_goal: ->(goal_id, goal) { :accept_and_execute }` | ⬜ |
+| `Server::CancelCallback(goal_handle)` | `handle_cancel: ->(goal_handle) { :accept }` | ⬜ |
+| `Server::AcceptedCallback(goal_handle)` | `handle_accepted: ->(goal_handle) { }` | ⬜ |
+| `GoalResponse` (`REJECT`, `ACCEPT_AND_EXECUTE`, `ACCEPT_AND_DEFER`) | `:reject`, `:accept_and_execute`, `:accept_and_defer` | ⬜ |
+| `CancelResponse` (`REJECT`, `ACCEPT`) | `:reject`, `:accept` | ⬜ |
+| `Server::Server(...)` (konstruktor publiczny, „użyj `create_server`”) | n/d — tylko przez `RbROS2::Action.create_server` (wymaga interfejsów węzła C++) | n/d |
+| `ServerBase::EntityType` (`GoalService`, `ResultService`, `CancelService`, `Expired`) | `:goal_service`, `:result_service`, `:cancel_service`, `:expired` | ⬜ |
+| `ServerBase` / `ClientBase` jako `Waitable`: `get_number_of_ready_subscriptions/timers/clients/services/guard_conditions()` | `Server#number_of_ready_subscriptions` … `#number_of_ready_guard_conditions` (tak samo `Client`) | ⬜ |
+| `ServerBase` / `ClientBase::take_data()` / `take_data_by_entity_id(id)` / `execute(data)` | `#take_data` / `#take_data_by_entity_id(entity_type)` / `#execute(data)`; `WaitSet#add_waitable(server)` (0.6) | ⬜ |
+| `ServerBase` / `ClientBase::add_to_wait_set(rcl_wait_set_t&)` / `is_ready(rcl_wait_set_t&)` | n/d — struktura rcl; użyj `WaitSet` / executora | n/d |
+| `ServerBase` / `ClientBase::set_on_ready_callback(cb)` / `clear_on_ready_callback()` | `#on_ready { \|count, entity_type\| }` / `#clear_on_ready_callback` (kolejkowane do dispatchera jak `on_new_message`) | ⬜ |
+| `ServerBase` chronione (`call_handle_goal_callback`, `call_handle_cancel_callback`, `create_goal_request`, `publish_status`, `publish_result`, `publish_feedback`, `notify_goal_terminal_state`, …) | n/d — szczegóły implementacji `Server<ActionT>`; „nie do użycia bezpośrednio” | n/d |
+| `ServerGoalHandleBase::is_canceling()` / `is_active()` / `is_executing()` | `ServerGoalHandle#canceling?` / `#active?` / `#executing?` | ⬜ |
+| `ServerGoalHandle::publish_feedback(feedback)` | `ServerGoalHandle#publish_feedback(feedback)` | ⬜ |
+| `ServerGoalHandle::succeed(result)` / `abort(result)` / `canceled(result)` | `#succeed(result)` / `#abort(result)` / `#canceled(result)` | ⬜ |
+| `ServerGoalHandle::execute()` (po `ACCEPT_AND_DEFER`) | `#execute` | ⬜ |
+| `ServerGoalHandle::get_goal()` / `get_goal_id()` | `#goal` / `#goal_id` | ⬜ |
+| `~ServerGoalHandle` (anuluje cel bez stanu końcowego) | to samo przy zwolnieniu uchwytu przez GC | ⬜ |
+| `ServerGoalHandleBase` chronione (`_abort`, `_succeed`, `_cancel_goal`, `_canceled`, `_execute`, `try_canceling`) | n/d — wewnętrzne | n/d |
+| `rclcpp_action::create_client<ActionT>(node, name, group, options)` | `RbROS2::Action.create_client(node, action_type, name, group: nil, options: nil)` → `Client` | ⬜ |
+| `create_client<ActionT>(node_base, node_graph, node_logging, node_waitables, name, group, options)` | `RbROS2::Action.create_client(node_base_interface, node_graph_interface, node_logging_interface, node_waitables_interface, action_type, name, ...)` | ⬜ |
+| `rcl_action_client_options_t` (`goal_service_qos`, `result_service_qos`, `cancel_service_qos`, `feedback_topic_qos`, `status_topic_qos`) | `RbROS2::Action::ClientOptions.new` — atrybuty o tych nazwach | ⬜ |
+| `ClientBase::action_server_is_ready()` | `Client#action_server_is_ready?` | ⬜ |
+| `ClientBase::wait_for_action_server(timeout)` | `Client#wait_for_action_server(timeout = nil)` (przerywalne, bez GVL) | ⬜ |
+| `ClientBase::EntityType` (`GoalClient`, `ResultClient`, `CancelClient`, `FeedbackSubscription`, `StatusSubscription`) | `:goal_client`, `:result_client`, `:cancel_client`, `:feedback_subscription`, `:status_subscription` | ⬜ |
+| `Client::SendGoalOptions` (`goal_response_callback`, `feedback_callback`, `result_callback`) | `RbROS2::Action::Client::SendGoalOptions.new` — atrybuty o tych nazwach (`Proc`) | ⬜ |
+| `Client::async_send_goal(goal, options)` | `Client#async_send_goal(goal, options = nil)` → `Future` (`ClientGoalHandle` lub `nil`, gdy cel odrzucony) | ⬜ |
+| `Client::async_get_result(goal_handle, result_callback)` | `Client#async_get_result(goal_handle) { \|wrapped_result\| }` → `Future` | ⬜ |
+| `Client::async_cancel_goal(goal_handle, cancel_callback)` | `Client#async_cancel_goal(goal_handle) { \|response\| }` → `Future` (`action_msgs/srv/CancelGoal` Response) | ⬜ |
+| `Client::async_cancel_all_goals(cancel_callback)` | `Client#async_cancel_all_goals { \|response\| }` → `Future` | ⬜ |
+| `Client::async_cancel_goals_before(stamp, cancel_callback)` | `Client#async_cancel_goals_before(time) { \|response\| }` → `Future` | ⬜ |
+| `Client::stop_callbacks(goal_handle)` / `stop_callbacks(goal_id)` | `Client#stop_callbacks(goal_handle_or_goal_id)` | ⬜ |
+| `ClientBase` chronione (`generate_goal_id`, `send_goal_request`, `send_result_request`, `send_cancel_request`, `handle_*`, `create_*`, `get_logger`) | n/d — szczegóły implementacji `Client<ActionT>` | n/d |
+| `ClientGoalHandle::get_goal_id()` / `get_goal_stamp()` / `get_status()` | `ClientGoalHandle#goal_id` / `#goal_stamp` (`Time`) / `#status` (`Integer`, stałe `action_msgs/msg/GoalStatus`) | ⬜ |
+| `ClientGoalHandle::is_feedback_aware()` / `is_result_aware()` | `#feedback_aware?` / `#result_aware?` | ⬜ |
+| `ClientGoalHandle` prywatne (`set_feedback_callback`, `set_result_callback`, `async_get_result`, `invalidate`, …; `friend Client`) | n/d — prywatne | n/d |
+| `ClientGoalHandle::WrappedResult` (`goal_id`, `code`, `result`) | `RbROS2::Action::ClientGoalHandle::WrappedResult#goal_id` / `#code` / `#result` | ⬜ |
+| `ResultCode` (`UNKNOWN`, `SUCCEEDED`, `CANCELED`, `ABORTED`) | `:unknown`, `:succeeded`, `:canceled`, `:aborted` | ⬜ |
+| `GoalUUID` (`std::array<uint8_t, 16>`) | `Array` 16 bajtów (jak `Publisher#gid`) | ⬜ |
+| `rclcpp_action::to_string(goal_id)` | `RbROS2::Action.to_string(goal_id)` (format szesnastkowy jak w C++) | ⬜ |
+| `std::less<GoalUUID>` / `std::hash<GoalUUID>` | n/d — `Array#<=>` / `Array#hash` | n/d |
+| `rclcpp_action::convert(GoalUUID, rcl_action_goal_info_t*)` / `convert(rcl_action_goal_info_t, GoalUUID*)` | n/d — struktury rcl | n/d |
+| `GoalStatus` / `GoalInfo` (aliasy `action_msgs/msg/*`) | `RbROS2::Action::GoalStatus` / `GoalInfo` (klasy `Message`) | ⬜ |
+| `DefaultActionStatusQoS` | `RbROS2::Action::DefaultActionStatusQoS.new` | ⬜ |
+| `exceptions::UnknownGoalHandleError` / `UnawareGoalHandleError` | `RbROS2::Action::Exceptions::UnknownGoalHandleError` / `UnawareGoalHandleError` (pochodne `RbROS2::Error`) | ⬜ |
+| `*_SharedPtr`, `RCLCPP_SMART_PTR_DEFINITIONS`, aliasy szablonowe (`Goal`, `Feedback`, `GoalHandle`, `*Callback`) | n/d — typy C++ | n/d |
+
+| Zadanie | Status |
+| --- | --- |
+| Testy jednostkowe (`test/test_action_*.rb`) i integracyjne między procesami (klient/serwer, zgodność z `ros2 action send_goal`) | ⬜ |
+| `examples/action_server.rb`, `examples/action_client.rb`, rdoc, `CHANGELOG.md`, wydanie 1.1.0 | ⬜ |
+
+### 1.2.0 — Lifecycle (`rclcpp_lifecycle`)
+
+| rclcpp_lifecycle (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `LifecycleNode(node_name, options, enable_communication_interface)` / `(node_name, namespace, options, enable_communication_interface)` | `RbROS2::Lifecycle::LifecycleNode.new(name, namespace = '', options: nil, enable_communication_interface: true)` | ⬜ |
+| `LifecycleNode::get_name/get_namespace/get_fully_qualified_name/get_logger/get_clock/now/get_node_options` | te same metody co `Node` (0.1) | ⬜ |
+| `LifecycleNode::create_publisher<MsgT>(topic, qos, options)` | `LifecycleNode#create_publisher(msg_type, topic, qos, options: nil)` → `LifecyclePublisher` | ⬜ |
+| `LifecycleNode::create_subscription` / `create_wall_timer` / `create_timer` / `create_generic_publisher` / `create_generic_subscription` | te same metody co `Node` (0.2, 0.6) | ⬜ |
+| `LifecycleNode::create_client(name, qos, group)` / `create_service(name, callback, qos, group)` | te same metody co `Node` (0.3) | ⬜ |
+| `LifecycleNode::create_client` / `create_service` z `rmw_qos_profile_t` (przestarzałe) | n/d — struktura rmw; użyj wariantu z `QoS` | n/d |
+| `LifecycleNode::create_callback_group` / `for_each_callback_group` | te same metody co `Node` (0.5) | ⬜ |
+| `LifecycleNode` — parametry (`declare_parameter(s)`, `undeclare_parameter`, `has_parameter`, `set_parameter(s)`, `set_parameters_atomically`, `get_parameter(s)`, `get_parameter_or`, `describe_parameter(s)`, `get_parameter_types`, `list_parameters`, `add_/remove_*_set_parameters_callback`) | te same metody co `Node` (0.4; `#parameter?`) | ⬜ |
+| `LifecycleNode` — graf (`get_node_names`, `get_topic_names_and_types`, `get_service_names_and_types(_by_node)`, `count_*`, `get_*_info_by_topic`, `get_graph_event`, `wait_for_graph_change`) | te same metody co `Node` (0.5) | ⬜ |
+| `LifecycleNode::get_node_*_interface()` (11 interfejsów, z `get_node_type_descriptions_interface`) | `#node_*_interface` jak `Node` (0.8) | ⬜ |
+| przeciążenia przyjmujące interfejsy węzła (`rclcpp::spin(node->get_node_base_interface())`, `Executor::add_node`, `AsyncParametersClient`, `rclcpp_action::create_*`) | `RbROS2.spin*`, `Executor#add_node` / `#remove_node`, `AsyncParametersClient.new`, `SyncParametersClient.new`, `RbROS2::Action.create_*` przyjmują `LifecycleNode` | ⬜ |
+| `LifecycleNode::get_current_state()` | `#current_state` → `State` | ⬜ |
+| `LifecycleNode::get_available_states()` / `get_available_transitions()` / `get_transition_graph()` | `#available_states` / `#available_transitions` / `#transition_graph` → `Array` | ⬜ |
+| `LifecycleNode::trigger_transition(transition)` / `trigger_transition(transition_id)` | `#trigger_transition(transition_or_id)` → `State` | ⬜ |
+| `LifecycleNode::trigger_transition(transition, cb_return_code&)` / `(transition_id, cb_return_code&)` | `#trigger_transition(transition_or_id, with_return_code: true)` → `[State, Symbol]` (przeciążenie nierozróżnialne w Ruby) | ⬜ |
+| `LifecycleNode::configure()` / `cleanup()` / `activate()` / `deactivate()` / `shutdown()` | `#configure` / `#cleanup` / `#activate` / `#deactivate` / `#shutdown` → `State` | ⬜ |
+| j.w. z `cb_return_code&` | `#configure(with_return_code: true)` itd. → `[State, Symbol]` | ⬜ |
+| `LifecycleNode::register_on_configure/cleanup/shutdown/activate/deactivate/error(fn)` | `#register_on_configure { \|previous_state\| :success }` itd. | ⬜ |
+| `LifecycleNodeInterface::on_configure/on_cleanup/on_shutdown/on_activate/on_deactivate/on_error(previous_state)` (wirtualne, domyślnie `SUCCESS`) | podklasa Ruby nadpisuje `#on_configure(previous_state)` itd. (domyślnie `:success`); `LifecycleNode#on_activate` / `#on_deactivate` aktywują encje zarządzane — podklasa woła `super` | ⬜ |
+| `LifecycleNodeInterface::CallbackReturn` (`SUCCESS`, `FAILURE`, `ERROR`) | `:success`, `:failure`, `:error` | ⬜ |
+| `LifecycleNode::add_managed_entity(entity)` / `add_timer_handle(timer)` (chronione) | `#add_managed_entity(entity)` / `#add_timer_handle(timer)` (chronione) | ⬜ |
+| usługi stanu (`~/change_state`, `~/get_state`, `~/get_available_states`, `~/get_available_transitions`, `~/get_transition_graph`) i topic `~/transition_event` (`enable_communication_interface`) | tworzone natywnie; test z `ros2 lifecycle` | ⬜ |
+| `State()` / `State(id, label)` | `RbROS2::Lifecycle::State.new(id = nil, label = nil)` | ⬜ |
+| `State::id()` / `label()` / `operator=` / konstruktor kopiujący | `State#id` / `#label` / n/d (`#dup`) | ⬜ |
+| `State(rcl_lifecycle_state_t*)` / `reset()` / argument `allocator` | n/d — struktury rcl / alokator | n/d |
+| `Transition(id, label)` / `Transition(id, label, start, goal)` | `RbROS2::Lifecycle::Transition.new(id, label = '', start_state = nil, goal_state = nil)` | ⬜ |
+| `Transition::id()` / `label()` / `start_state()` / `goal_state()` | `Transition#id` / `#label` / `#start_state` / `#goal_state` | ⬜ |
+| `Transition(rcl_lifecycle_transition_t*)` / `reset()` / argument `allocator` | n/d — struktury rcl / alokator | n/d |
+| `ManagedEntityInterface::on_activate()` / `on_deactivate()` | `RbROS2::Lifecycle::ManagedEntityInterface` — podklasa Ruby nadpisuje `#on_activate` / `#on_deactivate` | ⬜ |
+| `SimpleManagedEntity::on_activate()` / `on_deactivate()` / `is_activated()` | `RbROS2::Lifecycle::SimpleManagedEntity#on_activate` / `#on_deactivate` / `#activated?` | ⬜ |
+| `LifecyclePublisher::publish(msg)` / `publish(unique_ptr)` / `publish(LoanedMessage&&)` | `LifecyclePublisher#publish(msg_or_loaned)` — gdy nieaktywny: jednorazowe ostrzeżenie, brak publikacji | ⬜ |
+| `LifecyclePublisher` dziedziczy `rclcpp::Publisher<MessageT>` | `LifecyclePublisher < Publisher` (metody z 0.2 / 0.6) | ⬜ |
+| `LifecyclePublisher::on_activate()` / `on_deactivate()` / `is_activated()` | `#on_activate` / `#on_deactivate` / `#activated?` | ⬜ |
+| `PublisherOptionsWithAllocator<A>` / `SubscriptionOptionsWithAllocator<A>`, `*_SharedPtr`, alokatory | n/d — szablony / alokatory C++ (`PublisherOptions` / `SubscriptionOptions` z 0.2) | n/d |
+
+| Zadanie | Status |
+| --- | --- |
+| Testy jednostkowe (`test/test_lifecycle_*.rb`) i integracyjne (`ros2 lifecycle set/get/list`, serwer akcji na `LifecycleNode`) | ⬜ |
+| `examples/lifecycle_talker.rb`, rdoc, `CHANGELOG.md`, wydanie 1.2.0 | ⬜ |
+
+### 1.3.0 — Components (`rclcpp_components`)
+
+| rclcpp_components (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `ComponentManager(executor, node_name, node_options)` (podklasa `rclcpp::Node`) | `RbROS2::Components::ComponentManager.new(executor = nil, node_name = 'ComponentManager', options: nil)` (podklasa `Node`; domyślne opcje bez usług i zdarzeń parametrów jak w C++; executor trzymany słabo) | ⬜ |
+| `ComponentManager::get_component_resources(package_name, resource_index)` | `#get_component_resources(package_name, resource_index = 'rclcpp_components')` → `Array<[class_name, library_path]>` | ⬜ |
+| `ComponentManager::create_component_factory(resource)` | `#create_component_factory(resource)` → `NodeFactory` (komponent C++ ładowany przez `class_loader`) | ⬜ |
+| `ComponentManager::set_executor(executor)` | `#executor=` | ⬜ |
+| usługi `~/_container/load_node`, `~/_container/unload_node`, `~/_container/list_nodes` (`composition_interfaces`) | tworzone natywnie; test z `ros2 component load/unload/list` | ⬜ |
+| `ComponentManager` chronione wirtualne: `create_node_options(request)`, `add_node_to_executor(node_id)`, `remove_node_from_executor(node_id)`, `on_load_node`, `on_unload_node`, `on_list_nodes` | podklasa Ruby nadpisuje metody o tych nazwach (chronione) | ⬜ |
+| `ComponentManager::OnLoadNode` / `OnUnloadNode` / `OnListNodes` (przestarzałe) | n/d — użyj `on_load_node` / `on_unload_node` / `on_list_nodes` | n/d |
+| `ComponentManagerIsolated<ExecutorT>` (dedykowany executor i wątek na komponent) | `RbROS2::Components::ComponentManagerIsolated.new(..., executor_class: Executors::SingleThreadedExecutor)` (klasy executorów z 0.5) | ⬜ |
+| `ComponentManagerIsolated::DedicatedExecutorWrapper` | n/d — szczegół implementacji (prywatne) | n/d |
+| `ComponentManagerException` | `RbROS2::Components::ComponentManagerException` (pochodna `RbROS2::Error`) | ⬜ |
+| `NodeFactory::create_node_instance(options)` | `RbROS2::Components::NodeFactory` — podklasa Ruby nadpisuje `#create_node_instance(options)` → `NodeInstanceWrapper`; fabryki komponentów C++ wołane z Ruby | ⬜ |
+| `NodeFactoryTemplate<NodeT>` | `RbROS2::Components::NodeFactoryTemplate.new(node_class)` — `node_class.new(options)` (klasa węzła Ruby, także `LifecycleNode`) | ⬜ |
+| `NodeInstanceWrapper::get_node_instance()` / `get_node_base_interface()` | `NodeInstanceWrapper#node_instance` (węzeł Ruby albo nieprzezroczysty obiekt komponentu C++) / `#node_base_interface` | ⬜ |
+| `RCLCPP_COMPONENTS_REGISTER_NODE(class)` | n/d — rejestruje klasę C++ w `class_loader`; klasy Ruby nie da się załadować z biblioteki współdzielonej. W Ruby: `NodeFactoryTemplate` | n/d |
+| CMake `rclcpp_components_register_node(s)` | n/d — CMake | n/d |
+| programy `component_container`, `component_container_mt`, `component_container_isolated` | n/d — pliki wykonywalne, nie API; ten sam efekt daje `ComponentManager` + executor (przykład w `examples/`) | n/d |
+
+| Zadanie | Status |
+| --- | --- |
+| Testy jednostkowe (`test/test_components_*.rb`) i integracyjne (załadowanie komponentu C++, np. `composition::Talker`, oraz węzła Ruby; `ros2 component`) | ⬜ |
+| `examples/component_container.rb`, rdoc, `CHANGELOG.md`, wydanie 1.3.0 | ⬜ |

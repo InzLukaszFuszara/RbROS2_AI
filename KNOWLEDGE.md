@@ -8,13 +8,16 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 1. Wiążemy **wyłącznie** publiczne API `rclcpp`. Nie rozszerzamy jego
    funkcjonalności: żadnych dodatkowych metod, helperów ani zachowań, których
    nie ma w `rclcpp`.
-2. Pakiety spoza `rclcpp` (`rclcpp_action`, `rclcpp_components`,
-   `rclcpp_lifecycle`) są poza zakresem 1.0.
+2. Wersja 1.0 obejmuje sam pakiet `rclcpp`. Wersje 1.x dodają publiczne API
+   pakietów towarzyszących z repozytorium `rclcpp` (Jazzy), na tych samych
+   zasadach: `rclcpp_action` (1.1), `rclcpp_lifecycle` (1.2),
+   `rclcpp_components` (1.3) — plan w `ROADMAP.md`. Inne pakiety ROS 2 są
+   poza zakresem.
 3. Elementy czysto C++ (szablony metaprogramowania, alokatory, `*_SharedPtr`,
    makra `*_STREAM`) oznaczamy w `ROADMAP.md` jako `n/d` i podajemy
    odpowiednik w Ruby lub uzasadnienie.
-4. Pokrycie 100% w wersji 1.0 = każdy wiersz tabeli w `ROADMAP.md` ma status
-   `✅` albo `n/d`.
+4. Pokrycie 100% w wersji 1.0 = każdy wiersz tabel 0.x w `ROADMAP.md` ma
+   status `✅` albo `n/d`; w wersji 1.x — każdy wiersz jej sekcji.
 
 ## Architektura
 
@@ -114,6 +117,19 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   każdej liczby polityk (`index_sequence`).
 - Serwis z odroczoną odpowiedzią: callback Ruby zwraca `nil`, a natywna klasa
   `Service` wtedy nie wysyła odpowiedzi (`create_service(..., defer_response: true)`).
+- Plan dla 1.x (do potwierdzenia przy implementacji):
+  - Akcje: Jazzy nie ma generycznego klienta/serwera akcji, a
+    `rclcpp_action::Client<ActionT>` / `Server<ActionT>` wymagają typu w czasie
+    kompilacji. Jak w serwisach: podklasy `rclcpp_action::ClientBase` /
+    `ServerBase` (chronione konstruktory przyjmują
+    `rosidl_action_type_support_t`, ładowany z biblioteki typesupport) i własny
+    uchwyt celu na `ServerGoalHandleBase`.
+  - Lifecycle: `LifecyclePublisher<MessageT>` jest szablonem, więc gem ma
+    własny wydawcę (generyczny wydawca + `SimpleManagedEntity`); natywna
+    podklasa `LifecycleNode` przekazuje wirtualne `on_*` do metod Ruby.
+    `LifecycleNode` w Ruby nie dziedziczy po `Node` (jak w C++).
+  - Components: `ComponentManager` w Ruby jest podklasą `Node`; metody
+    chronione wirtualne nadpisywane w Ruby przez natywną podklasę.
 - Nagłówki ROS dołączane przez `-isystem` (ich ostrzeżenia nie są nasze).
 - `lib/rbros2/*.rb` — cienka warstwa Ruby: wartości domyślne argumentów,
   rdoc, konwersje symboli. Bez logiki biznesowej.
@@ -123,6 +139,9 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 | Reguła | C++ | Ruby |
 | --- | --- | --- |
 | przestrzeń nazw | `rclcpp::` | `RbROS2::` |
+| przestrzenie pakietów 1.x | `rclcpp_action::`, `rclcpp_lifecycle::`, `rclcpp_components::` | `RbROS2::Action::`, `RbROS2::Lifecycle::`, `RbROS2::Components::` |
+| kilka callbacków w argumentach | `create_server(..., handle_goal, handle_cancel, handle_accepted)` | argumenty słownikowe z `Proc` (`handle_goal:`) |
+| parametr wyjściowy `T&` obok wyniku | `trigger_transition(t, cb_return_code)` | `with_return_code: true` → `[wynik, kod]` |
 | getter `get_x()` | `get_name()` | `name` |
 | setter `set_x(v)` | `set_level(l)` | `level=` |
 | predykat `is_x()` / `bool` | `is_valid()`, `ok()` | `valid?`, `ok?` |
@@ -143,7 +162,8 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 | `get_x(arg)` / `set_x(arg)` zwracające wynik | `get_parameter(name)`, `set_parameters(list)` | bez zmian (`x=` gubi wynik, `x(arg)` myli z getterem) |
 
 Od 0.9.0 API jest zamrożone (`ROADMAP.md`): zmiana nazwy lub sygnatury
-publicznej metody wymaga decyzji właściciela projektu.
+publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
+1.x w `ROADMAP.md` są propozycją do potwierdzenia przy implementacji.
 
 ## Jakość kodu
 
