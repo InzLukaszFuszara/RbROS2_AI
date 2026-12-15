@@ -3,7 +3,7 @@
 require 'mkmf'
 
 msvc = RbConfig::CONFIG['CC'].to_s.start_with?('cl')
-default_prefix = msvc ? 'C:/dev/ros2_jazzy' : '/opt/ros/jazzy'
+default_prefix = msvc ? 'C:/dev/jazzy/install' : '/opt/ros/jazzy'
 
 ENV.fetch('AMENT_PREFIX_PATH', default_prefix).split(File::PATH_SEPARATOR).each do |prefix|
   prefix = prefix.tr('\\', '/')

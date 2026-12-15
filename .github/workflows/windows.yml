@@ -15,10 +15,10 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 360
     env:
+      # As in BUILDING_WINDOWS.md, step 2.
       ROS_PACKAGES: >-
-        rclcpp rclcpp_action rclcpp_lifecycle rclcpp_components composition
-        rmw_fastrtps_cpp example_interfaces std_msgs rosgraph_msgs statistics_msgs
-        lifecycle_msgs composition_interfaces unique_identifier_msgs action_msgs
+        rclcpp rclcpp_action rclcpp_lifecycle rclcpp_components rmw_fastrtps_cpp
+        std_msgs example_interfaces composition
     steps:
       - uses: actions/checkout@v4
 
@@ -55,12 +55,20 @@ jobs:
             "@call C:\dev\pixi_env.bat"
           ) | Out-File -Encoding ascii C:\dev\build_env.bat
 
-      - name: Cache ROS 2 build
+      - name: ROS 2 cache key
+        id: ros-key
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash C:\dev\ros2.repos, C:\dev\pixi.toml | ForEach-Object Hash) -join ''
+          "key=ros2-jazzy-$((Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($hash + $env:ROS_PACKAGES)))).Hash)" |
+            Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Restore ROS 2 build
         id: ros-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: C:\dev\jazzy\install
-          key: ros2-jazzy-${{ hashFiles('C:/dev/ros2.repos', 'C:/dev/pixi.toml') }}-${{ env.ROS_PACKAGES }}
+          key: ${{ steps.ros-key.outputs.key }}
 
       - name: Build ROS 2 Jazzy from source
         if: steps.ros-cache.outputs.cache-hit != 'true'
@@ -71,6 +79,13 @@ jobs:
           cd /d C:\dev\jazzy
           vcs import --input C:\dev\ros2.repos src || exit /b 1
           colcon build --merge-install --packages-up-to %ROS_PACKAGES% --cmake-args -DBUILD_TESTING=OFF --event-handlers console_direct- > C:\dev\colcon.log 2>&1 || exit /b 1
+
+      - name: Save ROS 2 build
+        if: steps.ros-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: C:\dev\jazzy\install
+          key: ${{ steps.ros-key.outputs.key }}
 
       - name: Compile the gem
         shell: cmd
