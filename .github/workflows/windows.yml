@@ -101,13 +101,20 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Get-ChildItem C:\pixi_ws\ros2-windows\lib -Filter *.lib -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -match 'statistic|tracetools|rmw\.|rcl_interfaces__rosidl_typesupport_cpp|introspection_cpp' } |
-            ForEach-Object { Write-Output $_.Name }
-          Get-ChildItem tmp -Recurse -Filter mkmf.log -ErrorAction SilentlyContinue | ForEach-Object {
-            Copy-Item $_.FullName C:\pixi_ws\mkmf.log
+          $libs = Get-ChildItem C:\pixi_ws\ros2-windows\lib -Filter *.lib -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match 'statistic|tracetools|^rmw\.|rcl_interfaces__rosidl_typesupport_cpp|introspection_cpp' } |
+            ForEach-Object Name
+          Write-Output "::warning title=ROS libraries::$($libs -join ', ')"
+          Get-ChildItem tmp -Recurse -Filter mkmf.log -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object {
+            $text = Get-Content $_.FullName -Raw
+            $last = $text.LastIndexOf('have_library:')
+            if ($last -ge 0) { $text = $text.Substring($last) }
+            $text = ($text -split "`n" | Where-Object { $_ -notmatch '^PATH=' }) -join "`n"
+            if ($text.Length -gt 6000) { $text = $text.Substring(0, 6000) }
+            $text = $text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+            Write-Output "::warning title=mkmf.log (last check)::$text"
           }
-          foreach ($log in 'compile.log', 'test.log', 'install.log', 'mkmf.log') {
+          foreach ($log in 'compile.log', 'test.log', 'install.log') {
             $path = "C:\pixi_ws\$log"
             if (Test-Path $path) {
               $text = (Get-Content $path -Tail 80) -join "`n"
