@@ -196,6 +196,8 @@ extern "C" void Init_rbros2()
   init_context();
   init_qos();
   init_node();
+  init_executor();
+  init_graph();
   init_logger();
   init_message();
   init_topics();

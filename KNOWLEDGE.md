@@ -29,8 +29,16 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 - Callbacki Ruby (`RbROS2::Callback`, `callback.cpp`): Proc jest chroniony
   przed GC w rejestrze; wywołanie przejmuje GVL (`rb_thread_call_with_gvl`),
   gdy kod C++ działa bez GVL. Wyjątek Ruby z callbacku przerywa `spin` jako
-  `RubyError` i jest ponownie zgłaszany w Ruby przez `guard`. Wywołanie z
-  wątku spoza Ruby jest pomijane (wielowątkowe executory: 0.5).
+  `RubyError` i jest ponownie zgłaszany w Ruby przez `guard`.
+- Callback wywołany z wątku spoza Ruby (wątki `MultiThreadedExecutor`,
+  obsługa sygnałów, `EventsExecutor` z osobnym wątkiem timerów) trafia do
+  kolejki wątku Ruby „RbROS2 dispatcher” i czeka na wykonanie. Błąd takiego
+  callbacku (oraz każdego callbacku w `MultiThreadedExecutor#spin`, gdzie
+  `rclcpp` łączy własne wątki) nie może zwijać ramek C++: jest zapisywany,
+  wszystkie kręcące się executory (`SpinScope`) dostają `cancel`, a metoda
+  `spin*` zgłasza go ponownie (`raise_callback_error`). Kod Ruby nigdy nie
+  działa równolegle (GVL). Po zniszczeniu VM (`ruby_vm_at_exit`) callbacki są
+  pomijane.
 - Wiadomości: typy ładowane w czasie działania (`Message.load`) przez
   `rclcpp::get_typesupport_library` + `rosidl_typesupport_introspection_cpp`;
   publikacja/subskrypcja przez `GenericPublisher`/`GenericSubscription` w
@@ -52,8 +60,10 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   Ruby, `without_gvl` rzuca `Interrupted`, a `guard` po zwinięciu ramek C++
   oddaje sterowanie Ruby (`rb_thread_check_ints`). Długie oczekiwania (future,
   `wait_for_service`) dzielone są na krótkie odcinki, by dało się je przerwać.
-- `spin*` uruchamiają `SingleThreadedExecutor` jak `rclcpp`, bez GVL;
-  przerwanie Ruby (Ctrl-C, `Thread#kill`) wywołuje `Executor::cancel`.
+- `spin*` (`RbROS2.spin*` i `Executor#spin*`) działają bez GVL przez
+  `spin_executor`; przerwanie Ruby (Ctrl-C, `Thread#kill`) wywołuje
+  `Executor::cancel`. Executory trzymają węzły słabo — jak w `rclcpp`, węzeł
+  trzeba przechowywać.
 - `lib/rbros2/*.rb` — cienka warstwa Ruby: wartości domyślne argumentów,
   rdoc, konwersje symboli. Bez logiki biznesowej.
 

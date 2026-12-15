@@ -27,30 +27,34 @@ auto timer_callback(VALUE callback)
   return [cb]() {(*cb)([] {return Qundef;});};
 }
 
-VALUE n_create_wall_timer(VALUE self, VALUE period, VALUE autostart, VALUE callback)
+VALUE n_create_wall_timer(VALUE self, VALUE period, VALUE autostart, VALUE group, VALUE callback)
 {
   auto & node = N::ref(self);
+  auto g = to_callback_group(group);
   auto ns = to_nanoseconds(period);
   auto start = RTEST(autostart);
   auto cb = timer_callback(callback);
   return T::wrap(guard([&] {
       return std::static_pointer_cast<rclcpp::TimerBase>(
-        node.create_wall_timer(ns, cb, nullptr, start));
+        node.create_wall_timer(ns, cb, g, start));
     }));
 }
 
-VALUE n_create_timer(VALUE self, VALUE period, VALUE callback)
+VALUE n_create_timer(VALUE self, VALUE period, VALUE group, VALUE callback)
 {
   auto & node = N::ref(self);
+  auto g = to_callback_group(group);
   auto ns = to_nanoseconds(period);
   auto cb = timer_callback(callback);
   return T::wrap(guard([&] {
-      return std::static_pointer_cast<rclcpp::TimerBase>(node.create_timer(ns, cb));
+      return std::static_pointer_cast<rclcpp::TimerBase>(node.create_timer(ns, cb, g));
     }));
 }
 
-VALUE m_create_timer(VALUE, VALUE node, VALUE clock, VALUE period, VALUE autostart, VALUE callback)
+VALUE m_create_timer(
+  VALUE, VALUE node, VALUE clock, VALUE period, VALUE autostart, VALUE group, VALUE callback)
 {
+  auto g = to_callback_group(group);
   auto n = N::ptr(node);
   auto c = C::ptr(clock);
   auto d = D::ref(period);
@@ -58,7 +62,7 @@ VALUE m_create_timer(VALUE, VALUE node, VALUE clock, VALUE period, VALUE autosta
   auto cb = timer_callback(callback);
   return T::wrap(guard([&] {
       return std::static_pointer_cast<rclcpp::TimerBase>(
-        rclcpp::create_timer(n, c, d, cb, nullptr, start));
+        rclcpp::create_timer(n, c, d, cb, g, start));
     }));
 }
 
@@ -155,9 +159,9 @@ VALUE r_type(VALUE self) {return to_rb(R::ref(self).rate->get_type());}
 void init_timer()
 {
   VALUE n = N::klass;
-  rb_define_private_method(n, "native_create_wall_timer", RUBY_METHOD_FUNC(n_create_wall_timer), 3);
-  rb_define_private_method(n, "native_create_timer", RUBY_METHOD_FUNC(n_create_timer), 2);
-  rb_define_module_function(mRbROS2, "native_create_timer", RUBY_METHOD_FUNC(m_create_timer), 5);
+  rb_define_private_method(n, "native_create_wall_timer", RUBY_METHOD_FUNC(n_create_wall_timer), 4);
+  rb_define_private_method(n, "native_create_timer", RUBY_METHOD_FUNC(n_create_timer), 3);
+  rb_define_module_function(mRbROS2, "native_create_timer", RUBY_METHOD_FUNC(m_create_timer), 6);
 
   VALUE t = T::define("Timer");
   rb_undef_alloc_func(t);

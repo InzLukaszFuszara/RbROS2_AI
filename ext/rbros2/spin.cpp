@@ -14,14 +14,8 @@ template<class F>
 VALUE with_executor(VALUE node, F && op)
 {
   auto n = N::ptr(node);
-  guard([&] {
-      rclcpp::executors::SingleThreadedExecutor executor;
-      return without_gvl([&] {
-               op(executor, n);
-               return true;
-             },
-             [](void * e) {static_cast<rclcpp::Executor *>(e)->cancel();}, &executor);
-    });
+  auto executor = guard([] {return std::make_shared<rclcpp::executors::SingleThreadedExecutor>();});
+  spin_executor(executor, [&](rclcpp::Executor & e) {op(e, n);});
   return Qnil;
 }
 

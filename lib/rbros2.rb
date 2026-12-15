@@ -14,6 +14,8 @@ require_relative 'rbros2/timer'
 require_relative 'rbros2/service'
 require_relative 'rbros2/parameters'
 require_relative 'rbros2/node_parameters'
+require_relative 'rbros2/executor'
+require_relative 'rbros2/graph'
 
 # Ruby bindings for the ROS 2 C++ client library +rclcpp+.
 #

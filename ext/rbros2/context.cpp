@@ -8,6 +8,7 @@ namespace
 
 using Ctx = Wrap<rclcpp::Context>;
 using IO = Wrap<rclcpp::InitOptions>;
+using H = Wrap<rclcpp::ShutdownCallbackHandle>;
 
 // InitOptions
 
@@ -116,6 +117,59 @@ VALUE ctx_interrupt_all_sleep_for(VALUE self)
   return Qnil;
 }
 
+// Shutdown callbacks
+
+VALUE ctx_on_shutdown(VALUE self, VALUE callback)
+{
+  auto & ctx = Ctx::ref(self);
+  RubyFunction f{make_callback(callback)};
+  guard([&] {ctx.on_shutdown(f);});
+  return callback;
+}
+
+template<bool Pre>
+VALUE ctx_add_shutdown_callback(VALUE self, VALUE callback)
+{
+  auto & ctx = Ctx::ref(self);
+  RubyFunction f{make_callback(callback)};
+  return H::wrap(guard([&] {
+      return Pre ? ctx.add_pre_shutdown_callback(f) : ctx.add_on_shutdown_callback(f);
+    }));
+}
+
+template<bool Pre>
+VALUE ctx_remove_shutdown_callback(VALUE self, VALUE handle)
+{
+  auto & ctx = Ctx::ref(self);
+  const auto & h = H::ref(handle);
+  return to_rb(guard([&] {
+      return Pre ? ctx.remove_pre_shutdown_callback(h) : ctx.remove_on_shutdown_callback(h);
+    }));
+}
+
+// Procs of registered Ruby callbacks (callbacks added by rclcpp are skipped).
+template<bool Pre>
+VALUE ctx_shutdown_callbacks(VALUE self)
+{
+  auto & ctx = Ctx::ref(self);
+  auto callbacks = guard([&] {
+      return Pre ? ctx.get_pre_shutdown_callbacks() : ctx.get_on_shutdown_callbacks();
+    });
+  VALUE result = rb_ary_new();
+  for (const auto & f : callbacks) {
+    if (const auto * r = f.template target<RubyFunction>()) {rb_ary_push(result, r->callback->proc());}
+  }
+  return result;
+}
+
+VALUE m_on_shutdown(VALUE, VALUE context, VALUE callback)
+{
+  auto ctx = NIL_P(context) ? nullptr : Ctx::ptr(context);
+  RubyFunction f{make_callback(callback)};
+  guard([&] {rclcpp::on_shutdown(f, ctx);});
+  return callback;
+}
+
 }  // namespace
 
 void init_context()
@@ -141,6 +195,23 @@ void init_context()
   rb_define_method(ctx, "shutdown", RUBY_METHOD_FUNC(ctx_shutdown), 1);
   rb_define_method(ctx, "sleep_for", RUBY_METHOD_FUNC(ctx_sleep_for), 1);
   rb_define_method(ctx, "interrupt_all_sleep_for", RUBY_METHOD_FUNC(ctx_interrupt_all_sleep_for), 0);
+  rb_define_private_method(ctx, "native_on_shutdown", RUBY_METHOD_FUNC(ctx_on_shutdown), 1);
+  rb_define_private_method(ctx, "native_add_on_shutdown_callback",
+                           RUBY_METHOD_FUNC(ctx_add_shutdown_callback<false>), 1);
+  rb_define_private_method(ctx, "native_add_pre_shutdown_callback",
+                           RUBY_METHOD_FUNC(ctx_add_shutdown_callback<true>), 1);
+  rb_define_method(ctx, "remove_on_shutdown_callback",
+                   RUBY_METHOD_FUNC(ctx_remove_shutdown_callback<false>), 1);
+  rb_define_method(ctx, "remove_pre_shutdown_callback",
+                   RUBY_METHOD_FUNC(ctx_remove_shutdown_callback<true>), 1);
+  rb_define_method(ctx, "on_shutdown_callbacks", RUBY_METHOD_FUNC(ctx_shutdown_callbacks<false>), 0);
+  rb_define_method(ctx, "pre_shutdown_callbacks", RUBY_METHOD_FUNC(ctx_shutdown_callbacks<true>), 0);
+  rb_define_module_function(mRbROS2, "native_on_shutdown", RUBY_METHOD_FUNC(m_on_shutdown), 2);
+
+  VALUE h = H::define("ShutdownCallbackHandle");
+  rb_undef_alloc_func(h);
+  rb_define_const(mRbROS2, "OnShutdownCallbackHandle", h);
+  rb_define_const(mRbROS2, "PreShutdownCallbackHandle", h);
 }
 
 }  // namespace rbros2

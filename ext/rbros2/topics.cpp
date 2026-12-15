@@ -64,8 +64,24 @@ VALUE so_set_ignore_local_publications(VALUE self, VALUE value)
 }
 
 template<class W>
+VALUE opt_callback_group(VALUE self)
+{
+  auto & g = W::ref(self).callback_group;
+  return g ? Wrap<rclcpp::CallbackGroup>::wrap(g) : Qnil;
+}
+
+template<class W>
+VALUE opt_set_callback_group(VALUE self, VALUE group)
+{
+  W::ref(self).callback_group = to_callback_group(group);
+  return group;
+}
+
+template<class W>
 void define_options(VALUE klass)
 {
+  rb_define_method(klass, "callback_group", RUBY_METHOD_FUNC(opt_callback_group<W>), 0);
+  rb_define_method(klass, "callback_group=", RUBY_METHOD_FUNC(opt_set_callback_group<W>), 1);
   rb_define_method(klass, "initialize", RUBY_METHOD_FUNC(opt_initialize<W>), 0);
   rb_define_method(klass, "use_default_callbacks?", RUBY_METHOD_FUNC(opt_use_default_callbacks<W>), 0);
   rb_define_method(klass, "use_default_callbacks=",

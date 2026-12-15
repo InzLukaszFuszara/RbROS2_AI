@@ -95,9 +95,9 @@ module RbROS2
   # with a block, the block is called with the future when it completes.
   class AsyncParametersClient
     # +remote_node_name+ - node whose parameters are used ('' = +node+).
-    def initialize(node, remote_node_name = '', qos: ParametersQoS.new)
+    def initialize(node, remote_node_name = '', qos: ParametersQoS.new, group: nil)
       super()
-      native_initialize(node, remote_node_name, qos)
+      native_initialize(node, remote_node_name, qos, group)
     end
 
     # Future of Array<RbROS2::Parameter>.
@@ -205,9 +205,11 @@ module RbROS2
   # <tt>get_parameter(name[, default])</tt>, +service_is_ready?+.
   class SyncParametersClient
     # +remote_node_name+ - node whose parameters are used ('' = +node+).
-    def initialize(node, remote_node_name = '', qos: ParametersQoS.new)
+    # +executor+ - RbROS2::Executor used to wait for responses (a private
+    # SingleThreaded executor when +nil+).
+    def initialize(node, remote_node_name = '', qos: ParametersQoS.new, executor: nil)
       super()
-      native_initialize(node, remote_node_name, qos)
+      native_initialize(executor, node, remote_node_name, qos)
     end
 
     # Array<RbROS2::Parameter>.
