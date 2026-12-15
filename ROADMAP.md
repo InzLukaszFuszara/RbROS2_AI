@@ -532,7 +532,7 @@ sekcji `✅` lub `n/d`.
 | `GoalStatus` / `GoalInfo` (aliasy `action_msgs/msg/*`) | `RbROS2::Action::GoalStatus` / `GoalInfo` (klasy `Message`) | ✅ |
 | `DefaultActionStatusQoS` | `RbROS2::Action::DefaultActionStatusQoS.new` | ✅ |
 | `exceptions::UnknownGoalHandleError` / `UnawareGoalHandleError` | `RbROS2::Action::Exceptions::UnknownGoalHandleError` / `UnawareGoalHandleError` (pochodne `RbROS2::Error`) | ✅ |
-| `rclcpp_action::create_generic_client(node, name, type, group, options)` (Jazzy ≥ 28.1.18) | `RbROS2::Action.create_generic_client(node, name, type, group: nil, options: nil)` → `GenericClient` | ✅ |
+| `rclcpp_action::create_generic_client(node, name, type, group, options)` (Jazzy ≥ 28.1.18; starsze: kopia `GenericClient` w gemie) | `RbROS2::Action.create_generic_client(node, name, type, group: nil, options: nil)` → `GenericClient` | ✅ |
 | `create_generic_client(node_base, node_graph, node_logging, node_waitables, name, type, ...)` | `RbROS2::Action.create_generic_client(node_base_interface, node_graph_interface, node_logging_interface, node_waitables_interface, name, type, ...)` | ✅ |
 | `GenericClient` (`async_send_goal`, `async_get_result`, `async_cancel_*`, `stop_callbacks`, API `ClientBase`) | `RbROS2::Action::GenericClient` — te same metody co `Client` (cele i wyniki jako klasy `Message` typu akcji) | ✅ |
 | `GenericClient::async_send_goal(goal, goal_size, options)` | `GenericClient#async_send_goal(goal, options = nil)` (`goal_size` n/d — rozmiar struktury C++) | ✅ |

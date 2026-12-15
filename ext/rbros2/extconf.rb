@@ -8,7 +8,7 @@ if RUBY_PLATFORM.include?('mingw')
 end
 
 msvc = RbConfig::CONFIG['CC'].to_s.start_with?('cl')
-default_prefix = msvc ? 'C:/dev/ros2_jazzy/install' : '/opt/ros/jazzy'
+default_prefix = msvc ? 'C:/pixi_ws/ros2-windows' : '/opt/ros/jazzy'
 prefixes = ENV.fetch('AMENT_PREFIX_PATH', default_prefix).split(File::PATH_SEPARATOR).map { |p| p.tr('\\', '/') }
 
 # Packages whose headers the extension includes, directly or through rclcpp.
@@ -42,14 +42,19 @@ $CXXFLAGS << if msvc
 # Every library whose symbols the extension references directly: the MSVC
 # linker (like `ld -z defs`) does not resolve them through other DLLs.
 %w[rclcpp rclcpp_action rclcpp_lifecycle component_manager rcl rcl_action rcl_lifecycle rmw rcutils rcpputils
-   rosidl_runtime_c tracetools libstatistics_collector rcl_interfaces__rosidl_typesupport_cpp
-   statistics_msgs__rosidl_typesupport_cpp].each do |lib|
+   rosidl_runtime_c rosidl_typesupport_introspection_cpp tracetools libstatistics_collector
+   rcl_interfaces__rosidl_typesupport_cpp statistics_msgs__rosidl_typesupport_cpp].each do |lib|
   abort "missing ROS 2 library: #{lib} (source the ROS 2 setup script first)" unless have_library(lib)
 end
 
-# rclcpp_action::GenericClient was backported to Jazzy in rclcpp_action 28.1.18.
+# rclcpp_action::GenericClient was backported to Jazzy in rclcpp_action 28.1.18;
+# older installs (the last Jazzy binaries for Windows ship 28.1.16) compile a
+# copy of it. RBROS2_COMPAT_GENERIC_CLIENT=1 forces the copy (for testing).
 generic_client = 'rclcpp_action/rclcpp_action/create_generic_client.hpp'
 found = prefixes.any? { |prefix| File.exist?(File.join(prefix, 'include', generic_client)) }
-abort 'rclcpp_action >= 28.1.18 required (missing create_generic_client.hpp): update ROS 2 Jazzy' unless found
+if !found || ENV['RBROS2_COMPAT_GENERIC_CLIENT'] == '1'
+  message "using the bundled copy of rclcpp_action::GenericClient\n"
+  $defs << '-DRBROS2_COMPAT_GENERIC_CLIENT'
+end
 
 create_makefile('rbros2/rbros2')

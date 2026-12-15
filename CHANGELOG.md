@@ -7,19 +7,26 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ## [Unreleased]
 
+### Changed
+
+- `rclcpp_action` older than 28.1.18 is supported again: the extension then
+  compiles a bundled copy of `rclcpp_action::GenericClient` (Apache-2.0,
+  from the Jazzy branch of rclcpp), so the gem builds against the last ROS 2
+  Jazzy binaries for Windows (`rclcpp_action` 28.1.16).
+
 ### Fixed
 
 - Windows (MSVC) build: link every ROS 2 library the extension references
   directly (`rmw`, `tracetools`, `libstatistics_collector`,
   `rcl_interfaces__rosidl_typesupport_cpp`), undefine the `ERROR` macro of
   `<windows.h>` (breaks `CallbackReturn::ERROR`), compile with `/bigobj`,
-  default to the source install `C:/dev/ros2_jazzy/install`, and stop early
+  default to the binary install `C:/pixi_ws/ros2-windows`, and stop early
   with a clear message on RubyInstaller (MinGW) Ruby.
 - Only the include directories of the ROS 2 packages the extension uses are
   added to the compiler command line.
-- `BUILDING_WINDOWS.md` rewritten for the current ROS 2 Jazzy setup (pixi,
-  source build, since no Windows binary release ships `rclcpp_action` 28.1.18)
-  and the official Ruby mswin builds (Visual Studio 2022 17.10+).
+- `BUILDING_WINDOWS.md` rewritten for the current ROS 2 Jazzy binary setup
+  (pixi) and the official Ruby mswin builds (Visual Studio 2022 17.10+);
+  a GitHub Actions workflow runs it on Windows.
 
 ## [1.3.0] - 2026-12-15 — Components
 

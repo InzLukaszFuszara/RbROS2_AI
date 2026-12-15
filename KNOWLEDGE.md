@@ -126,7 +126,13 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   podklasa `ServerGoalHandleBase` (jak `ServerGoalHandle<ActionT>`, destruktor
   anuluje cel bez stanu końcowego — w Ruby przy GC). Klienci: `Client` i
   `GenericClient` w Ruby to oba `rclcpp_action::GenericClient` (Jazzy ≥ 28.1.18,
-  `create_generic_client`); różnią się tylko sposobem podania typu.
+  `create_generic_client`); różnią się tylko sposobem podania typu. Przy
+  starszym `rclcpp_action` (binaria Jazzy dla Windowsa: 28.1.16) `extconf.rb`
+  włącza `RBROS2_COMPAT_GENERIC_CLIENT` i kompiluje kopię źródeł
+  `GenericClient` z gałęzi jazzy (`generic_client_compat.*`, Apache-2.0,
+  przestrzeń `rbros2::compat`; zmieniać tylko przez ponowne skopiowanie).
+  `RBROS2_COMPAT_GENERIC_CLIENT=1 rake compile` (po `rm -rf tmp`) wymusza
+  kopię na Linuksie; testy akcji muszą przechodzić w obu wariantach.
   Callbacki Ruby dostają tablice (`[goal_id, goal]`), warstwa Ruby zamienia je
   na klasy `Message`. Uwaga: `GenericClient` wywołuje callback feedbacku pod
   własnym mutexem; przy `MultiThreadedExecutor` callback działa w wątku

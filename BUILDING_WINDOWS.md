@@ -1,13 +1,10 @@
 # Budowanie i instalacja na Windowsie
 
-> **Status: eksperymentalny.** Instrukcja nie była jeszcze wykonana na
-> prawdziwym Windowsie. Zweryfikowano ją z oficjalnymi instrukcjami ROS 2
-> Jazzy i z paczką Ruby mswin (nagłówki, `rbconfig.rb`), a wymagania
-> kompilatora MSVC zasymulowano na Linuksie (kolizje makr `windows.h`,
-> linkowanie bez nierozwiązanych symboli). Zgłoszenia problemów są mile
-> widziane.
+> **Status: eksperymentalny.** Instrukcję wykonuje workflow GitHub Actions
+> `.github/workflows/windows.yml` (Windows Server 2022, VS 2022, Ruby mswin
+> 3.4). Zgłoszenia problemów są mile widziane.
 
-Platforma docelowa: **Windows 10/11 x64** i **ROS 2 Jazzy**.
+Platforma docelowa: **Windows 10/11 x64** i **ROS 2 Jazzy** (instalacja binarna).
 
 ## Ważne: wszystko kompiluje MSVC
 
@@ -22,40 +19,32 @@ niezgodne. Dlatego:
 Oficjalne paczki Ruby mswin są budowane przez **Visual Studio 2022** i ich
 nagłówek `ruby/config.h` przyjmuje tylko kompilator `_MSC_VER` 1940–1959,
 czyli **Visual Studio 2022 w wersji 17.10 lub nowszej**. Starszy kompilator
-(w tym VS 2019) kończy budowę błędem `MSC version unmatch`.
+(w tym VS 2019) kończy budowę błędem `MSC version unmatch`. Biblioteki ROS 2
+zbudowane VS 2019 można linkować kompilatorem VS 2022 (wspólne ABI MSVC
+2015–2022).
 
 ## 1. Narzędzia
 
 1. **Visual Studio 2022** (17.10+; wystarczą *Build Tools for Visual Studio
-   2022*) z obciążeniem *Desktop development with C++* — do budowy gema.
-2. Narzędzia wymagane do budowy ROS 2 (krok 2): instrukcja ROS zaleca
-   **MSVC 2019** i podaje polecenie instalacji; VS 2019 i VS 2022 mogą być
-   zainstalowane równolegle. Biblioteki DLL zbudowane VS 2019 można linkować
-   kompilatorem VS 2022 (wspólne ABI MSVC 2015–2022).
-3. **pixi** (<https://pixi.sh/latest/>): menedżer zależności ROS 2 na Windowsie
+   2022*) z obciążeniem *Desktop development with C++*.
+2. **pixi** (<https://pixi.sh/latest/>): menedżer zależności ROS 2 na Windowsie
    (Python, biblioteki z conda-forge).
 
-## 2. Biblioteki ROS 2 (rclcpp) — budowa ze źródeł
+## 2. Biblioteki ROS 2 (rclcpp)
 
-Gem wymaga `rclcpp_action` w wersji co najmniej **28.1.18**
-(`rclcpp_action::GenericClient`, wydana 2026-03-25). Binarne paczki Jazzy dla
-Windowsa jej nie zawierają: ostatnie binaria Windows pochodzą najpóźniej
-z Patch Release 7 (2026-01-28), a Patch Release 8 (2026-06-18) nie ma już
-binariów Windows (polityka końca wsparcia platform). Starsza instalacja
-kończy budowę gema komunikatem `rclcpp_action >= 28.1.18 required`.
+Zainstaluj binarne ROS 2 Jazzy zgodnie z oficjalną instrukcją
+<https://docs.ros.org/en/jazzy/Installation/Windows-Install-Binary.html>:
+zależności przez pixi w `C:\pixi_ws`, a paczkę
+`ros2-jazzy-*-windows-release-amd64.zip` rozpakowaną do
+`C:\pixi_ws\ros2-windows` (domyślna ścieżka w `extconf.rb`).
 
-Zbuduj więc ROS 2 Jazzy ze źródeł zgodnie z oficjalną instrukcją
-<https://docs.ros.org/en/jazzy/Installation/Alternatives/Windows-Development-Setup.html>
-(MSVC, pixi w `C:\dev`, `vcs import` pliku `ros2.repos` z gałęzi `jazzy`,
-`colcon build --merge-install`). Budowa trwa kilka godzin. Wynik trafia do
-`C:\dev\ros2_jazzy\install` (domyślna ścieżka w `extconf.rb`) i zawiera też
-pakiety `example_interfaces` i `composition` potrzebne testom.
-
-Jeśli na <https://github.com/ros2/ros2/releases> pojawią się nowsze binaria
-Windows, wersję sprawdzisz w `share\rclcpp_action\package.xml`; instalacja
-binarna (`C:\pixi_ws\ros2-windows`, instrukcja
-<https://docs.ros.org/en/jazzy/Installation/Windows-Install-Binary.html>)
-działa wtedy tak samo, z `C:\pixi_ws` zamiast `C:\dev` w kroku 4.
+Paczkę pobierz z <https://github.com/ros2/ros2/releases>. Ostatnie binaria
+Windows ma wydanie **Patch Release 7** (`release-jazzy-20260128`); nowsze
+wydania Jazzy nie zawierają już Windowsa. Jego `rclcpp_action` (28.1.16) nie
+ma jeszcze `rclcpp_action::GenericClient` (od 28.1.18), więc gem kompiluje
+wtedy dołączoną kopię tej klasy (komunikat
+`using the bundled copy of rclcpp_action::GenericClient`). Testy potrzebują
+pakietów `example_interfaces` i `composition`, które są w paczce.
 
 ## 3. Ruby mswin
 
@@ -80,15 +69,16 @@ Wszystkie dalsze polecenia (budowa **i** uruchamianie) wykonuj w
 środowisk pixi i ROS 2:
 
 ```bat
-cd /d C:\dev
+cd /d C:\pixi_ws
 pixi shell
-call C:\dev\ros2_jazzy\install\local_setup.bat
+call C:\pixi_ws\ros2-windows\local_setup.bat
 ```
 
 `pixi shell` dodaje do `PATH` Pythona i biblioteki DLL zależności ROS 2
 (potrzebne `local_setup.bat` i programom w czasie działania).
 `local_setup.bat` ustawia `AMENT_PREFIX_PATH` (z niego `extconf.rb` bierze
-katalogi `include\<pakiet>` i `lib`) oraz dodaje katalogi z DLL ROS 2 do `PATH`.
+katalogi `include\<pakiet>` i `lib`) oraz dodaje katalogi z DLL ROS 2 do
+`PATH`. Brak RTI Connext DDS daje przy tym ostrzeżenie, które można pominąć.
 
 ## 5. Budowanie ze źródeł (rozwój)
 
@@ -138,8 +128,7 @@ ruby -e "require 'rbros2'; RbROS2.init; n = RbROS2::Node.new('hello'); n.logger.
 
 | Objaw | Rozwiązanie |
 | --- | --- |
-| `missing ROS 2 library: rclcpp` | nie wykonano `call C:\dev\ros2_jazzy\install\local_setup.bat` lub ROS 2 jest w innym katalogu |
-| `rclcpp_action >= 28.1.18 required` | binaria ROS 2 są za stare — zbuduj ROS 2 ze źródeł (krok 2) |
+| `missing ROS 2 library: rclcpp` | nie wykonano `call C:\pixi_ws\ros2-windows\local_setup.bat` lub ROS 2 jest w innym katalogu |
 | `MSC version unmatch: 1940..1959 is expected` | kompilator inny niż VS 2022 17.10+ — użyj *x64 Native Tools Command Prompt for VS 2022* |
 | `cl` nie jest rozpoznawane / `nmake` nie znaleziono | użyj *x64 Native Tools Command Prompt for VS 2022* |
 | `link: extra operand` itp. | w `PATH` przed MSVC jest GNU `link.exe` (Git/MSYS); sprawdź `where link` |

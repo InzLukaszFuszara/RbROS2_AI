@@ -27,9 +27,9 @@ sudo apt-get install -y ros-jazzy-rclcpp ros-jazzy-rclcpp-action ros-jazzy-rclcp
 ```
 
 Pełna instalacja (`ros-jazzy-ros-base` lub `ros-jazzy-desktop`) też działa.
-Od wersji 1.1 gem wymaga `rclcpp_action` w wersji co najmniej 28.1.18
-(`rclcpp_action::GenericClient`); starszą instalację zaktualizuj
-(`sudo apt-get upgrade`). Przykłady akcji potrzebują `ros-jazzy-example-interfaces`.
+Klienci akcji używają `rclcpp_action::GenericClient` z `rclcpp_action`
+28.1.18 lub nowszego; przy starszej instalacji gem kompiluje dołączoną kopię
+`GenericClient` (zalecana jest jednak aktualizacja: `sudo apt-get upgrade`). Przykłady akcji potrzebują `ros-jazzy-example-interfaces`.
 Od wersji 1.2 gem linkuje też `rclcpp_lifecycle`, a od 1.3 `rclcpp_components`
 (biblioteka `component_manager`); oba są częścią `ros-jazzy-ros-base`. Testy i
 przykład kontenera ładują komponenty C++ z pakietu `ros-jazzy-composition`.

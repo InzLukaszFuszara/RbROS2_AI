@@ -5,12 +5,26 @@
 
 #include <iterator>
 
-#include <rclcpp_action/create_generic_client.hpp>
 #include <rclcpp_action/qos.hpp>
 #include <rclcpp_action/rclcpp_action.hpp>
 
+// rclcpp_action::GenericClient appeared in Jazzy's rclcpp_action 28.1.18;
+// older installs (the Windows binaries) use a copy (extconf.rb decides).
+#ifdef RBROS2_COMPAT_GENERIC_CLIENT
+#include "generic_client_compat.hpp"
+#else
+#include <rclcpp_action/create_generic_client.hpp>
+#endif
+
 namespace rbros2
 {
+
+#ifdef RBROS2_COMPAT_GENERIC_CLIENT
+namespace generic_client = rbros2::compat;
+#else
+namespace generic_client = ::rclcpp_action;
+#endif
+
 
 // Runtime type support of an action type (pkg/action/Name): the action type
 // support handle and the introspection types of its messages.
