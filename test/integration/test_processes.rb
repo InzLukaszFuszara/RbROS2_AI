@@ -267,12 +267,17 @@ class TestProcesses < Minitest::Test
     system('ros2', 'daemon', 'start', %i[out err] => File::NULL)
   end
 
-  # Runs <tt>ros2 component</tt>.
+  # Runs <tt>ros2 component</tt>, retrying while the CLI has not discovered the container yet.
   def ros2_component(*args)
-    output, status = Open3.capture2e('ros2', 'component', *args)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TIMEOUT
+    loop do
+      output, status = Open3.capture2e('ros2', 'component', *args)
+      return output if status.success?
 
-    assert_predicate status, :success?, output
-    output
+      flunk output unless output.include?('Unable to find container node')
+      flunk output if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      sleep 0.5
+    end
   end
 
   # Runs <tt>ros2 lifecycle</tt>, retrying while the CLI has not discovered the node yet.

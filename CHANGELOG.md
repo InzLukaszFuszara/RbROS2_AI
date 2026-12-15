@@ -21,6 +21,11 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ### Fixed
 
+- Windows: the Ruby objects of wait set entities, lifecycle nodes, managed
+  entities and component managers were not found from C++ (native addresses
+  were Bignums, `long` is 32-bit there); the `ros2` CLI integration tests no
+  longer hang and retry until the container is discovered.
+- Build against rclcpp 28.1.16: `Timer#clock` without `TimerBase::get_clock`.
 - Windows (MSVC) build: link every ROS 2 library the extension references
   directly (`rmw`, `tracetools`, `libstatistics_collector`,
   `rcl_interfaces__rosidl_typesupport_cpp`), undefine the `ERROR` macro of

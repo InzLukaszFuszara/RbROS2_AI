@@ -260,6 +260,15 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
   MSVC nie szuka ich w zależnościach innych DLL). Na Linuksie sprawdza to
   linkowanie z `-Wl,-z,defs` (dopisane do polecenia linkera z `make -n V=1`).
   Lista katalogów `include\<pakiet>` w `extconf.rb` też jest jawna.
+- Na Windowsie `long` ma 32 bity, więc Fixnum ma 31 bity i adres obiektu
+  C++ jako Integer jest Bignumem (nowy obiekt przy każdej konwersji).
+  `ObjectSpace::WeakMap` porównuje klucze po tożsamości, dlatego klucze
+  rejestrów (Lifecycle, Components, WaitSet) to Float (`address_key` w
+  `rbros2.hpp`, flonum). Nie używać `ULL2NUM(adres)` jako klucza WeakMap.
+- Workflow `.github/workflows/windows.yml` wykonuje `BUILDING_WINDOWS.md`
+  (binaria Jazzy z `release-jazzy-20260128`, Ruby mswin 3.4, VS 2022), testy
+  plik po pliku (`run_tests.rb`, limit 5 min) i benchmark. W skryptach cmd
+  `bundle` i `gem` (pliki .bat/.cmd) trzeba wołać przez `call`.
 - Na mswin `ruby.h` dołącza pełne `<windows.h>`: makra typu `ERROR` kolidują
   z identyfikatorami ROS; `rbros2.hpp` je usuwa (`#undef`).
 - Testy: `rake test`, lint: `rake rubocop`, dokumentacja: `rake rdoc`.
