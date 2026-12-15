@@ -84,11 +84,13 @@ jobs:
 
       - name: Tests
         shell: cmd
+        timeout-minutes: 60
         run: |
           call C:\pixi_ws\env.bat
-          bundle exec rake test > C:\pixi_ws\test.log 2>&1 || exit /b 1
+          ruby .github/workflows/run_tests.rb
 
       - name: Install the gem and check it
+        if: always()
         shell: cmd
         run: |
           call C:\pixi_ws\env.bat
