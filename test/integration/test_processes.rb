@@ -110,10 +110,14 @@ class TestProcesses < Minitest::Test
     listener = example('listener.rb', '2', remap: { 'chatter' => topic })
     listener.expect(/Listening on/)
     spin_until { publisher.subscription_count.positive? }
+    sent = 0
     timer = @node.create_wall_timer(RbROS2::Duration.new(0, 100_000_000)) do
       publisher.publish(StringMsg.new(data: 'from test'))
+      sent += 1
     end
-    spin_until { listener.output.scan('I heard: [from test]').size >= 2 }
+    spin_until(-> { "published #{sent}, listener output: #{listener.output.inspect}" }) do
+      listener.output.scan('I heard: [from test]').size >= 2
+    end
 
     assert_predicate listener.wait, :success?
     timer.cancel
@@ -292,9 +296,11 @@ class TestProcesses < Minitest::Test
     end
   end
 
-  def spin_until
+  def spin_until(describe = nil)
     Timeout.timeout(TIMEOUT) do
       RbROS2.spin_some(@node) until yield
     end
+  rescue Timeout::Error
+    flunk(describe ? "timed out; #{describe.call}" : 'timed out')
   end
 end
