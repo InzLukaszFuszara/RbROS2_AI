@@ -114,11 +114,20 @@ jobs:
             $text = $text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
             Write-Output "::warning title=mkmf.log (last check)::$text"
           }
+          # Annotations are cut at about 4 KB: report error lines in chunks.
           foreach ($log in 'compile.log', 'test.log', 'install.log') {
             $path = "C:\pixi_ws\$log"
-            if (Test-Path $path) {
-              $text = (Get-Content $path -Tail 80) -join "`n"
-              $text = $text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
-              Write-Output "::warning title=$log::$text"
+            if (-not (Test-Path $path)) { continue }
+            $lines = Get-Content $path
+            $hits = Select-String -Path $path -Pattern 'error C|error LNK|fatal error|Failure:|Error:|runs, |rake aborted|segmentation|terminate' -Context 1,12 |
+              ForEach-Object { ($_.Context.PreContext + $_.Line + $_.Context.PostContext) -join "`n" }
+            $text = (@($hits | Select-Object -First 30) + '-- tail --' + ($lines | Select-Object -Last 15)) -join "`n"
+            $text = $text.Replace("`r", '')
+            $n = 0
+            for ($i = 0; $i -lt $text.Length -and $n -lt 8; $i += 3500) {
+              $n++
+              $chunk = $text.Substring($i, [Math]::Min(3500, $text.Length - $i))
+              $chunk = $chunk.Replace('%', '%25').Replace("`n", '%0A')
+              Write-Output "::warning title=$log $n::$chunk"
             }
           }
