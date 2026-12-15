@@ -19,14 +19,6 @@ release: [ROADMAP.md](ROADMAP.md).
   condition per context, so a context's `GraphListener` notifies only the
   first of its nodes with live graph events; the test uses its own context.
 
-### Changed
-
-- Windows: ROS 2 Jazzy binaries for Windows are too old for
-  `rclcpp_action >= 28.1.18`, so `BUILDING_WINDOWS.md` builds ROS 2 from
-  source (pixi, MSVC); the default ROS 2 prefix with MSVC is now
-  `C:/dev/jazzy/install`. A GitHub Actions workflow
-  (`.github/workflows/windows.yml`) checks the procedure.
-
 ## [1.3.0] - 2026-12-15 — Components
 
 Public API of `rclcpp_components` (ROS 2 Jazzy): every row of the 1.3.0

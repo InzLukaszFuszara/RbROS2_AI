@@ -257,9 +257,7 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
 ## Środowisko
 
 - Wymagane: ROS 2 Jazzy (`/opt/ros/jazzy` lub `AMENT_PREFIX_PATH`), Ruby ≥ 3.1.
-- Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`. Windows: binaria Jazzy
-  są za stare (`rclcpp_action` 28.1.16), ROS 2 budowany ze źródeł; procedurę
-  sprawdza `.github/workflows/windows.yml`.
+- Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`.
 - Testy: `rake test`, lint: `rake rubocop`, dokumentacja: `rake rdoc`.
 
 ## Wydania
