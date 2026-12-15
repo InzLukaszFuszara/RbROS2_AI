@@ -12,7 +12,6 @@ namespace
 
 namespace ni = rclcpp::node_interfaces;
 
-using N = Wrap<rclcpp::Node>;
 using Base = Wrap<ni::NodeBaseInterface>;
 using Clock = Wrap<ni::NodeClockInterface>;
 using Graph = Wrap<ni::NodeGraphInterface>;
@@ -35,9 +34,9 @@ std::shared_ptr<I> alias(const std::shared_ptr<O> & owner, I * iface)
 #define RBROS2_NODE_GETTER(method, W) \
   VALUE n_ ## method(VALUE self) \
   { \
-    const auto & node = N::ptr(self); \
-    if (!node) {rb_raise(eError, "uninitialized %s", rb_obj_classname(self));} \
-    return W::wrap(alias(node, node->get_ ## method().get())); \
+    return with_node(self, [](const auto & node) { \
+               return W::wrap(alias(node, node->get_ ## method().get())); \
+             }); \
   }
 
 RBROS2_NODE_GETTER(node_base_interface, Base)
@@ -281,18 +280,18 @@ VALUE define_interface(VALUE klass)
 ni::NodeGraphInterface & graph_interface(VALUE self)
 {
   if (rb_typeddata_is_kind_of(self, &Graph::type)) {return Graph::ref(self);}
-  return *N::ref(self).get_node_graph_interface();
+  return *with_node(self, [](const auto & n) {return n->get_node_graph_interface();});
 }
 
 ni::NodeParametersInterface & parameters_interface(VALUE self)
 {
   if (rb_typeddata_is_kind_of(self, &Parameters::type)) {return Parameters::ref(self);}
-  return *N::ref(self).get_node_parameters_interface();
+  return *with_node(self, [](const auto & n) {return n->get_node_parameters_interface();});
 }
 
 void init_node_interfaces()
 {
-  VALUE n = N::klass;
+  VALUE n = mNodeMethods;
 #define RBROS2_DEFINE_GETTER(method) \
   rb_define_method(n, #method, RUBY_METHOD_FUNC(n_ ## method), 0);
   RBROS2_DEFINE_GETTER(node_base_interface)

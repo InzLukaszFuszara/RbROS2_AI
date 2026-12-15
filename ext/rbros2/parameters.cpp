@@ -260,7 +260,6 @@ VALUE n_declare_parameter(VALUE self, VALUE name, VALUE value, VALUE descriptor,
 
 VALUE n_declare_parameters(VALUE self, VALUE ns, VALUE entries, VALUE ignore)
 {
-  auto & node = N::ref(self);
   auto space = to_str(ns);
   std::map<std::string, std::pair<rclcpp::ParameterValue, msg::ParameterDescriptor>> parameters;
   for (long i = 0; i < RARRAY_LEN(entries); ++i) {
@@ -272,7 +271,17 @@ VALUE n_declare_parameters(VALUE self, VALUE ns, VALUE entries, VALUE ignore)
       struct_from_hash<msg::ParameterDescriptor>(kDescriptor, descriptor)};
   }
   bool ignore_overrides = RTEST(ignore);
-  auto values = guard([&] {return node.declare_parameters(space, parameters, ignore_overrides);});
+  auto values = with_node(self, [&](const auto & node) {
+        using NodeT = typename std::decay_t<decltype(node)>::element_type;
+        return guard([&] {
+            if constexpr (std::is_same_v<NodeT, rclcpp::Node>) {
+              return node->declare_parameters(space, parameters, ignore_overrides);
+            } else {
+              // LifecycleNode::declare_parameters has no ignore_overrides (Jazzy).
+              return node->declare_parameters(space, parameters);
+            }
+          });
+      });
   return array_to_rb(values, parameter_value_to_rb);
 }
 
@@ -293,9 +302,10 @@ VALUE n_has_parameter(VALUE self, VALUE name)
 
 VALUE n_set_parameter(VALUE self, VALUE parameter)
 {
-  auto & node = N::ref(self);
   const auto & p = P::ref(parameter);
-  return struct_to_hash(kSetResult, guard([&] {return node.set_parameter(p);}));
+  return struct_to_hash(kSetResult, with_node(self, [&](const auto & node) {
+             return guard([&] {return node->set_parameter(p);});
+           }));
 }
 
 VALUE n_set_parameters(VALUE self, VALUE parameters)
@@ -321,10 +331,11 @@ VALUE n_get_parameter(VALUE self, VALUE name)
 
 VALUE n_get_parameter_or(VALUE self, VALUE name, VALUE alternative)
 {
-  auto & node = N::ref(self);
   auto n = to_str(name);
   auto alt = to_parameter_value(alternative);
-  return parameter_value_to_rb(guard([&] {return node.get_parameter_or(n, alt);}));
+  return parameter_value_to_rb(with_node(self, [&](const auto & node) {
+             return guard([&] {return node->get_parameter_or(n, alt);});
+           }));
 }
 
 VALUE n_get_parameters(VALUE self, VALUE names)
@@ -336,10 +347,12 @@ VALUE n_get_parameters(VALUE self, VALUE names)
 
 VALUE n_get_parameters_by_prefix(VALUE self, VALUE prefix)
 {
-  auto & node = N::ref(self);
   auto p = to_str(prefix);
   std::map<std::string, rclcpp::ParameterValue> values;
-  if (!guard([&] {return node.get_parameters(p, values);})) {return Qnil;}
+  bool found = with_node(self, [&](const auto & node) {
+        return guard([&] {return node->get_parameters(p, values);});
+      });
+  if (!found) {return Qnil;}
   VALUE out = rb_hash_new();
   for (const auto & [name, value] : values) {rb_hash_aset(out, to_rb(name), parameter_value_to_rb(value));}
   return out;
@@ -347,9 +360,10 @@ VALUE n_get_parameters_by_prefix(VALUE self, VALUE prefix)
 
 VALUE n_describe_parameter(VALUE self, VALUE name)
 {
-  auto & node = N::ref(self);
   auto n = to_str(name);
-  return struct_to_hash(kDescriptor, guard([&] {return node.describe_parameter(n);}));
+  return struct_to_hash(kDescriptor, with_node(self, [&](const auto & node) {
+             return guard([&] {return node->describe_parameter(n);});
+           }));
 }
 
 VALUE n_describe_parameters(VALUE self, VALUE names)
@@ -510,11 +524,12 @@ VALUE async_call(
 
 VALUE apc_initialize(VALUE self, VALUE node, VALUE remote, VALUE qos, VALUE group)
 {
-  auto n = N::ptr(node);
   auto r = to_str(remote);
   const auto & q = Q::ref(qos);
   auto g = to_callback_group(group);
-  APC::ptr(self) = guard([&] {return std::make_shared<rclcpp::AsyncParametersClient>(n, r, q, g);});
+  APC::ptr(self) = with_node(node, [&](const auto & n) {
+        return guard([&] {return std::make_shared<rclcpp::AsyncParametersClient>(n, r, q, g);});
+      });
   return self;
 }
 
@@ -664,12 +679,11 @@ VALUE apc_on_parameter_event(VALUE self, VALUE qos, VALUE callback)
 
 VALUE apc_s_on_parameter_event(VALUE, VALUE node, VALUE qos, VALUE callback)
 {
-  auto n = N::ptr(node);
   const auto & q = Q::ref(qos);
   auto cb = event_callback(callback);
-  return wrap_event_subscription(guard([&] {
-      return rclcpp::AsyncParametersClient::on_parameter_event(n, cb, q);
-    }));
+  return wrap_event_subscription(with_node(node, [&](const auto & n) {
+             return guard([&] {return rclcpp::AsyncParametersClient::on_parameter_event(n, cb, q);});
+           }));
 }
 
 // SyncParametersClient
@@ -677,13 +691,14 @@ VALUE apc_s_on_parameter_event(VALUE, VALUE node, VALUE qos, VALUE callback)
 VALUE spc_initialize(VALUE self, VALUE executor, VALUE node, VALUE remote, VALUE qos)
 {
   auto e = NIL_P(executor) ? nullptr : Wrap<rclcpp::Executor>::ptr(executor);
-  auto n = N::ptr(node);
   auto r = to_str(remote);
   const auto & q = Q::ref(qos);
-  SPC::ptr(self) = guard([&] {
-      return e ? std::make_shared<rclcpp::SyncParametersClient>(e, n, r, q) :
-      std::make_shared<rclcpp::SyncParametersClient>(n, r, q);
-    });
+  SPC::ptr(self) = with_node(node, [&](const auto & n) {
+        return guard([&] {
+            return e ? std::make_shared<rclcpp::SyncParametersClient>(e, n, r, q) :
+            std::make_shared<rclcpp::SyncParametersClient>(n, r, q);
+          });
+      });
   return self;
 }
 
@@ -1012,7 +1027,7 @@ void init_parameters()
   RBROS2_DEFINE_AS(as_integer_array) RBROS2_DEFINE_AS(as_double_array)
   RBROS2_DEFINE_AS(as_string_array)
 
-  VALUE n = N::klass;
+  VALUE n = mNodeMethods;
   VALUE npi = Wrap<rclcpp::node_interfaces::NodeParametersInterface>::klass;
   for (VALUE k : {n, npi}) {
 #define priv(name, fn, argc) rb_define_private_method(k, name, fn, argc)

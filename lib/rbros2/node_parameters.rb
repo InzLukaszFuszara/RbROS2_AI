@@ -8,7 +8,7 @@ module RbROS2
   # <tt>get_parameter_or(name, alternative)</tt> (value),
   # <tt>get_parameter_types(names)</tt> and
   # <tt>remove_{pre,on,post}_set_parameters_callback(handle)</tt>.
-  class Node
+  module NodeMethods
     ##
     # :method: undeclare_parameter(name)
     # <tt>Node::undeclare_parameter(name)</tt>.

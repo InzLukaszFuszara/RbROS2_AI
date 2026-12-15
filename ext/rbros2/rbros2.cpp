@@ -211,4 +211,5 @@ extern "C" void Init_rbros2()
   init_time_source();
   init_type_descriptions();
   init_action();
+  init_lifecycle();
 }

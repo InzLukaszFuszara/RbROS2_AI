@@ -20,7 +20,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 0.9.0 | **API freeze** ✅ | zamrożenie API (nazwy zgodne z konwencjami Ruby), pełne rdoc, `examples/`, testy integracyjne między procesami, benchmark | 100% (beta) |
 | 1.0.0 | **Stable** | 100% API `rclcpp`, stabilne API gemu | 100% |
 | 1.1.0 | **Actions** ✅ | `rclcpp_action`: serwer i klient akcji, uchwyty celów, typy akcji ładowane w czasie działania | 100% `rclcpp` + `rclcpp_action` |
-| 1.2.0 | **Lifecycle** | `rclcpp_lifecycle`: `LifecycleNode`, stany i przejścia, `LifecyclePublisher`, encje zarządzane | + `rclcpp_lifecycle` |
+| 1.2.0 | **Lifecycle** ✅ | `rclcpp_lifecycle`: `LifecycleNode`, stany i przejścia, `LifecyclePublisher`, encje zarządzane | + `rclcpp_lifecycle` |
 | 1.3.0 | **Components** | `rclcpp_components`: `ComponentManager`, `ComponentManagerIsolated`, `NodeFactory`, komponenty C++ i Ruby | + `rclcpp_components` |
 
 ## Tabela funkcji: `rclcpp` → gem Ruby
@@ -550,45 +550,45 @@ sekcji `✅` lub `n/d`.
 
 | rclcpp_lifecycle (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| `LifecycleNode(node_name, options, enable_communication_interface)` / `(node_name, namespace, options, enable_communication_interface)` | `RbROS2::Lifecycle::LifecycleNode.new(name, namespace = '', options: nil, enable_communication_interface: true)` | ⬜ |
-| `LifecycleNode::get_name/get_namespace/get_fully_qualified_name/get_logger/get_clock/now/get_node_options` | te same metody co `Node` (0.1) | ⬜ |
-| `LifecycleNode::create_publisher<MsgT>(topic, qos, options)` | `LifecycleNode#create_publisher(msg_type, topic, qos, options: nil)` → `LifecyclePublisher` | ⬜ |
-| `LifecycleNode::create_subscription` / `create_wall_timer` / `create_timer` / `create_generic_publisher` / `create_generic_subscription` | te same metody co `Node` (0.2, 0.6) | ⬜ |
-| `LifecycleNode::create_client(name, qos, group)` / `create_service(name, callback, qos, group)` | te same metody co `Node` (0.3) | ⬜ |
+| `LifecycleNode(node_name, options, enable_communication_interface)` / `(node_name, namespace, options, enable_communication_interface)` | `RbROS2::Lifecycle::LifecycleNode.new(name, namespace = '', options: nil, enable_communication_interface: true)` | ✅ |
+| `LifecycleNode::get_name/get_namespace/get_fully_qualified_name/get_logger/get_clock/now/get_node_options` | te same metody co `Node` (0.1) — wspólny moduł `RbROS2::NodeMethods` (`Node` i `LifecycleNode` go dołączają; `LifecycleNode` nie jest `Node`, jak w C++) | ✅ |
+| `LifecycleNode::create_publisher<MsgT>(topic, qos, options)` | `LifecycleNode#create_publisher(msg_type, topic, qos, options: nil)` → `LifecyclePublisher` | ✅ |
+| `LifecycleNode::create_subscription` / `create_wall_timer` / `create_timer` / `create_generic_publisher` / `create_generic_subscription` | te same metody co `Node` (0.2, 0.6); `create_wall_timer(period, group: nil)` bez `autostart` (brak w `LifecycleNode` Jazzy) | ✅ |
+| `LifecycleNode::create_client(name, qos, group)` / `create_service(name, callback, qos, group)` | te same metody co `Node` (0.3) | ✅ |
 | `LifecycleNode::create_client` / `create_service` z `rmw_qos_profile_t` (przestarzałe) | n/d — struktura rmw; użyj wariantu z `QoS` | n/d |
-| `LifecycleNode::create_callback_group` / `for_each_callback_group` | te same metody co `Node` (0.5) | ⬜ |
-| `LifecycleNode` — parametry (`declare_parameter(s)`, `undeclare_parameter`, `has_parameter`, `set_parameter(s)`, `set_parameters_atomically`, `get_parameter(s)`, `get_parameter_or`, `describe_parameter(s)`, `get_parameter_types`, `list_parameters`, `add_/remove_*_set_parameters_callback`) | te same metody co `Node` (0.4; `#parameter?`) | ⬜ |
-| `LifecycleNode` — graf (`get_node_names`, `get_topic_names_and_types`, `get_service_names_and_types(_by_node)`, `count_*`, `get_*_info_by_topic`, `get_graph_event`, `wait_for_graph_change`) | te same metody co `Node` (0.5) | ⬜ |
-| `LifecycleNode::get_node_*_interface()` (11 interfejsów, z `get_node_type_descriptions_interface`) | `#node_*_interface` jak `Node` (0.8) | ⬜ |
-| przeciążenia przyjmujące interfejsy węzła (`rclcpp::spin(node->get_node_base_interface())`, `Executor::add_node`, `AsyncParametersClient`, `rclcpp_action::create_*`) | `RbROS2.spin*`, `Executor#add_node` / `#remove_node`, `AsyncParametersClient.new`, `SyncParametersClient.new`, `RbROS2::Action.create_*` przyjmują `LifecycleNode` | ⬜ |
-| `LifecycleNode::get_current_state()` | `#current_state` → `State` | ⬜ |
-| `LifecycleNode::get_available_states()` / `get_available_transitions()` / `get_transition_graph()` | `#available_states` / `#available_transitions` / `#transition_graph` → `Array` | ⬜ |
-| `LifecycleNode::trigger_transition(transition)` / `trigger_transition(transition_id)` | `#trigger_transition(transition_or_id)` → `State` | ⬜ |
-| `LifecycleNode::trigger_transition(transition, cb_return_code&)` / `(transition_id, cb_return_code&)` | `#trigger_transition(transition_or_id, with_return_code: true)` → `[State, Symbol]` (przeciążenie nierozróżnialne w Ruby) | ⬜ |
-| `LifecycleNode::configure()` / `cleanup()` / `activate()` / `deactivate()` / `shutdown()` | `#configure` / `#cleanup` / `#activate` / `#deactivate` / `#shutdown` → `State` | ⬜ |
-| j.w. z `cb_return_code&` | `#configure(with_return_code: true)` itd. → `[State, Symbol]` | ⬜ |
-| `LifecycleNode::register_on_configure/cleanup/shutdown/activate/deactivate/error(fn)` | `#register_on_configure { \|previous_state\| :success }` itd. | ⬜ |
-| `LifecycleNodeInterface::on_configure/on_cleanup/on_shutdown/on_activate/on_deactivate/on_error(previous_state)` (wirtualne, domyślnie `SUCCESS`) | podklasa Ruby nadpisuje `#on_configure(previous_state)` itd. (domyślnie `:success`); `LifecycleNode#on_activate` / `#on_deactivate` aktywują encje zarządzane — podklasa woła `super` | ⬜ |
-| `LifecycleNodeInterface::CallbackReturn` (`SUCCESS`, `FAILURE`, `ERROR`) | `:success`, `:failure`, `:error` | ⬜ |
-| `LifecycleNode::add_managed_entity(entity)` / `add_timer_handle(timer)` (chronione) | `#add_managed_entity(entity)` / `#add_timer_handle(timer)` (chronione) | ⬜ |
-| usługi stanu (`~/change_state`, `~/get_state`, `~/get_available_states`, `~/get_available_transitions`, `~/get_transition_graph`) i topic `~/transition_event` (`enable_communication_interface`) | tworzone natywnie; test z `ros2 lifecycle` | ⬜ |
-| `State()` / `State(id, label)` | `RbROS2::Lifecycle::State.new(id = nil, label = nil)` | ⬜ |
-| `State::id()` / `label()` / `operator=` / konstruktor kopiujący | `State#id` / `#label` / n/d (`#dup`) | ⬜ |
+| `LifecycleNode::create_callback_group` / `for_each_callback_group` | te same metody co `Node` (0.5) | ✅ |
+| `LifecycleNode` — parametry (`declare_parameter(s)`, `undeclare_parameter`, `has_parameter`, `set_parameter(s)`, `set_parameters_atomically`, `get_parameter(s)`, `get_parameter_or`, `describe_parameter(s)`, `get_parameter_types`, `list_parameters`, `add_/remove_*_set_parameters_callback`) | te same metody co `Node` (0.4; `#parameter?`); `declare_parameters(namespace, parameters)` bez `ignore_overrides` (brak w `LifecycleNode` Jazzy) | ✅ |
+| `LifecycleNode` — graf (`get_node_names`, `get_topic_names_and_types`, `get_service_names_and_types(_by_node)`, `count_*`, `get_*_info_by_topic`, `get_graph_event`, `wait_for_graph_change`) | te same metody co `Node` (0.5); metody grafu spoza `LifecycleNode` (`get_client/publisher/subscriber_names_and_types_by_node`, `node_names_and_namespaces`, `node_names_with_enclaves`) i `create_generic_client`, `sub_namespace`, `create_sub_node` zostają tylko w `Node` | ✅ |
+| `LifecycleNode::get_node_*_interface()` (11 interfejsów, z `get_node_type_descriptions_interface`) | `#node_*_interface` jak `Node` (0.8) | ✅ |
+| przeciążenia przyjmujące interfejsy węzła (`rclcpp::spin(node->get_node_base_interface())`, `Executor::add_node`, `AsyncParametersClient`, `rclcpp_action::create_*`) | `RbROS2.spin*`, `RbROS2.spin_until_future_complete`, `RbROS2.create_timer`, `Executor#add_node` / `#remove_node` / `#add_callback_group` / `#spin_node_*`, `AsyncParametersClient.new` / `.on_parameter_event`, `SyncParametersClient.new`, `RbROS2::Action.create_*` przyjmują `LifecycleNode` | ✅ |
+| `LifecycleNode::get_current_state()` | `#current_state` → `State` | ✅ |
+| `LifecycleNode::get_available_states()` / `get_available_transitions()` / `get_transition_graph()` | `#available_states` / `#available_transitions` / `#transition_graph` → `Array` | ✅ |
+| `LifecycleNode::trigger_transition(transition)` / `trigger_transition(transition_id)` | `#trigger_transition(transition_or_id)` → `State` | ✅ |
+| `LifecycleNode::trigger_transition(transition, cb_return_code&)` / `(transition_id, cb_return_code&)` | `#trigger_transition(transition_or_id, with_return_code: true)` → `[State, Symbol]` (przeciążenie nierozróżnialne w Ruby) | ✅ |
+| `LifecycleNode::configure()` / `cleanup()` / `activate()` / `deactivate()` / `shutdown()` | `#configure` / `#cleanup` / `#activate` / `#deactivate` / `#shutdown` → `State` | ✅ |
+| j.w. z `cb_return_code&` | `#configure(with_return_code: true)` itd. → `[State, Symbol]` | ✅ |
+| `LifecycleNode::register_on_configure/cleanup/shutdown/activate/deactivate/error(fn)` | `#register_on_configure { \|previous_state\| :success }` itd. | ✅ |
+| `LifecycleNodeInterface::on_configure/on_cleanup/on_shutdown/on_activate/on_deactivate/on_error(previous_state)` (wirtualne, domyślnie `SUCCESS`) | podklasa Ruby nadpisuje `#on_configure(previous_state)` itd. (domyślnie `:success`); `LifecycleNode#on_activate` / `#on_deactivate` aktywują encje zarządzane — podklasa woła `super`. `StandardError` / `NotImplementedError` z callbacku = wyjątek `std::exception` w C++ (log, wynik `:error`) | ✅ |
+| `LifecycleNodeInterface::CallbackReturn` (`SUCCESS`, `FAILURE`, `ERROR`) | `:success`, `:failure`, `:error` | ✅ |
+| `LifecycleNode::add_managed_entity(entity)` / `add_timer_handle(timer)` (chronione) | `#add_managed_entity(entity)` / `#add_timer_handle(timer)` (chronione) | ✅ |
+| usługi stanu (`~/change_state`, `~/get_state`, `~/get_available_states`, `~/get_available_transitions`, `~/get_transition_graph`) i topic `~/transition_event` (`enable_communication_interface`) | tworzone natywnie; test z `ros2 lifecycle` | ✅ |
+| `State()` / `State(id, label)` | `RbROS2::Lifecycle::State.new(id = nil, label = nil)` (oba argumenty albo żaden) | ✅ |
+| `State::id()` / `label()` / `operator=` / konstruktor kopiujący | `State#id` / `#label` / n/d (`#dup`) | ✅ |
 | `State(rcl_lifecycle_state_t*)` / `reset()` / argument `allocator` | n/d — struktury rcl / alokator | n/d |
-| `Transition(id, label)` / `Transition(id, label, start, goal)` | `RbROS2::Lifecycle::Transition.new(id, label = '', start_state = nil, goal_state = nil)` | ⬜ |
-| `Transition::id()` / `label()` / `start_state()` / `goal_state()` | `Transition#id` / `#label` / `#start_state` / `#goal_state` | ⬜ |
+| `Transition(id, label)` / `Transition(id, label, start, goal)` | `RbROS2::Lifecycle::Transition.new(id, label = '', start_state = nil, goal_state = nil)` | ✅ |
+| `Transition::id()` / `label()` / `start_state()` / `goal_state()` | `Transition#id` / `#label` / `#start_state` / `#goal_state` | ✅ |
 | `Transition(rcl_lifecycle_transition_t*)` / `reset()` / argument `allocator` | n/d — struktury rcl / alokator | n/d |
-| `ManagedEntityInterface::on_activate()` / `on_deactivate()` | `RbROS2::Lifecycle::ManagedEntityInterface` — podklasa Ruby nadpisuje `#on_activate` / `#on_deactivate` | ⬜ |
-| `SimpleManagedEntity::on_activate()` / `on_deactivate()` / `is_activated()` | `RbROS2::Lifecycle::SimpleManagedEntity#on_activate` / `#on_deactivate` / `#activated?` | ⬜ |
-| `LifecyclePublisher::publish(msg)` / `publish(unique_ptr)` / `publish(LoanedMessage&&)` | `LifecyclePublisher#publish(msg_or_loaned)` — gdy nieaktywny: jednorazowe ostrzeżenie, brak publikacji | ⬜ |
-| `LifecyclePublisher` dziedziczy `rclcpp::Publisher<MessageT>` | `LifecyclePublisher < Publisher` (metody z 0.2 / 0.6) | ⬜ |
-| `LifecyclePublisher::on_activate()` / `on_deactivate()` / `is_activated()` | `#on_activate` / `#on_deactivate` / `#activated?` | ⬜ |
+| `ManagedEntityInterface::on_activate()` / `on_deactivate()` | `RbROS2::Lifecycle::ManagedEntityInterface` — podklasa Ruby nadpisuje `#on_activate` / `#on_deactivate` (bez nadpisania: `NotImplementedError`, jak metoda czysto wirtualna) | ✅ |
+| `SimpleManagedEntity::on_activate()` / `on_deactivate()` / `is_activated()` | `RbROS2::Lifecycle::SimpleManagedEntity#on_activate` / `#on_deactivate` / `#activated?` | ✅ |
+| `LifecyclePublisher::publish(msg)` / `publish(unique_ptr)` / `publish(LoanedMessage&&)` | `LifecyclePublisher#publish(msg_or_loaned)` — gdy nieaktywny: jednorazowe ostrzeżenie, brak publikacji | ✅ |
+| `LifecyclePublisher` dziedziczy `rclcpp::Publisher<MessageT>` | `LifecyclePublisher < Publisher` (metody z 0.2 / 0.6) | ✅ |
+| `LifecyclePublisher::on_activate()` / `on_deactivate()` / `is_activated()` | `#on_activate` / `#on_deactivate` / `#activated?` | ✅ |
 | `PublisherOptionsWithAllocator<A>` / `SubscriptionOptionsWithAllocator<A>`, `*_SharedPtr`, alokatory | n/d — szablony / alokatory C++ (`PublisherOptions` / `SubscriptionOptions` z 0.2) | n/d |
 
 | Zadanie | Status |
 | --- | --- |
-| Testy jednostkowe (`test/test_lifecycle_*.rb`) i integracyjne (`ros2 lifecycle set/get/list`, serwer akcji na `LifecycleNode`) | ⬜ |
-| `examples/lifecycle_talker.rb`, rdoc, `CHANGELOG.md`, wydanie 1.2.0 | ⬜ |
+| Testy jednostkowe (`test/test_lifecycle_*.rb`) i integracyjne (`ros2 lifecycle set/get/list`, serwer akcji na `LifecycleNode`) | ✅ |
+| `examples/lifecycle_talker.rb`, rdoc, `CHANGELOG.md`, wydanie 1.2.0 | ✅ |
 
 ### 1.3.0 — Components (`rclcpp_components`)
 

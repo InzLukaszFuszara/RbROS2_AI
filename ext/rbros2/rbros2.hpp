@@ -15,6 +15,7 @@
 
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp/serialization.hpp>
+#include <rclcpp_lifecycle/lifecycle_node.hpp>
 #include <rosidl_typesupport_introspection_cpp/message_introspection.hpp>
 
 namespace rbros2
@@ -22,6 +23,11 @@ namespace rbros2
 
 extern VALUE mRbROS2;
 extern VALUE eError;
+// RbROS2::NodeMethods: bindings shared by RbROS2::Node and
+// RbROS2::Lifecycle::LifecycleNode (node.cpp).
+extern VALUE mNodeMethods;
+// RbROS2::Lifecycle (lifecycle.cpp).
+extern VALUE mLifecycle;
 
 // Holds a std::shared_ptr<T> inside a Ruby TypedData object.
 template<class T>
@@ -455,6 +461,35 @@ rclcpp::Waitable::SharedPtr to_waitable(VALUE waitable);
 rclcpp::Waitable::SharedPtr action_server_waitable(VALUE object);
 rclcpp::Waitable::SharedPtr action_client_waitable(VALUE object);
 
+// Calls f with the shared pointer to the C++ node of a Ruby Node
+// (rclcpp::Node) or Lifecycle::LifecycleNode (rclcpp_lifecycle::LifecycleNode);
+// both C++ classes have the same node API, so the bindings are generic.
+template<class F>
+decltype(auto) with_node(VALUE node, F && f)
+{
+  using LN = rclcpp_lifecycle::LifecycleNode;
+  if (rb_typeddata_is_kind_of(node, &Wrap<LN>::type)) {
+    Wrap<LN>::ref(node);  // raises if uninitialized
+    return f(Wrap<LN>::ptr(node));
+  }
+  Wrap<rclcpp::Node>::ref(node);
+  return f(Wrap<rclcpp::Node>::ptr(node));
+}
+
+// NodeBaseInterface of a Ruby Node or LifecycleNode (the overloads of
+// rclcpp taking node interfaces).
+inline rclcpp::node_interfaces::NodeBaseInterface::SharedPtr node_base_interface(VALUE node)
+{
+  return with_node(node, [](const auto & n) {return n->get_node_base_interface();});
+}
+
+// QoS of a publisher after parameter overrides (qos_overriding_options),
+// as rclcpp::create_publisher computes it (topics.cpp).
+rclcpp::QoS publisher_qos(
+  rclcpp::node_interfaces::NodeParametersInterface::SharedPtr parameters,
+  rclcpp::node_interfaces::NodeTopicsInterface::SharedPtr topics,
+  const std::string & topic, const rclcpp::QoS & qos, const rclcpp::PublisherOptions & options);
+
 // Node interfaces (node_interfaces.cpp): the interface of a Ruby Node or
 // RbROS2::Node*Interface object (shared bindings of both classes).
 rclcpp::node_interfaces::NodeGraphInterface & graph_interface(VALUE self);
@@ -486,5 +521,6 @@ void init_node();
 void init_logger();
 void init_time();
 void init_action();
+void init_lifecycle();
 
 }  // namespace rbros2

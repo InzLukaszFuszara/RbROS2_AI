@@ -189,7 +189,7 @@ module RbROS2
   end
 
   # Callback groups of a node (<tt>rclcpp::Node</tt>).
-  class Node
+  module NodeMethods
     # Creates a callback group of +type+ (+:mutually_exclusive+ or
     # +:reentrant+) (<tt>Node::create_callback_group</tt>).
     def create_callback_group(type, automatically_add_to_executor_with_node: true)

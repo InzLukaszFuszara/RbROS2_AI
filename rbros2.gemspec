@@ -19,7 +19,8 @@ Gem::Specification.new do |spec|
   spec.homepage = 'https://github.com/InzLukaszFuszara/RbROS2_AI'
   spec.licenses = ['GPL-3.0-only', 'CC-BY-SA-4.0']
   spec.required_ruby_version = '>= 3.1'
-  spec.requirements = ['ROS 2 Jazzy (rclcpp, rclcpp_action >= 28.1.18) with its setup script sourced', 'C++17 compiler']
+  spec.requirements = ['ROS 2 Jazzy (rclcpp, rclcpp_action >= 28.1.18, rclcpp_lifecycle) with its setup script sourced',
+                       'C++17 compiler']
   spec.files = Dir['lib/**/*.rb', 'ext/**/*.{rb,cpp,hpp}', '*.md', 'LICENSE*']
   spec.extensions = ['ext/rbros2/extconf.rb']
   spec.require_paths = ['lib']

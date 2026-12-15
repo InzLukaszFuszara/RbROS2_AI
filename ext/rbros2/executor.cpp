@@ -9,7 +9,6 @@ namespace rbros2
 namespace
 {
 
-using N = Wrap<rclcpp::Node>;
 using EO = Wrap<rclcpp::ExecutorOptions>;
 using E = Wrap<rclcpp::Executor>;
 using G = Wrap<rclcpp::CallbackGroup>;
@@ -82,7 +81,7 @@ VALUE e_initialize(
 VALUE e_add_node(VALUE self, VALUE node, VALUE notify)
 {
   auto & e = E::ref(self);
-  auto n = N::ptr(node);
+  auto n = node_base_interface(node);
   guard([&] {e.add_node(n, RTEST(notify));});
   return Qnil;
 }
@@ -90,7 +89,7 @@ VALUE e_add_node(VALUE self, VALUE node, VALUE notify)
 VALUE e_remove_node(VALUE self, VALUE node, VALUE notify)
 {
   auto & e = E::ref(self);
-  auto n = N::ptr(node);
+  auto n = node_base_interface(node);
   guard([&] {e.remove_node(n, RTEST(notify));});
   return Qnil;
 }
@@ -99,8 +98,8 @@ VALUE e_add_callback_group(VALUE self, VALUE group, VALUE node, VALUE notify)
 {
   auto & e = E::ref(self);
   auto g = G::ptr(group);
-  auto n = N::ptr(node);
-  guard([&] {e.add_callback_group(g, n->get_node_base_interface(), RTEST(notify));});
+  auto n = node_base_interface(node);
+  guard([&] {e.add_callback_group(g, n, RTEST(notify));});
   return Qnil;
 }
 
@@ -170,7 +169,7 @@ VALUE e_spin_once(VALUE self, VALUE timeout)
 
 VALUE e_spin_node_once(VALUE self, VALUE node, VALUE timeout)
 {
-  auto n = N::ptr(node);
+  auto n = node_base_interface(node);
   auto t = to_timeout(timeout, -1);
   spin_executor(E::ptr(self), [&](rclcpp::Executor & x) {x.spin_node_once(n, t);});
   return Qnil;
@@ -178,14 +177,14 @@ VALUE e_spin_node_once(VALUE self, VALUE node, VALUE timeout)
 
 VALUE e_spin_node_some(VALUE self, VALUE node)
 {
-  auto n = N::ptr(node);
+  auto n = node_base_interface(node);
   spin_executor(E::ptr(self), [&](rclcpp::Executor & x) {x.spin_node_some(n);});
   return Qnil;
 }
 
 VALUE e_spin_node_all(VALUE self, VALUE node, VALUE max_duration)
 {
-  auto n = N::ptr(node);
+  auto n = node_base_interface(node);
   auto max = to_nanoseconds(max_duration);
   spin_executor(E::ptr(self), [&](rclcpp::Executor & x) {x.spin_node_all(n, max);});
   return Qnil;
@@ -239,19 +238,21 @@ VALUE g_hash(VALUE self) {return ULL2NUM(reinterpret_cast<uintptr_t>(G::ptr(self
 
 VALUE n_create_callback_group(VALUE self, VALUE type, VALUE automatically_add)
 {
-  auto & node = N::ref(self);
   auto t = to_enum(kGroupTypes, type, "callback group type");
-  return G::wrap(guard([&] {return node.create_callback_group(t, RTEST(automatically_add));}));
+  return with_node(self, [&](const auto & node) {
+             return G::wrap(guard([&] {return node->create_callback_group(t, RTEST(automatically_add));}));
+           });
 }
 
 VALUE n_callback_groups(VALUE self)
 {
-  auto & node = N::ref(self);
-  auto groups = guard([&] {
-      std::vector<rclcpp::CallbackGroup::SharedPtr> result;
-      node.for_each_callback_group([&](rclcpp::CallbackGroup::SharedPtr g) {result.push_back(g);});
-      return result;
-    });
+  auto groups = with_node(self, [](const auto & node) {
+        return guard([&] {
+            std::vector<rclcpp::CallbackGroup::SharedPtr> result;
+            node->for_each_callback_group([&](rclcpp::CallbackGroup::SharedPtr g) {result.push_back(g);});
+            return result;
+          });
+      });
   VALUE result = rb_ary_new();
   for (const auto & g : groups) {rb_ary_push(result, G::wrap(g));}
   return result;
@@ -312,7 +313,7 @@ void init_executor()
   rb_define_method(g, "eql?", RUBY_METHOD_FUNC(g_equal), 1);
   rb_define_method(g, "hash", RUBY_METHOD_FUNC(g_hash), 0);
 
-  VALUE n = N::klass;
+  VALUE n = mNodeMethods;
   rb_define_private_method(n, "native_create_callback_group", RUBY_METHOD_FUNC(n_create_callback_group), 2);
   rb_define_private_method(n, "native_callback_groups", RUBY_METHOD_FUNC(n_callback_groups), 0);
 }

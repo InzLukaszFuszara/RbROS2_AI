@@ -5,6 +5,45 @@ All notable changes to the `rbros2` gem. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). API coverage per
 release: [ROADMAP.md](ROADMAP.md).
 
+## [1.2.0] - 2026-12-15 — Lifecycle
+
+Public API of `rclcpp_lifecycle` (ROS 2 Jazzy): every row of the 1.2.0 table
+in `ROADMAP.md` is implemented (`✅`) or marked as not applicable (`n/d`). No
+breaking changes to the 1.x API.
+
+### Added
+
+- `RbROS2::Lifecycle::LifecycleNode` (`rclcpp_lifecycle::LifecycleNode`):
+  `current_state`, `available_states`, `available_transitions`,
+  `transition_graph`, `trigger_transition`, `configure`, `cleanup`,
+  `activate`, `deactivate`, `shutdown` (each with `with_return_code: true` for
+  `[State, :success | :failure | :error]`), `register_on_configure` and the
+  other `register_on_*` methods, overridable `on_configure`, `on_cleanup`,
+  `on_shutdown`, `on_activate`, `on_deactivate`, `on_error`, protected
+  `add_managed_entity` / `add_timer_handle`. The lifecycle services
+  (`~/change_state`, `~/get_state`, ...) and `~/transition_event` work with
+  `ros2 lifecycle` (`enable_communication_interface: false` disables them).
+- The rest of the node API on `LifecycleNode` (topics, services, timers,
+  parameters, graph, callback groups, node interfaces), as in C++; it can be
+  spun, added to executors and used with parameter clients and
+  `RbROS2::Action.create_*`.
+- `Lifecycle::State`, `Lifecycle::Transition`,
+  `Lifecycle::ManagedEntityInterface`, `Lifecycle::SimpleManagedEntity`
+  (Ruby subclasses override `on_activate` / `on_deactivate`) and
+  `Lifecycle::LifecyclePublisher` (a `Publisher` that publishes only while
+  activated, created by `LifecycleNode#create_publisher`).
+- `RbROS2::NodeMethods`: the module holding the methods shared by `Node` and
+  `LifecycleNode` (`Node` includes it; its methods are unchanged).
+- Example `examples/lifecycle_talker.rb`; integration test driving it with
+  `ros2 lifecycle get/set/list/nodes`.
+
+### Changed
+
+- The native extension links `rclcpp_lifecycle` and `rcl_lifecycle` (part of
+  `ros-jazzy-ros-base`).
+- The topic statistics publisher of a subscription is created through node
+  interfaces, as `rclcpp::create_subscription` does (no change for `Node`).
+
 ## [1.1.0] - 2026-12-15 — Actions
 
 Public API of `rclcpp_action` (ROS 2 Jazzy): every row of the 1.1.0 table in
@@ -167,6 +206,7 @@ Versioning: breaking changes only in a new major version.
 - `init` / `shutdown`, `Context`, `InitOptions`, `NodeOptions`, `Node`,
   `Logger`, `Duration`, `Time`, `Clock`.
 
+[1.2.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/205e13b...v1.0.0
 [0.9.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/pull/8

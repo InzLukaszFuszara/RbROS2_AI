@@ -134,13 +134,36 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   `async_cancel_goal`) zakleszczy się — w executorze jednowątkowym działa.
   Serwer i klienci są `Waitable` (`to_waitable` w `lowlevel.cpp` przyjmuje też
   je); wynik `take_data` to nieprzezroczysty `Action::WaitableData`.
-- Plan dla 1.2–1.3 (do potwierdzenia przy implementacji):
-  - Lifecycle: `LifecyclePublisher<MessageT>` jest szablonem, więc gem ma
-    własny wydawcę (generyczny wydawca + `SimpleManagedEntity`); natywna
-    podklasa `LifecycleNode` przekazuje wirtualne `on_*` do metod Ruby.
-    `LifecycleNode` w Ruby nie dziedziczy po `Node` (jak w C++).
-  - Components: `ComponentManager` w Ruby jest podklasą `Node`; metody
-    chronione wirtualne nadpisywane w Ruby przez natywną podklasę.
+- Węzły (1.2): metody wspólne `rclcpp::Node` i
+  `rclcpp_lifecycle::LifecycleNode` są w module `RbROS2::NodeMethods`
+  (natywne definiowane na module, wersje Ruby w `class`/`module NodeMethods`),
+  który dołączają `Node` i `Lifecycle::LifecycleNode` (ta nie dziedziczy po
+  `Node`, jak w C++). Bindingi wspólne wołają `with_node(self, [](auto & n) {…})`
+  (`rbros2.hpp`), który podaje `shared_ptr` węzła właściwego typu; przeciążenia
+  `rclcpp` przyjmujące interfejsy (executor, `spin*`, `create_timer`) dostają
+  `node_base_interface(node)`. Metody, których `LifecycleNode` (Jazzy) nie ma,
+  zostają tylko w `Node` (`create_generic_client`, `sub_namespace`, część grafu);
+  różnice sygnatur (`create_wall_timer` bez `autostart`, `declare_parameters`
+  bez `ignore_overrides`) — `if constexpr` w C++ i nadpisanie w Ruby.
+- Lifecycle (1.2, `lifecycle.cpp`): natywna podklasa `LifecycleNode`
+  (i `ManagedEntityInterface` / `SimpleManagedEntity`) nadpisuje wirtualne
+  `on_*` i woła metody obiektu Ruby przez jeden proc-dyspozytor
+  (`Lifecycle::DISPATCH`); obiekt Ruby jest szukany w `ObjectSpace::WeakMap`
+  po adresie obiektu C++, więc C++ nie trzyma obiektu Ruby (brak cyklu), a
+  po jego zwolnieniu działa implementacja bazowa C++. Protokół dyspozytora:
+  `nil` (brak obiektu), `[wynik]` albo tekst błędu — `StandardError` /
+  `NotImplementedError` z callbacku zamieniany jest na `std::runtime_error`,
+  który `rclcpp_lifecycle` loguje i kończy przejściem `:error` (jak wyjątek
+  C++); inne wyjątki Ruby przechodzą jako `RubyError`. `State` / `Transition`
+  zwracane do Ruby są zawsze kopiami posiadającymi własne struktury rcl
+  (kopie z maszyny stanów wskazywałyby pamięć węzła). `LifecyclePublisher<MessageT>`
+  jest szablonem, więc gem ma `LifecycleGenericPublisher`
+  (`SimpleManagedEntity` + `GenericPublisher`, tworzony jak w
+  `rclcpp::create_publisher`, z dodaniem do encji zarządzanych); w Ruby
+  `LifecyclePublisher < Publisher` sprawdza aktywność przed publikacją.
+- Plan dla 1.3 (do potwierdzenia przy implementacji): `ComponentManager` w
+  Ruby jest podklasą `Node`; metody chronione wirtualne nadpisywane w Ruby
+  przez natywną podklasę.
 - Nagłówki ROS dołączane przez `-isystem` (ich ostrzeżenia nie są nasze).
 - `lib/rbros2/*.rb` — cienka warstwa Ruby: wartości domyślne argumentów,
   rdoc, konwersje symboli. Bez logiki biznesowej.

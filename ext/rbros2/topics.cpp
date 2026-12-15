@@ -16,7 +16,6 @@ namespace rbros2
 namespace
 {
 
-using N = Wrap<rclcpp::Node>;
 using Q = Wrap<rclcpp::QoS>;
 using PO = Wrap<rclcpp::PublisherOptions>;
 using SO = Wrap<rclcpp::SubscriptionOptions>;
@@ -371,34 +370,58 @@ void define_options(VALUE klass)
 // parameters; Node::create_generic_* do not).
 template<class Traits, class Options>
 rclcpp::QoS actual_qos(
-  rclcpp::Node & node, const std::string & topic, const rclcpp::QoS & qos, const Options & o)
+  rclcpp::node_interfaces::NodeParametersInterface::SharedPtr parameters,
+  rclcpp::node_interfaces::NodeTopicsInterface::SharedPtr topics,
+  const std::string & topic, const rclcpp::QoS & qos, const Options & o)
 {
   if (o.qos_overriding_options.get_policy_kinds().empty()) {return qos;}
-  auto parameters = node.get_node_parameters_interface();
   return rclcpp::detail::declare_qos_parameters(
-    o.qos_overriding_options, parameters,
-    node.get_node_topics_interface()->resolve_topic_name(topic), qos, Traits{});
+    o.qos_overriding_options, parameters, topics->resolve_topic_name(topic), qos, Traits{});
 }
+
+template<class Traits, class NodeT, class Options>
+rclcpp::QoS actual_qos(
+  NodeT & node, const std::string & topic, const rclcpp::QoS & qos, const Options & o)
+{
+  return actual_qos<Traits>(
+    node.get_node_parameters_interface(), node.get_node_topics_interface(), topic, qos, o);
+}
+
+}  // namespace
+
+rclcpp::QoS publisher_qos(
+  rclcpp::node_interfaces::NodeParametersInterface::SharedPtr parameters,
+  rclcpp::node_interfaces::NodeTopicsInterface::SharedPtr topics,
+  const std::string & topic, const rclcpp::QoS & qos, const rclcpp::PublisherOptions & options)
+{
+  return actual_qos<rclcpp::detail::PublisherQosParametersTraits>(
+    std::move(parameters), std::move(topics), topic, qos, options);
+}
+
+namespace
+{
 
 VALUE n_create_publisher(VALUE self, VALUE msg_class, VALUE type, VALUE topic, VALUE qos, VALUE options)
 {
-  auto & node = N::ref(self);
   auto t = to_str(type);
   auto name = to_str(topic);
   const auto & q = Q::ref(qos);
   auto o = NIL_P(options) ? rclcpp::PublisherOptions() : PO::ref(options);
-  VALUE publisher = P::wrap(guard([&] {
-      auto actual = actual_qos<rclcpp::detail::PublisherQosParametersTraits>(node, name, q, o);
-      return node.create_generic_publisher(name, t, actual, o);
-    }));
+  VALUE publisher = with_node(self, [&](const auto & node) {
+        return P::wrap(guard([&] {
+            auto actual = actual_qos<rclcpp::detail::PublisherQosParametersTraits>(*node, name, q, o);
+            return node->create_generic_publisher(name, t, actual, o);
+          }));
+      });
   rb_ivar_set(publisher, rb_intern("@message_type"), msg_class);
   return publisher;
 }
 
 // Topic statistics of a subscription, as rclcpp::create_subscription sets
 // them up (nullptr when disabled).
+template<class NodeT>
 std::shared_ptr<rclcpp::topic_statistics::SubscriptionTopicStatistics> topic_statistics(
-  rclcpp::Node & node, const rclcpp::SubscriptionOptions & o)
+  NodeT & node, const rclcpp::SubscriptionOptions & o)
 {
   if (!rclcpp::detail::resolve_enable_topic_statistics(o, *node.get_node_base_interface())) {
     return nullptr;
@@ -409,15 +432,18 @@ std::shared_ptr<rclcpp::topic_statistics::SubscriptionTopicStatistics> topic_sta
             "topic_stats_options.publish_period must be greater than 0, specified value of " +
             std::to_string(opts.publish_period.count()) + " ms");
   }
-  auto publisher = node.create_publisher<statistics_msgs::msg::MetricsMessage>(
-    opts.publish_topic, opts.qos);
+  // A plain rclcpp::Publisher also for a LifecycleNode, as in rclcpp.
+  auto parameters = node.get_node_parameters_interface();
+  auto topics = node.get_node_topics_interface();
+  auto publisher = rclcpp::create_publisher<statistics_msgs::msg::MetricsMessage>(
+    parameters, topics, opts.publish_topic, opts.qos);
   auto stats = std::make_shared<rclcpp::topic_statistics::SubscriptionTopicStatistics>(
     node.get_name(), publisher);
   std::weak_ptr<rclcpp::topic_statistics::SubscriptionTopicStatistics> weak(stats);
-  auto timer = node.create_wall_timer(
-    opts.publish_period, [weak] {
+  auto timer = rclcpp::create_wall_timer(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(opts.publish_period), [weak] {
       if (auto s = weak.lock()) {s->publish_message_and_reset_measurements();}
-    }, o.callback_group);
+    }, o.callback_group, node.get_node_base_interface().get(), node.get_node_timers_interface().get());
   stats->set_publisher_timer(timer);
   return stats;
 }
@@ -427,31 +453,34 @@ rclcpp::SubscriptionBase::SharedPtr create_subscription(
   VALUE self, VALUE type, VALUE topic, VALUE qos, VALUE options, VALUE callback, bool serialized,
   bool with_info)
 {
-  auto & node = N::ref(self);
   auto t = to_str(type);
   auto name = to_str(topic);
   const auto & q = Q::ref(qos);
   auto o = NIL_P(options) ? rclcpp::SubscriptionOptions() : SO::ref(options);
   auto cb = make_callback(callback);
-  return guard([&]() -> rclcpp::SubscriptionBase::SharedPtr {
-      auto actual = serialized ? q :
-      actual_qos<rclcpp::detail::SubscriptionQosParametersTraits>(node, name, q, o);
-      auto stats = topic_statistics(node, o);
-      return node.create_generic_subscription(
-        name, t, actual, [cb, serialized, with_info, stats](
-          std::shared_ptr<const rclcpp::SerializedMessage> m, const rclcpp::MessageInfo & info) {
-          if (stats) {
-            auto now = std::chrono::time_point_cast<std::chrono::nanoseconds>(
-              std::chrono::system_clock::now());
-            stats->handle_message(info.get_rmw_message_info(),
-            rclcpp::Time(now.time_since_epoch().count()));
-          }
-          (*cb)([&] {
-            return rb_assoc_new(serialized ? to_rb(*m) : bytes_to_rb(*m),
-            with_info ? to_rb(info) : Qnil);
-          });
-        }, o);
-    });
+  return with_node(self, [&](const auto & n) {
+             auto & node = *n;
+             return guard([&]() -> rclcpp::SubscriptionBase::SharedPtr {
+                 auto actual = serialized ? q :
+                 actual_qos<rclcpp::detail::SubscriptionQosParametersTraits>(node, name, q, o);
+                 auto stats = topic_statistics(node, o);
+                 // rclcpp::create_generic_subscription, as Node::create_generic_subscription.
+                 return rclcpp::create_generic_subscription(
+                   node.get_node_topics_interface(), name, t, actual, [cb, serialized, with_info, stats](
+                     std::shared_ptr<const rclcpp::SerializedMessage> m, const rclcpp::MessageInfo & info) {
+                     if (stats) {
+                       auto now = std::chrono::time_point_cast<std::chrono::nanoseconds>(
+                         std::chrono::system_clock::now());
+                       stats->handle_message(info.get_rmw_message_info(),
+                       rclcpp::Time(now.time_since_epoch().count()));
+                     }
+                     (*cb)([&] {
+                       return rb_assoc_new(serialized ? to_rb(*m) : bytes_to_rb(*m),
+                       with_info ? to_rb(info) : Qnil);
+                     });
+                   }, o);
+               });
+           });
 }
 
 VALUE n_create_subscription_with(
@@ -477,12 +506,13 @@ VALUE n_create_generic_subscription(
 VALUE n_create_generic_publisher(
   VALUE self, VALUE klass, VALUE topic, VALUE type, VALUE qos, VALUE options)
 {
-  auto & node = N::ref(self);
   auto t = to_str(type);
   auto name = to_str(topic);
   const auto & q = Q::ref(qos);
   auto o = NIL_P(options) ? rclcpp::PublisherOptions() : PO::ref(options);
-  auto p = guard([&] {return node.create_generic_publisher(name, t, q, o);});
+  auto p = with_node(self, [&](const auto & node) {
+        return guard([&] {return node->create_generic_publisher(name, t, q, o);});
+      });
   VALUE v = P::alloc(klass);
   P::ptr(v) = p;
   return v;
@@ -795,7 +825,7 @@ void init_topics()
   rb_define_method(so, "ignore_local_publications=",
                    RUBY_METHOD_FUNC(so_set_ignore_local_publications), 1);
 
-  VALUE n = N::klass;
+  VALUE n = mNodeMethods;
   rb_define_private_method(n, "native_create_publisher", RUBY_METHOD_FUNC(n_create_publisher), 5);
   rb_define_private_method(n, "native_create_subscription",
                            RUBY_METHOD_FUNC(n_create_subscription_with), 7);

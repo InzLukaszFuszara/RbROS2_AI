@@ -61,19 +61,16 @@ module RbROS2
     # <tt>Event::check()</tt>.
   end
 
-  # ROS graph queries (<tt>rclcpp::node_interfaces::NodeGraphInterface</tt>).
+  # ROS graph queries of a node (<tt>rclcpp::Node</tt> /
+  # <tt>rclcpp_lifecycle::LifecycleNode</tt> graph methods).
   #
   # Native methods: +node_names+, +service_names_and_types+ (Hash name =>
   # types), <tt>get_service_names_and_types_by_node(node_name, namespace)</tt>,
-  # +get_client_names_and_types_by_node+, +get_publisher_names_and_types_by_node+,
-  # +get_subscriber_names_and_types_by_node+ (same arguments),
-  # +node_names_and_namespaces+ (Array of <tt>[name, namespace]</tt>),
-  # +node_names_with_enclaves+ (Array of <tt>[name, namespace, enclave]</tt>),
   # <tt>count_publishers(topic)</tt>, <tt>count_subscribers(topic)</tt>,
   # <tt>count_clients(service)</tt>, <tt>count_services(service)</tt>,
   # +graph_event+ (RbROS2::Event), <tt>wait_for_graph_change(event, timeout)</tt>,
   # +node_type_descriptions_interface+ (RbROS2::NodeTypeDescriptionsInterface).
-  class Node
+  module NodeMethods
     ##
     # :method: node_type_descriptions_interface
     # RbROS2::NodeTypeDescriptionsInterface (<tt>Node::get_node_type_descriptions_interface()</tt>).
@@ -92,5 +89,35 @@ module RbROS2
     def get_subscriptions_info_by_topic(topic_name, no_mangle: false)
       native_get_subscriptions_info_by_topic(topic_name, no_mangle)
     end
+  end
+
+  # Graph queries of <tt>rclcpp::Node</tt> only (also on
+  # RbROS2::NodeGraphInterface; not in <tt>rclcpp_lifecycle::LifecycleNode</tt>).
+  class Node
+    ##
+    # :method: get_client_names_and_types_by_node
+    # :call-seq: get_client_names_and_types_by_node(node_name, namespace) -> Hash
+    #
+    # <tt>NodeGraphInterface::get_client_names_and_types_by_node</tt>.
+
+    ##
+    # :method: get_publisher_names_and_types_by_node
+    # :call-seq: get_publisher_names_and_types_by_node(node_name, namespace) -> Hash
+    #
+    # <tt>NodeGraphInterface::get_publisher_names_and_types_by_node</tt>.
+
+    ##
+    # :method: get_subscriber_names_and_types_by_node
+    # :call-seq: get_subscriber_names_and_types_by_node(node_name, namespace) -> Hash
+    #
+    # <tt>NodeGraphInterface::get_subscriber_names_and_types_by_node</tt>.
+
+    ##
+    # :method: node_names_and_namespaces
+    # Array of <tt>[name, namespace]</tt> (<tt>NodeGraphInterface::get_node_names_and_namespaces</tt>).
+
+    ##
+    # :method: node_names_with_enclaves
+    # Array of <tt>[name, namespace, enclave]</tt> (<tt>NodeGraphInterface::get_node_names_with_enclaves</tt>).
   end
 end
