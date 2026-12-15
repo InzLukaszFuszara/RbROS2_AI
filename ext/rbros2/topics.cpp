@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include <rclcpp/detail/qos_parameters.hpp>
 #include <rclcpp/detail/resolve_enable_topic_statistics.hpp>
 #include <rclcpp/topic_statistics/subscription_topic_statistics.hpp>
 #include <statistics_msgs/msg/metrics_message.hpp>
@@ -323,9 +324,29 @@ VALUE opt_set_callback_group(VALUE self, VALUE group)
   return group;
 }
 
+// The member object shares the options' memory.
+template<class W>
+VALUE opt_qos_overriding_options(VALUE self)
+{
+  auto & o = W::ptr(self);
+  if (!o) {rb_raise(eError, "uninitialized options");}
+  return Wrap<rclcpp::QosOverridingOptions>::wrap(
+    std::shared_ptr<rclcpp::QosOverridingOptions>(o, &o->qos_overriding_options));
+}
+
+template<class W>
+VALUE opt_set_qos_overriding_options(VALUE self, VALUE value)
+{
+  W::ref(self).qos_overriding_options = Wrap<rclcpp::QosOverridingOptions>::ref(value);
+  return value;
+}
+
 template<class W>
 void define_options(VALUE klass)
 {
+  rb_define_method(klass, "qos_overriding_options", RUBY_METHOD_FUNC(opt_qos_overriding_options<W>), 0);
+  rb_define_method(klass, "qos_overriding_options=",
+                   RUBY_METHOD_FUNC(opt_set_qos_overriding_options<W>), 1);
   rb_define_method(klass, "require_unique_network_flow_endpoints",
                    RUBY_METHOD_FUNC(opt_require_unique_network_flow_endpoints<W>), 0);
   rb_define_method(klass, "require_unique_network_flow_endpoints=",
@@ -345,6 +366,20 @@ void define_options(VALUE klass)
 
 // Node factories
 
+// QoS after parameter overrides, as rclcpp::create_publisher /
+// rclcpp::create_subscription compute it (declares the qos_overrides.*
+// parameters; Node::create_generic_* do not).
+template<class Traits, class Options>
+rclcpp::QoS actual_qos(
+  rclcpp::Node & node, const std::string & topic, const rclcpp::QoS & qos, const Options & o)
+{
+  if (o.qos_overriding_options.get_policy_kinds().empty()) {return qos;}
+  auto parameters = node.get_node_parameters_interface();
+  return rclcpp::detail::declare_qos_parameters(
+    o.qos_overriding_options, parameters,
+    node.get_node_topics_interface()->resolve_topic_name(topic), qos, Traits{});
+}
+
 VALUE n_create_publisher(VALUE self, VALUE msg_class, VALUE type, VALUE topic, VALUE qos, VALUE options)
 {
   auto & node = N::ref(self);
@@ -352,7 +387,10 @@ VALUE n_create_publisher(VALUE self, VALUE msg_class, VALUE type, VALUE topic, V
   auto name = to_str(topic);
   const auto & q = Q::ref(qos);
   auto o = NIL_P(options) ? rclcpp::PublisherOptions() : PO::ref(options);
-  VALUE publisher = P::wrap(guard([&] {return node.create_generic_publisher(name, t, q, o);}));
+  VALUE publisher = P::wrap(guard([&] {
+      auto actual = actual_qos<rclcpp::detail::PublisherQosParametersTraits>(node, name, q, o);
+      return node.create_generic_publisher(name, t, actual, o);
+    }));
   rb_ivar_set(publisher, rb_intern("@message_type"), msg_class);
   return publisher;
 }
@@ -396,9 +434,11 @@ rclcpp::SubscriptionBase::SharedPtr create_subscription(
   auto o = NIL_P(options) ? rclcpp::SubscriptionOptions() : SO::ref(options);
   auto cb = make_callback(callback);
   return guard([&]() -> rclcpp::SubscriptionBase::SharedPtr {
+      auto actual = serialized ? q :
+      actual_qos<rclcpp::detail::SubscriptionQosParametersTraits>(node, name, q, o);
       auto stats = topic_statistics(node, o);
       return node.create_generic_subscription(
-        name, t, q, [cb, serialized, with_info, stats](
+        name, t, actual, [cb, serialized, with_info, stats](
           std::shared_ptr<const rclcpp::SerializedMessage> m, const rclcpp::MessageInfo & info) {
           if (stats) {
             auto now = std::chrono::time_point_cast<std::chrono::nanoseconds>(
@@ -479,7 +519,13 @@ struct Loan
   ~Loan()
   {
     if (message) {
-      (void)rcl_return_loaned_message_from_publisher(publisher->get_publisher_handle().get(), message);
+      if (rcl_return_loaned_message_from_publisher(
+          publisher->get_publisher_handle().get(), message) != RCL_RET_OK)
+      {
+        RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), "rcl_deallocate_loaned_message failed: %s",
+          rcl_get_error_string().str);
+        rcl_reset_error();
+      }
     }
   }
 };
@@ -536,8 +582,13 @@ VALUE l_return(VALUE self)
   loan.message = nullptr;
   if (message) {
     guard([&] {
-        (void)rcl_return_loaned_message_from_publisher(
-          loan.publisher->get_publisher_handle().get(), message);
+        if (rcl_return_loaned_message_from_publisher(
+          loan.publisher->get_publisher_handle().get(), message) != RCL_RET_OK)
+        {
+          RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), "rcl_deallocate_loaned_message failed: %s",
+          rcl_get_error_string().str);
+          rcl_reset_error();
+        }
       });
   }
   return Qnil;

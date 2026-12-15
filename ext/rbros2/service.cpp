@@ -120,13 +120,17 @@ public:
     std::shared_ptr<rmw_request_id_t> header, std::shared_ptr<void> request) override
   {
     auto response = make_message(type_->response->members);
+    bool respond = true;  // false: deferred response (the callback returned nil)
     (*callback_)(
       [&] {
         return rb_ary_new_from_args(
           2, header_to_rb(*header), message_to_hash(type_->request->members, request.get()));
       },
-      [&](VALUE result) {message_from_hash(type_->response->members, response.get(), result);});
-    send_response(*header, response.get());
+      [&](VALUE result) {
+        respond = !NIL_P(result);
+        if (respond) {message_from_hash(type_->response->members, response.get(), result);}
+      });
+    if (respond) {send_response(*header, response.get());}
   }
 
   void send_response(rmw_request_id_t & header, void * response)
