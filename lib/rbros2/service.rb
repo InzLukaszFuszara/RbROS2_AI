@@ -104,8 +104,9 @@ module RbROS2
     # with the future when the response arrives (while spinning).
     def async_send_request(request, &callback)
       response_type = service_type::Response
-      on_response = callback && ->(future) { callback.call(future.tap { |f| f.attach(response_type) }) }
-      native_async_send_request(service_type::Request.coerce(request).to_h, on_response).attach(response_type)
+      convert = ->(values) { response_type.new(**values) }
+      on_response = callback && ->(future) { callback.call(future.attach(&convert)) }
+      native_async_send_request(service_type::Request.coerce(request).to_h, on_response).attach(&convert)
     end
 
     # Takes a response directly (<tt>Client::take_response</tt>); returns
@@ -122,20 +123,23 @@ module RbROS2
     end
   end
 
-  # Response future of a service request (<tt>Client::FutureAndRequestId</tt>).
+  # Result of an asynchronous operation: service response
+  # (<tt>Client::FutureAndRequestId</tt>) or parameter client result
+  # (<tt>std::shared_future</tt>).
   #
   # Native methods: +wait+, <tt>wait_for(duration)</tt> and
   # <tt>wait_until(time)</tt> (+:ready+, +:timeout+ or +:deferred+), +valid?+,
   # +request_id+.
   class Future
-    # Waits for and returns the response message.
+    # Waits for and returns the result (raises if the operation failed).
     def get
-      @response_type.new(**native_get)
+      value = native_get
+      @convert ? @convert.call(value) : value
     end
 
-    # Sets the response message class (internal).
-    def attach(response_type) # :nodoc:
-      @response_type = response_type
+    # Sets the conversion of the native result (internal).
+    def attach(&convert) # :nodoc:
+      @convert = convert
       self
     end
   end

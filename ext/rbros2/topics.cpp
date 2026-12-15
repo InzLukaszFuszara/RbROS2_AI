@@ -16,7 +16,7 @@ using Q = Wrap<rclcpp::QoS>;
 using PO = Wrap<rclcpp::PublisherOptions>;
 using SO = Wrap<rclcpp::SubscriptionOptions>;
 using P = Wrap<rclcpp::GenericPublisher>;
-using S = Wrap<rclcpp::GenericSubscription>;
+using S = Wrap<rclcpp::SubscriptionBase>;
 
 const EnumName<rclcpp::IntraProcessSetting> kIntraProcess[] = {
   {"enable", rclcpp::IntraProcessSetting::Enable},
@@ -106,7 +106,8 @@ VALUE n_create_subscription(
         });
     };
   VALUE subscription = S::wrap(guard([&] {
-      return node.create_generic_subscription(name, t, q, on_message, o);
+      return std::static_pointer_cast<rclcpp::SubscriptionBase>(
+        node.create_generic_subscription(name, t, q, on_message, o));
     }));
   rb_ivar_set(subscription, rb_intern("@message_type"), msg_class);
   return subscription;

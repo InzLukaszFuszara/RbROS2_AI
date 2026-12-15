@@ -5,6 +5,8 @@
 
 #include <cstring>
 #include <limits>
+#include <map>
+#include <mutex>
 
 #include <rclcpp/typesupport_helpers.hpp>
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
@@ -353,6 +355,21 @@ VALUE mt_deserialize(VALUE self, VALUE bytes)
 }
 
 }  // namespace
+
+const Members * message_members(const std::string & type)
+{
+  static std::mutex mutex;
+  static std::map<std::string, std::shared_ptr<rcpputils::SharedLibrary>> libraries;
+  static std::map<std::string, const Members *> cache;
+  std::lock_guard<std::mutex> lock(mutex);
+  auto it = cache.find(type);
+  if (it != cache.end()) {return it->second;}
+  auto library = rclcpp::get_typesupport_library(type, "rosidl_typesupport_introspection_cpp");
+  auto members = static_cast<const Members *>(rclcpp::get_message_typesupport_handle(
+      type, "rosidl_typesupport_introspection_cpp", *library)->data);
+  libraries[type] = library;
+  return cache[type] = members;
+}
 
 VALUE message_to_hash(const Members * members, const void * message)
 {
