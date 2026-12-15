@@ -51,7 +51,7 @@ constexpr const char * kListRequest = "composition_interfaces/srv/ListNodes_Requ
 constexpr const char * kListResponse = "composition_interfaces/srv/ListNodes_Response";
 
 // Registry key of a native object.
-VALUE key_of(const void * object) {return ULL2NUM(reinterpret_cast<uintptr_t>(object));}
+VALUE key_of(const void * object) {return address_key(object);}
 
 // Calls method(*args) on the Ruby object registered for `object` through the
 // dispatcher proc, which returns nil (object gone or method not overridden),

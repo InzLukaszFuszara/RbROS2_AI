@@ -341,6 +341,15 @@ inline std::string to_str(VALUE v) {return std::string(StringValuePtr(v), RSTRIN
 inline VALUE to_rb(const std::string & s) {return rb_utf8_str_new(s.data(), static_cast<long>(s.size()));}
 inline VALUE to_rb(bool b) {return b ? Qtrue : Qfalse;}
 
+// Key of a native object in an ObjectSpace::WeakMap, which compares keys by
+// identity: a Float, stored as an immediate (flonum) by 64-bit Ruby. An
+// Integer address would be a heap Bignum on Windows, where long (and so a
+// Fixnum) has 32 bits, and lookups with a new Bignum would find nothing.
+inline VALUE address_key(const void * p)
+{
+  return p ? DBL2NUM(static_cast<double>(reinterpret_cast<uintptr_t>(p))) : Qnil;
+}
+
 std::vector<std::string> to_strings(VALUE array);
 VALUE to_rb(const std::vector<std::string> & strings);
 std::vector<const char *> to_argv(const std::vector<std::string> & args);

@@ -167,7 +167,7 @@ class TestProcesses < Minitest::Test
   end
 
   def test_ros2_cli_sends_goal
-    skip 'ros2 command line tools not available' unless system('ros2 action -h', %i[out err] => File::NULL)
+    require_ros2_cli('action')
     action = "/fibonacci_#{@suffix}"
     example('action_server.rb', remap: { 'fibonacci' => action }).expect(/Ready/)
     output, status = Open3.capture2e('ros2', 'action', 'send_goal', action, Fibonacci.type_name, '{order: 2}')
@@ -177,7 +177,7 @@ class TestProcesses < Minitest::Test
   end
 
   def test_ros2_cli_drives_lifecycle_talker
-    skip 'ros2 command line tools not available' unless system('ros2 lifecycle -h', %i[out err] => File::NULL)
+    require_ros2_cli('lifecycle')
     node = "lc_talker_#{@suffix}"
     topic = "lifecycle_chatter_#{@suffix}"
     talker = example('lifecycle_talker.rb', node_name: node, remap: { 'lifecycle_chatter' => topic })
@@ -200,7 +200,7 @@ class TestProcesses < Minitest::Test
   end
 
   def test_ros2_cli_loads_components
-    skip 'ros2 command line tools not available' unless system('ros2 component -h', %i[out err] => File::NULL)
+    require_ros2_cli('component')
     %w[--mt --isolated].each { |mode| check_component_container(mode) }
   end
 
@@ -219,7 +219,8 @@ class TestProcesses < Minitest::Test
 
   def test_benchmark_runs_and_exits_cleanly
     benchmark = example('benchmark.rb', '200', remap: { 'benchmark' => "benchmark_#{@suffix}",
-                                                        'benchmark_add' => "benchmark_add_#{@suffix}" })
+                                                        'benchmark_add' => "benchmark_add_#{@suffix}",
+                                                        'benchmark_fibonacci' => "benchmark_fibonacci_#{@suffix}" })
     benchmark.expect(%r{service call round trip\s+\d+ /s})
 
     assert_predicate benchmark.wait, :success?
@@ -255,6 +256,15 @@ class TestProcesses < Minitest::Test
     assert_match(/Unloaded component 1/, ros2_component('unload', "/#{container}", '1'))
     assert_match(%r{\A *2 +/listener\n\z}, ros2_component('list', "/#{container}"))
     child.stop
+  end
+
+  # Skips the test without the ros2 command line tools. Starts the ros2
+  # daemon first, detached from any pipe: on Windows a daemon started by a
+  # command run with Open3.capture2e keeps its output pipe open, and the
+  # capture never returns.
+  def require_ros2_cli(verb)
+    skip 'ros2 command line tools not available' unless system("ros2 #{verb} -h", %i[out err] => File::NULL)
+    system('ros2', 'daemon', 'start', %i[out err] => File::NULL)
   end
 
   # Runs <tt>ros2 component</tt>.
