@@ -59,7 +59,7 @@ class TestGraph < Minitest::Test
     @node.wait_for_graph_change(event, LONG)
 
     assert event.check_and_clear
-    refute event.check
+    refute_predicate event, :check?
     refute RbROS2::Event.new.set
   end
 end

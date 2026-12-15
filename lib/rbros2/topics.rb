@@ -4,6 +4,18 @@ module RbROS2
   # Publisher options (<tt>rclcpp::PublisherOptions</tt>).
   class PublisherOptions
     ##
+    # :method: qos_overriding_options
+    # RbROS2::QosOverridingOptions (<tt>PublisherOptions::qos_overriding_options</tt>).
+
+    ##
+    # :method: qos_overriding_options=
+    # Sets <tt>PublisherOptions::qos_overriding_options</tt>.
+
+    ##
+    # :method: require_unique_network_flow_endpoints=
+    # Sets <tt>PublisherOptions::require_unique_network_flow_endpoints</tt>.
+
+    ##
     # :method: event_callbacks
     # Hash of event callbacks: +:deadline+, +:liveliness+, +:incompatible_qos+,
     # +:incompatible_type+, +:matched+ (and +:message_lost+ in
@@ -49,6 +61,26 @@ module RbROS2
   # and +callback_group+ / <tt>=</tt>.
   class SubscriptionOptions
     ##
+    # :method: topic_stats_options=
+    # Copies an RbROS2::TopicStatisticsOptions in (<tt>SubscriptionOptions::topic_stats_options</tt>).
+
+    ##
+    # :method: content_filter_options=
+    # Copies an RbROS2::ContentFilterOptions in (<tt>SubscriptionOptions::content_filter_options</tt>).
+
+    ##
+    # :method: qos_overriding_options
+    # RbROS2::QosOverridingOptions (<tt>SubscriptionOptions::qos_overriding_options</tt>).
+
+    ##
+    # :method: qos_overriding_options=
+    # Sets <tt>SubscriptionOptions::qos_overriding_options</tt>.
+
+    ##
+    # :method: require_unique_network_flow_endpoints=
+    # Sets <tt>SubscriptionOptions::require_unique_network_flow_endpoints</tt>.
+
+    ##
     # :method: ignore_local_publications?
     # <tt>SubscriptionOptions::ignore_local_publications</tt>.
 
@@ -74,6 +106,34 @@ module RbROS2
   # each with <tt>=</tt>.
   class TopicStatisticsOptions
     ##
+    # :method: state=
+    # Sets <tt>TopicStatisticsOptions::state</tt>.
+
+    ##
+    # :method: publish_topic
+    # <tt>TopicStatisticsOptions::publish_topic</tt>.
+
+    ##
+    # :method: publish_topic=
+    # Sets <tt>TopicStatisticsOptions::publish_topic</tt>.
+
+    ##
+    # :method: publish_period
+    # RbROS2::Duration (<tt>TopicStatisticsOptions::publish_period</tt>).
+
+    ##
+    # :method: publish_period=
+    # Sets <tt>TopicStatisticsOptions::publish_period</tt> (millisecond precision).
+
+    ##
+    # :method: qos
+    # RbROS2::QoS (<tt>TopicStatisticsOptions::qos</tt>).
+
+    ##
+    # :method: qos=
+    # Sets <tt>TopicStatisticsOptions::qos</tt>.
+
+    ##
     # :method: state
     # <tt>TopicStatisticsOptions::state</tt>.
   end
@@ -81,6 +141,18 @@ module RbROS2
   # Content filter of a subscription (<tt>rclcpp::ContentFilterOptions</tt>):
   # +filter_expression+ and +expression_parameters+ (with <tt>=</tt>).
   class ContentFilterOptions
+    ##
+    # :method: filter_expression=
+    # Sets <tt>ContentFilterOptions::filter_expression</tt>.
+
+    ##
+    # :method: expression_parameters
+    # Array of String (<tt>ContentFilterOptions::expression_parameters</tt>).
+
+    ##
+    # :method: expression_parameters=
+    # Sets <tt>ContentFilterOptions::expression_parameters</tt>.
+
     ##
     # :method: filter_expression
     # <tt>ContentFilterOptions::filter_expression</tt>.
@@ -91,6 +163,26 @@ module RbROS2
   # +internet_protocol+, +transport_port+, +flow_label+, +dscp+,
   # +internet_address+, <tt>==</tt>.
   class NetworkFlowEndpoint
+    ##
+    # :method: transport_protocol
+    # <tt>NetworkFlowEndpoint::transport_protocol()</tt>.
+
+    ##
+    # :method: internet_protocol
+    # <tt>NetworkFlowEndpoint::internet_protocol()</tt>.
+
+    ##
+    # :method: transport_port
+    # <tt>NetworkFlowEndpoint::transport_port()</tt>.
+
+    ##
+    # :method: flow_label
+    # <tt>NetworkFlowEndpoint::flow_label()</tt>.
+
+    ##
+    # :method: dscp
+    # <tt>NetworkFlowEndpoint::dscp()</tt>.
+
     ##
     # :method: internet_address
     # <tt>NetworkFlowEndpoint::internet_address()</tt>.
@@ -103,6 +195,46 @@ module RbROS2
   # +intra_process_subscription_count+, +actual_qos+, +assert_liveliness+,
   # +gid+ (Array of bytes), +queue_size+, +durability_transient_local?+.
   class Publisher
+    ##
+    # :method: can_loan_messages?
+    # <tt>PublisherBase::can_loan_messages()</tt>.
+
+    ##
+    # :method: network_flow_endpoints
+    # Array of RbROS2::NetworkFlowEndpoint (<tt>PublisherBase::get_network_flow_endpoints()</tt>).
+
+    ##
+    # :method: topic_name
+    # <tt>PublisherBase::get_topic_name()</tt>.
+
+    ##
+    # :method: subscription_count
+    # <tt>PublisherBase::get_subscription_count()</tt>.
+
+    ##
+    # :method: intra_process_subscription_count
+    # <tt>PublisherBase::get_intra_process_subscription_count()</tt>.
+
+    ##
+    # :method: actual_qos
+    # RbROS2::QoS (<tt>PublisherBase::get_actual_qos()</tt>).
+
+    ##
+    # :method: assert_liveliness
+    # <tt>PublisherBase::assert_liveliness()</tt>.
+
+    ##
+    # :method: gid
+    # Array of bytes (<tt>PublisherBase::get_gid()</tt>).
+
+    ##
+    # :method: queue_size
+    # <tt>PublisherBase::get_queue_size()</tt>.
+
+    ##
+    # :method: durability_transient_local?
+    # <tt>PublisherBase::is_durability_transient_local()</tt>.
+
     # Message class published by this publisher.
     attr_reader :message_type
 
@@ -153,6 +285,38 @@ module RbROS2
   # +serialized?+, +can_loan_messages?+, +content_filter+
   # (RbROS2::ContentFilterOptions), +cft_enabled?+, +network_flow_endpoints+.
   class Subscription
+    ##
+    # :method: topic_name
+    # <tt>SubscriptionBase::get_topic_name()</tt>.
+
+    ##
+    # :method: actual_qos
+    # RbROS2::QoS (<tt>SubscriptionBase::get_actual_qos()</tt>).
+
+    ##
+    # :method: publisher_count
+    # <tt>SubscriptionBase::get_publisher_count()</tt>.
+
+    ##
+    # :method: serialized?
+    # <tt>SubscriptionBase::is_serialized()</tt>.
+
+    ##
+    # :method: can_loan_messages?
+    # <tt>SubscriptionBase::can_loan_messages()</tt>.
+
+    ##
+    # :method: content_filter
+    # RbROS2::ContentFilterOptions (<tt>SubscriptionBase::get_content_filter()</tt>).
+
+    ##
+    # :method: cft_enabled?
+    # <tt>SubscriptionBase::is_cft_enabled()</tt>.
+
+    ##
+    # :method: network_flow_endpoints
+    # Array of RbROS2::NetworkFlowEndpoint (<tt>SubscriptionBase::get_network_flow_endpoints()</tt>).
+
     # Message class received by this subscription.
     attr_reader :message_type
 

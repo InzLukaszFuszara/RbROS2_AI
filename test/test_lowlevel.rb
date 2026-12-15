@@ -246,6 +246,6 @@ class TestLowLevel < Minitest::Test
     options.memory_strategy = strategy
 
     assert_kind_of RbROS2::MemoryStrategy, options.memory_strategy
-    RbROS2::Executors::SingleThreaded.new(options).spin_some
+    RbROS2::Executors::SingleThreadedExecutor.new(options).spin_some
   end
 end

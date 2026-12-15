@@ -51,6 +51,54 @@ module RbROS2
   # +as_string+, +as_byte_array+, +as_bool_array+, +as_integer_array+,
   # +as_double_array+, +as_string_array+.
   class Parameter
+    ##
+    # :method: value
+    # Ruby value (<tt>Parameter::get_value()</tt>).
+
+    ##
+    # :method: parameter_value
+    # RbROS2::ParameterValue (<tt>Parameter::get_parameter_value()</tt>).
+
+    ##
+    # :method: value_to_string
+    # <tt>Parameter::value_to_string()</tt>.
+
+    ##
+    # :method: as_bool
+    # <tt>Parameter::as_bool()</tt>; raises RbROS2::ParameterTypeException on a type mismatch.
+
+    ##
+    # :method: as_int
+    # <tt>Parameter::as_int()</tt>.
+
+    ##
+    # :method: as_double
+    # <tt>Parameter::as_double()</tt>.
+
+    ##
+    # :method: as_string
+    # <tt>Parameter::as_string()</tt>.
+
+    ##
+    # :method: as_byte_array
+    # <tt>Parameter::as_byte_array()</tt> (binary String).
+
+    ##
+    # :method: as_bool_array
+    # <tt>Parameter::as_bool_array()</tt>.
+
+    ##
+    # :method: as_integer_array
+    # <tt>Parameter::as_integer_array()</tt>.
+
+    ##
+    # :method: as_double_array
+    # <tt>Parameter::as_double_array()</tt>.
+
+    ##
+    # :method: as_string_array
+    # <tt>Parameter::as_string_array()</tt>.
+
     # +value+ - Ruby value or RbROS2::ParameterValue.
     def initialize(name, value = nil)
       super()
@@ -94,6 +142,10 @@ module RbROS2
   # (<tt>rclcpp::AsyncParametersClient</tt>). Methods return RbROS2::Future;
   # with a block, the block is called with the future when it completes.
   class AsyncParametersClient
+    ##
+    # :method: service_is_ready?
+    # <tt>AsyncParametersClient::service_is_ready()</tt>.
+
     # +remote_node_name+ - node whose parameters are used ('' = +node+).
     def initialize(node, remote_node_name = '', qos: ParametersQoS.new, group: nil)
       super()
@@ -177,6 +229,8 @@ module RbROS2
       subscription
     end
 
+    private_class_method :native_on_parameter_event
+
     private
 
     def call(method, argument, callback, &convert)
@@ -201,12 +255,16 @@ module RbROS2
   # (<tt>rclcpp::SyncParametersClient</tt>). It spins +node+ internally;
   # +timeout+ (RbROS2::Duration) +nil+ waits forever.
   #
-  # Native methods: <tt>has_parameter?(name)</tt>,
+  # Native methods: <tt>parameter?(name)</tt>,
   # <tt>get_parameter(name[, default])</tt>, +service_is_ready?+.
   class SyncParametersClient
+    ##
+    # :method: service_is_ready?
+    # <tt>SyncParametersClient::service_is_ready()</tt>.
+
     # +remote_node_name+ - node whose parameters are used ('' = +node+).
     # +executor+ - RbROS2::Executor used to wait for responses (a private
-    # SingleThreaded executor when +nil+).
+    # SingleThreadedExecutor when +nil+).
     def initialize(node, remote_node_name = '', qos: ParametersQoS.new, executor: nil)
       super()
       native_initialize(executor, node, remote_node_name, qos)
@@ -271,6 +329,14 @@ module RbROS2
   # Native methods: <tt>remove_parameter_callback(handle)</tt>,
   # <tt>remove_parameter_event_callback(handle)</tt>.
   class ParameterEventHandler
+    ##
+    # :method: remove_parameter_callback(handle)
+    # <tt>ParameterEventHandler::remove_parameter_callback(handle)</tt>.
+
+    ##
+    # :method: remove_parameter_event_callback(handle)
+    # <tt>ParameterEventHandler::remove_parameter_event_callback(handle)</tt>.
+
     # Creates a handler subscribed to parameter events of +node+'s graph.
     def initialize(node, qos: ParameterEventsQoS.new)
       super()
@@ -308,6 +374,10 @@ module RbROS2
   # Handle of ParameterEventHandler#add_parameter_callback
   # (<tt>rclcpp::ParameterCallbackHandle</tt>); +parameter_name+, +node_name+.
   class ParameterCallbackHandle
+    ##
+    # :method: parameter_name
+    # Name of the observed parameter (<tt>ParameterCallbackHandle::parameter_name</tt>).
+
     # Native readers: +parameter_name+, +node_name+.
   end
 

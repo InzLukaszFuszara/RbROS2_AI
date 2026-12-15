@@ -336,7 +336,7 @@ VALUE st_initialize(VALUE self, VALUE name, VALUE request, VALUE response)
   ST::ptr(self) = guard([&] {
       auto t = std::make_shared<ServiceType>();
       t->name = type;
-      t->library = rclcpp::get_typesupport_library(type, "rosidl_typesupport_cpp");
+      t->library = typesupport_library(type, "rosidl_typesupport_cpp");
       t->type_support = rclcpp::get_service_typesupport_handle(
         type, "rosidl_typesupport_cpp", *t->library);
       t->request = req;

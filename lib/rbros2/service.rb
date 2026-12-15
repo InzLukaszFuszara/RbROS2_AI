@@ -70,6 +70,22 @@ module RbROS2
   # <tt>configure_introspection(clock, qos, state)</tt> (+:off+, +:metadata+,
   # +:contents+; <tt>Service::configure_introspection</tt>).
   class Service
+    ##
+    # :method: service_name
+    # <tt>ServiceBase::get_service_name()</tt>.
+
+    ##
+    # :method: request_subscription_actual_qos
+    # RbROS2::QoS (<tt>ServiceBase::get_request_subscription_actual_qos()</tt>).
+
+    ##
+    # :method: response_publisher_actual_qos
+    # RbROS2::QoS (<tt>ServiceBase::get_response_publisher_actual_qos()</tt>).
+
+    ##
+    # :method: configure_introspection(clock, qos, state)
+    # State: +:off+, +:metadata+ or +:contents+ (<tt>Service::configure_introspection</tt>).
+
     # Service type class (RbROS2::ServiceDefinition subclass).
     attr_reader :service_type
 
@@ -151,6 +167,34 @@ module RbROS2
   # +request_publisher_actual_qos+, +response_subscription_actual_qos+,
   # <tt>configure_introspection(clock, qos, state)</tt>.
   class Client
+    ##
+    # :method: service_name
+    # <tt>ClientBase::get_service_name()</tt>.
+
+    ##
+    # :method: service_is_ready?
+    # <tt>ClientBase::service_is_ready()</tt>.
+
+    ##
+    # :method: remove_pending_request(request_id)
+    # <tt>Client::remove_pending_request(request_id)</tt>.
+
+    ##
+    # :method: prune_pending_requests
+    # Number of pruned requests (<tt>Client::prune_pending_requests()</tt>).
+
+    ##
+    # :method: request_publisher_actual_qos
+    # RbROS2::QoS (<tt>ClientBase::get_request_publisher_actual_qos()</tt>).
+
+    ##
+    # :method: response_subscription_actual_qos
+    # RbROS2::QoS (<tt>ClientBase::get_response_subscription_actual_qos()</tt>).
+
+    ##
+    # :method: configure_introspection(clock, qos, state)
+    # State: +:off+, +:metadata+ or +:contents+ (<tt>Client::configure_introspection</tt>).
+
     include ClientMethods
 
     # Sends +request+ and returns an RbROS2::Future
@@ -168,6 +212,22 @@ module RbROS2
   # Native methods: +service_name+, +service_is_ready?+,
   # <tt>remove_pending_request(id)</tt>, +prune_pending_requests+.
   class GenericClient
+    ##
+    # :method: service_name
+    # <tt>ClientBase::get_service_name()</tt>.
+
+    ##
+    # :method: service_is_ready?
+    # <tt>ClientBase::service_is_ready()</tt>.
+
+    ##
+    # :method: remove_pending_request(request_id)
+    # <tt>GenericClient::remove_pending_request(request_id)</tt>.
+
+    ##
+    # :method: prune_pending_requests
+    # Number of pruned requests (<tt>GenericClient::prune_pending_requests()</tt>).
+
     include ClientMethods
 
     # Sends +request+ (Request instance or Hash) and returns an RbROS2::Future
@@ -185,6 +245,18 @@ module RbROS2
   # <tt>wait_until(time)</tt> (+:ready+, +:timeout+ or +:deferred+), +valid?+,
   # +request_id+.
   class Future
+    ##
+    # :method: wait_for(duration)
+    # +:ready+, +:timeout+ or +:deferred+ (<tt>std::future::wait_for</tt>).
+
+    ##
+    # :method: wait_until(time)
+    # +:ready+, +:timeout+ or +:deferred+ (<tt>std::future::wait_until</tt>).
+
+    ##
+    # :method: request_id
+    # Sequence number of the request (<tt>FutureAndRequestId::request_id</tt>).
+
     # Waits for and returns the result (raises if the operation failed).
     def get
       value = native_get

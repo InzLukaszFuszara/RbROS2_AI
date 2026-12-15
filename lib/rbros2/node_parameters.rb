@@ -4,11 +4,39 @@ module RbROS2
   # Parameter API of RbROS2::Node (<tt>rclcpp::Node</tt> parameter methods).
   #
   # Native methods: <tt>undeclare_parameter(name)</tt>,
-  # <tt>has_parameter?(name)</tt>, <tt>get_parameter(name)</tt> (Parameter),
+  # <tt>parameter?(name)</tt>, <tt>get_parameter(name)</tt> (Parameter),
   # <tt>get_parameter_or(name, alternative)</tt> (value),
   # <tt>get_parameter_types(names)</tt> and
   # <tt>remove_{pre,on,post}_set_parameters_callback(handle)</tt>.
   class Node
+    ##
+    # :method: undeclare_parameter(name)
+    # <tt>Node::undeclare_parameter(name)</tt>.
+
+    ##
+    # :method: parameter?(name)
+    # <tt>Node::has_parameter(name)</tt>.
+
+    ##
+    # :method: get_parameter(name)
+    # RbROS2::Parameter (<tt>Node::get_parameter(name)</tt>).
+
+    ##
+    # :method: get_parameter_or(name, alternative)
+    # Value of +name+, or +alternative+ when not set (<tt>Node::get_parameter_or</tt>).
+
+    ##
+    # :method: remove_pre_set_parameters_callback(handle)
+    # <tt>Node::remove_pre_set_parameters_callback(handle)</tt>.
+
+    ##
+    # :method: remove_on_set_parameters_callback(handle)
+    # <tt>Node::remove_on_set_parameters_callback(handle)</tt>.
+
+    ##
+    # :method: remove_post_set_parameters_callback(handle)
+    # <tt>Node::remove_post_set_parameters_callback(handle)</tt>.
+
     # Declares a parameter and returns its value (<tt>Node::declare_parameter</tt>).
     # +default_value+ - Ruby value, RbROS2::ParameterValue, or a type symbol
     # (e.g. +:integer+) to declare a statically typed parameter without default.

@@ -21,6 +21,21 @@ class TestTopics < Minitest::Test
     assert_equal 1, sub.publisher_count
   end
 
+  def test_callback_survives_garbage_collection
+    received = []
+    sub = @node.create_subscription(STRING, 'gc_chatter', 10) { |msg| received << msg.data }
+    pub = @node.create_publisher(STRING, 'gc_chatter', 10)
+    3.times { GC.start(full_mark: true, immediate_sweep: true) }
+    20.times do
+      pub.publish(STRING.new(data: 'kept'))
+      stressed { RbROS2.spin_some(@node) }
+      break if received.any?
+    end
+
+    assert_equal 'kept', received.first
+    assert_equal '/gc_chatter', sub.topic_name
+  end
+
   def test_publisher_info
     pub = @node.create_publisher(STRING, 'info', RbROS2::QoS.new(4).transient_local)
 
@@ -60,5 +75,13 @@ class TestTopics < Minitest::Test
       sleep 0.01
       flunk 'timeout' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
     end
+  end
+
+  # Runs the block with a garbage collection on every allocation.
+  def stressed
+    GC.stress = true
+    yield
+  ensure
+    GC.stress = false
   end
 end

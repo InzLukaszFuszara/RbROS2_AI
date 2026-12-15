@@ -1018,7 +1018,7 @@ void init_parameters()
 #define priv(name, fn, argc) rb_define_private_method(k, name, fn, argc)
     priv("native_declare_parameter", RUBY_METHOD_FUNC(n_declare_parameter), 4);
     rb_define_method(k, "undeclare_parameter", RUBY_METHOD_FUNC(n_undeclare_parameter), 1);
-    rb_define_method(k, "has_parameter?", RUBY_METHOD_FUNC(n_has_parameter), 1);
+    rb_define_method(k, "parameter?", RUBY_METHOD_FUNC(n_has_parameter), 1);
     priv("native_set_parameters", RUBY_METHOD_FUNC(n_set_parameters), 1);
     priv("native_set_parameters_atomically", RUBY_METHOD_FUNC(n_set_parameters_atomically), 1);
     rb_define_method(k, "get_parameter", RUBY_METHOD_FUNC(n_get_parameter), 1);
@@ -1080,7 +1080,7 @@ void init_parameters()
   VALUE spc = SPC::define("SyncParametersClient");
   rb_define_private_method(spc, "native_initialize", RUBY_METHOD_FUNC(spc_initialize), 4);
   rb_define_private_method(spc, "native_get_parameters", RUBY_METHOD_FUNC(spc_get_parameters), 2);
-  rb_define_method(spc, "has_parameter?", RUBY_METHOD_FUNC(spc_has_parameter), 1);
+  rb_define_method(spc, "parameter?", RUBY_METHOD_FUNC(spc_has_parameter), 1);
   rb_define_method(spc, "get_parameter", RUBY_METHOD_FUNC(spc_get_parameter), -1);
   rb_define_private_method(spc, "native_describe_parameters", RUBY_METHOD_FUNC(spc_describe_parameters), 2);
   rb_define_private_method(spc, "native_get_parameter_types", RUBY_METHOD_FUNC(spc_get_parameter_types), 2);

@@ -118,6 +118,15 @@ module RbROS2
   # Native methods: +kind+ (+:ready+, +:timeout+, +:empty+ or +:invalid+ once
   # the wait set waited again or changed), <tt>clear_timer_with_index(index)</tt>.
   class WaitResult
+    ##
+    # :method: kind
+    # +:ready+, +:timeout+, +:empty+, or +:invalid+ once the wait set waited again or changed
+    # (<tt>WaitResult::kind()</tt>).
+
+    ##
+    # :method: clear_timer_with_index(index)
+    # <tt>WaitResult::clear_timer_with_index(index)</tt>.
+
     # The wait set that produced this result (<tt>WaitResult::get_wait_set</tt>).
     attr_reader :wait_set
 
@@ -145,6 +154,10 @@ module RbROS2
   #
   # Native methods: +trigger+.
   class GuardCondition
+    ##
+    # :method: trigger
+    # Wakes waiting wait sets (<tt>GuardCondition::trigger()</tt>).
+
     # Creates a guard condition on +context+ (global default when +nil+).
     def initialize(context = nil)
       super()
@@ -164,6 +177,14 @@ module RbROS2
   #
   # Native methods: +trigger+, +number_of_ready_guard_conditions+.
   class Waitable
+    ##
+    # :method: trigger
+    # Marks the waitable ready (triggers its internal guard condition).
+
+    ##
+    # :method: number_of_ready_guard_conditions
+    # <tt>Waitable::get_number_of_ready_guard_conditions()</tt>.
+
     # Creates the waitable on +context+ (global default when +nil+).
     def initialize(context = nil)
       super()
@@ -187,15 +208,26 @@ module RbROS2
     # Opaque native object.
   end
 
-  ##
-  # :module: MemoryStrategies
-  # <tt>rclcpp::memory_strategies</tt>: +create_default_strategy+.
+  # Memory strategy factories (<tt>rclcpp::memory_strategies</tt>).
+  module MemoryStrategies
+    ##
+    # :singleton-method: create_default_strategy
+    # RbROS2::MemoryStrategy (<tt>rclcpp::memory_strategies::create_default_strategy()</tt>).
+  end
 
   # Serialized (CDR) message (<tt>rclcpp::SerializedMessage</tt>).
   #
   # Native methods: +size+, +capacity+, <tt>reserve(capacity)</tt>,
   # +release+ (bytes, leaves the message empty), +to_s+ (bytes).
   class SerializedMessage
+    ##
+    # :method: reserve(capacity)
+    # <tt>SerializedMessage::reserve(capacity)</tt>.
+
+    ##
+    # :method: capacity
+    # <tt>SerializedMessage::capacity()</tt>.
+
     # +data+ - String of CDR bytes, initial capacity (Integer) or +nil+.
     def initialize(data = nil)
       super()
@@ -209,6 +241,26 @@ module RbROS2
   # +publication_sequence_number+, +reception_sequence_number+,
   # +publisher_gid+ (Array of bytes), +from_intra_process?+.
   class MessageInfo
+    ##
+    # :method: received_timestamp
+    # <tt>rmw_message_info_t::received_timestamp</tt> (nanoseconds).
+
+    ##
+    # :method: publication_sequence_number
+    # <tt>rmw_message_info_t::publication_sequence_number</tt>.
+
+    ##
+    # :method: reception_sequence_number
+    # <tt>rmw_message_info_t::reception_sequence_number</tt>.
+
+    ##
+    # :method: publisher_gid
+    # <tt>rmw_message_info_t::publisher_gid</tt> (Array of bytes).
+
+    ##
+    # :method: from_intra_process?
+    # <tt>rmw_message_info_t::from_intra_process</tt>.
+
     ##
     # :method: source_timestamp
     # <tt>rmw_message_info_t::source_timestamp</tt>.

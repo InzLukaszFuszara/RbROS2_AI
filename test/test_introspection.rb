@@ -130,7 +130,7 @@ class TestIntrospection < Minitest::Test
 
     assert client.wait_for_service(LONG)
     future = client.async_send_request({ levels: [{ name: node.logger.name, level: 10 }] })
-    executor = RbROS2::Executors::SingleThreaded.new
+    executor = RbROS2::Executors::SingleThreadedExecutor.new
     executor.add_node(@node)
     executor.add_node(node)
 

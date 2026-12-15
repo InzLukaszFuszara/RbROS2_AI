@@ -269,7 +269,9 @@ void raise_callback_error()
 
 void init_callback()
 {
-  rb_gc_register_mark_object(TypedData_Wrap_Struct(0, &registry_type, nullptr));
+  // The data pointer must be non-null: Ruby skips the mark function of a
+  // T_DATA object whose pointer is NULL.
+  rb_gc_register_mark_object(TypedData_Wrap_Struct(0, &registry_type, &registry));
   rb_gc_register_address(&pending_error);
   ruby_vm_at_exit(vm_at_exit);
 }
