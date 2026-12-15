@@ -121,6 +121,17 @@ The public API is stable since 1.0.0 and follows
 major version. The last renames happened in 0.9.0 (see
 [CHANGELOG.md](CHANGELOG.md)).
 
+## Tutorials
+
+35 tutorials (in Polish: 20 basic, 10 intermediate, 5 expert) with a React +
+Bootstrap website and Cucumber tests that run every tutorial against ROS 2
+Jazzy: [tutorials/README.md](tutorials/README.md).
+
+```sh
+cd tutorials/site && npm install && npm run dev   # website
+bundle exec cucumber                              # tutorial tests
+```
+
 ## Build and installation
 
 - Linux: [BUILDING_LINUX.md](BUILDING_LINUX.md)

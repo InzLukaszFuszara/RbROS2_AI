@@ -1,0 +1,2 @@
+# Tutorials (tutorials/*/NN-*/tutorial.feature): bundle exec cucumber
+default: --require tutorials/cucumber --format progress --publish-quiet tutorials/basic tutorials/intermediate tutorials/expert

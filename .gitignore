@@ -6,3 +6,5 @@
 /.bundle/
 /log/
 /*.gem
+/tutorials/site/node_modules/
+/tutorials/site/dist/
