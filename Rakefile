@@ -21,3 +21,8 @@ end
 RuboCop::RakeTask.new
 
 task default: %i[rubocop test]
+
+desc 'Run examples/benchmark.rb (message conversion, pub/sub, service and action rates)'
+task benchmark: :compile do
+  ruby '-Ilib', 'examples/benchmark.rb'
+end

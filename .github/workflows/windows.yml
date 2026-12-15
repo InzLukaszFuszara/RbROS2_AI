@@ -100,6 +100,17 @@ jobs:
           cd /d C:\
           ruby -e "require 'rbros2'; RbROS2.init; n = RbROS2::Node.new('hello'); n.logger.info('ok'); RbROS2.shutdown" || exit /b 1
 
+      - name: Benchmark
+        if: always()
+        shell: cmd
+        timeout-minutes: 10
+        run: |
+          call C:\pixi_ws\env.bat
+          ruby -Ilib examples/benchmark.rb > C:\pixi_ws\benchmark.log 2>&1
+          set status=%errorlevel%
+          type C:\pixi_ws\benchmark.log
+          exit /b %status%
+
       - name: Report logs
         if: always()
         shell: pwsh
@@ -118,7 +129,7 @@ jobs:
             Write-Output "::warning title=mkmf.log (last check)::$text"
           }
           # Annotations are cut at about 4 KB: report error lines in chunks.
-          foreach ($log in 'compile.log', 'test.log', 'install.log') {
+          foreach ($log in 'compile.log', 'test.log', 'install.log', 'benchmark.log') {
             $path = "C:\pixi_ws\$log"
             if (-not (Test-Path $path)) { continue }
             $lines = Get-Content $path

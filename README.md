@@ -109,7 +109,7 @@ Runnable scripts in [examples/](examples) (after `source /opt/ros/jazzy/setup.ba
 | `lifecycle_talker.rb` | managed node publishing only while active (drive it with `ros2 lifecycle set`) |
 | `component_container.rb` | component container (`--mt`, `--isolated`) loading C++ and Ruby components with `ros2 component load` |
 | `parameters.rb` | declared parameter, validation callback, timer |
-| `benchmark.rb` | message conversion, pub/sub and service round-trip rates |
+| `benchmark.rb` | message conversion (also a 64 KiB message), pub/sub, service and action round-trip rates (`rake benchmark`) |
 
 ```sh
 ruby -Ilib examples/listener.rb &

@@ -7,6 +7,11 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ## [Unreleased]
 
+### Added
+
+- `rake benchmark`; `examples/benchmark.rb` also measures a 64 KiB message
+  and an action goal + result round trip, and runs in the Windows workflow.
+
 ### Changed
 
 - `rclcpp_action` older than 28.1.18 is supported again: the extension then
