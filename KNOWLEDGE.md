@@ -79,8 +79,8 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 
 - `rubocop` bez wyjątków (`bundle exec rake rubocop`), konfiguracja w
   `.rubocop.yml`; styl: Ruby Style Guide, `frozen_string_literal`,
+  krótkie metody, argumenty słownikowe dla opcji;
   `Naming/AccessorMethodName` wyłączony — nazwy metod odwzorowują `rclcpp`.
-  krótkie metody, argumenty słownikowe dla opcji.
 - Każda publiczna klasa/metoda ma komentarz **rdoc** (także metody natywne —
   dokumentowane w `lib/rbros2/*.rb` dyrektywą `##` + `:method:`).
 - Testy jednostkowe: **Minitest** w `test/`, jeden plik na klasę.
