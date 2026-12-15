@@ -26,6 +26,11 @@ release: [ROADMAP.md](ROADMAP.md).
   were Bignums, `long` is 32-bit there); the `ros2` CLI integration tests no
   longer hang and retry until the container is discovered.
 - Build against rclcpp 28.1.16: `Timer#clock` without `TimerBase::get_clock`.
+- Blocking calls (spinning, waiting for futures, sleeps) returned at once
+  without doing anything when Ruby's timer interrupt flag was set, e.g.
+  `spin_until_future_complete` returned `:interrupted`; seen on Windows.
+- Windows (MSVC): crash when a Ruby exception was raised from native code
+  (compiled with `/EHs` instead of `/EHsc`).
 - Windows (MSVC) build: link every ROS 2 library the extension references
   directly (`rmw`, `tracetools`, `libstatistics_collector`,
   `rcl_interfaces__rosidl_typesupport_cpp`), undefine the `ERROR` macro of

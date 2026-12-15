@@ -173,20 +173,31 @@ auto without_gvl(F && f, rb_unblock_function_t * ubf, void * ubf_arg) -> decltyp
     F * f;
     R result{};
     std::exception_ptr error;
-  } call{&f, {}, {}};
-  rb_thread_call_without_gvl2(
-    [](void * data) -> void * {
-      auto * c = static_cast<Call *>(data);
-      bool previous = gvl_released;
+    bool started = false;
+  } call{&f, {}, {}, false};
+  for (;;) {
+    rb_thread_call_without_gvl2(
+      [](void * data) -> void * {
+        auto * c = static_cast<Call *>(data);
+        c->started = true;
+        bool previous = gvl_released;
       gvl_released = true;
-      try {
-        c->result = (*c->f)();
-      } catch (...) {
-        c->error = std::current_exception();
-      }
-      gvl_released = previous;
-      return nullptr;
-    }, &call, ubf, ubf_arg);
+        try {
+          c->result = (*c->f)();
+        } catch (...) {
+          c->error = std::current_exception();
+        }
+        gvl_released = previous;
+        return nullptr;
+      }, &call, ubf, ubf_arg);
+    if (call.started) {break;}
+    // Ruby skips the call when any interrupt flag is set, including the
+    // timer (time slice) and postponed-job flags, which the Windows timer
+    // thread sets every 100 ms. Without a real interrupt (Thread#raise,
+    // signal), handle those flags and try again.
+    if (rb_thread_interrupted(rb_thread_current())) {throw Interrupted{};}
+    rb_thread_check_ints();
+  }
   if (call.error) {std::rethrow_exception(call.error);}
   if (rb_thread_interrupted(rb_thread_current())) {throw Interrupted{};}
   return call.result;

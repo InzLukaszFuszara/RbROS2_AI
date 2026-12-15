@@ -33,8 +33,12 @@ prefixes.each do |prefix|
   $LDFLAGS << (msvc ? " -libpath:\"#{lib}\"" : " -L#{lib} -Wl,-rpath,#{lib}")
 end
 
+# MSVC: /EHs, not /EHsc. Ruby raises with longjmp, which MSVC implements by
+# unwinding C++ frames; with /EHsc the compiler assumes extern "C" functions
+# (rb_raise) never throw and the unwinder runs destructors of objects that
+# were never constructed.
 $CXXFLAGS << if msvc
-               ' /std:c++17 /EHsc /W3 /bigobj /DNOMINMAX /D_USE_MATH_DEFINES'
+               ' /std:c++17 /EHs /W3 /bigobj /DNOMINMAX /D_USE_MATH_DEFINES'
              else
                ' -std=c++17 -Wall -Wextra -Wno-unused-parameter'
              end

@@ -271,6 +271,14 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
   `bundle` i `gem` (pliki .bat/.cmd) trzeba wołać przez `call`.
 - Na mswin `ruby.h` dołącza pełne `<windows.h>`: makra typu `ERROR` kolidują
   z identyfikatorami ROS; `rbros2.hpp` je usuwa (`#undef`).
+- MSVC kompiluje z `/EHs` (nie `/EHsc`): `longjmp` Ruby (`rb_raise`) rozwija
+  na Windowsie ramki C++ jak wyjątek, a przy `/EHsc` kompilator zakłada, że
+  funkcje `extern "C"` nie rzucają, i rozwijanie woła destruktory obiektów,
+  których nie było (segfault).
+- `rb_thread_call_without_gvl2` nie woła funkcji, gdy ustawiona jest dowolna
+  flaga przerwania, także flaga timera (na Windowsie co 100 ms).
+  `without_gvl` wtedy obsługuje flagi (`rb_thread_check_ints`) i ponawia;
+  bez tego np. `spin_until_future_complete` zwracał od razu `:interrupted`.
 - Testy: `rake test`, lint: `rake rubocop`, dokumentacja: `rake rdoc`.
 
 ## Wydania

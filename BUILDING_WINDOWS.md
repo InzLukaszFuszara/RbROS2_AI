@@ -98,7 +98,7 @@ bundle exec rake rubocop
 bundle exec rake rdoc
 ```
 
-`extconf.rb` wykrywa MSVC i ustawia `/std:c++17 /EHsc /bigobj /DNOMINMAX`.
+`extconf.rb` wykrywa MSVC i ustawia `/std:c++17 /EHs /bigobj /DNOMINMAX` (`/EHs`, nie `/EHsc`: `longjmp` Ruby rozwija na MSVC ramki C++, a przy `/EHsc` kompilator zakłada, że funkcje `extern "C"`, np. `rb_raise`, nie rzucają, co kończyło się segfaultem).
 
 ## 6. Instalacja gema
 
