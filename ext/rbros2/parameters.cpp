@@ -486,12 +486,13 @@ VALUE async_call(
   return wrap_future(std::make_shared<TypedFuture<T>>(future, convert));
 }
 
-VALUE apc_initialize(VALUE self, VALUE node, VALUE remote, VALUE qos)
+VALUE apc_initialize(VALUE self, VALUE node, VALUE remote, VALUE qos, VALUE group)
 {
   auto n = N::ptr(node);
   auto r = to_str(remote);
   const auto & q = Q::ref(qos);
-  APC::ptr(self) = guard([&] {return std::make_shared<rclcpp::AsyncParametersClient>(n, r, q);});
+  auto g = to_callback_group(group);
+  APC::ptr(self) = guard([&] {return std::make_shared<rclcpp::AsyncParametersClient>(n, r, q, g);});
   return self;
 }
 
@@ -651,12 +652,16 @@ VALUE apc_s_on_parameter_event(VALUE, VALUE node, VALUE qos, VALUE callback)
 
 // SyncParametersClient
 
-VALUE spc_initialize(VALUE self, VALUE node, VALUE remote, VALUE qos)
+VALUE spc_initialize(VALUE self, VALUE executor, VALUE node, VALUE remote, VALUE qos)
 {
+  auto e = NIL_P(executor) ? nullptr : Wrap<rclcpp::Executor>::ptr(executor);
   auto n = N::ptr(node);
   auto r = to_str(remote);
   const auto & q = Q::ref(qos);
-  SPC::ptr(self) = guard([&] {return std::make_shared<rclcpp::SyncParametersClient>(n, r, q);});
+  SPC::ptr(self) = guard([&] {
+      return e ? std::make_shared<rclcpp::SyncParametersClient>(e, n, r, q) :
+      std::make_shared<rclcpp::SyncParametersClient>(n, r, q);
+    });
   return self;
 }
 
@@ -1029,7 +1034,7 @@ void init_parameters()
                    RUBY_METHOD_FUNC(no_set_parameter_event_publisher_options), 1);
 
   VALUE apc = APC::define("AsyncParametersClient");
-  rb_define_private_method(apc, "native_initialize", RUBY_METHOD_FUNC(apc_initialize), 3);
+  rb_define_private_method(apc, "native_initialize", RUBY_METHOD_FUNC(apc_initialize), 4);
   rb_define_private_method(apc, "native_get_parameters", RUBY_METHOD_FUNC(apc_get_parameters), 2);
   rb_define_private_method(apc, "native_describe_parameters", RUBY_METHOD_FUNC(apc_describe_parameters), 2);
   rb_define_private_method(apc, "native_get_parameter_types", RUBY_METHOD_FUNC(apc_get_parameter_types), 2);
@@ -1045,7 +1050,7 @@ void init_parameters()
   rb_define_singleton_method(apc, "native_on_parameter_event", RUBY_METHOD_FUNC(apc_s_on_parameter_event), 3);
 
   VALUE spc = SPC::define("SyncParametersClient");
-  rb_define_private_method(spc, "native_initialize", RUBY_METHOD_FUNC(spc_initialize), 3);
+  rb_define_private_method(spc, "native_initialize", RUBY_METHOD_FUNC(spc_initialize), 4);
   rb_define_private_method(spc, "native_get_parameters", RUBY_METHOD_FUNC(spc_get_parameters), 2);
   rb_define_method(spc, "has_parameter?", RUBY_METHOD_FUNC(spc_has_parameter), 1);
   rb_define_method(spc, "get_parameter", RUBY_METHOD_FUNC(spc_get_parameter), -1);

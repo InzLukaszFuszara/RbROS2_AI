@@ -18,10 +18,19 @@ module RbROS2
     ##
     # :method: use_intra_process_comm=
     # Sets <tt>PublisherOptions::use_intra_process_comm</tt>.
+
+    ##
+    # :method: callback_group
+    # RbROS2::CallbackGroup or +nil+ (<tt>PublisherOptions::callback_group</tt>).
+
+    ##
+    # :method: callback_group=
+    # Sets <tt>PublisherOptions::callback_group</tt>.
   end
 
   # Subscription options (<tt>rclcpp::SubscriptionOptions</tt>); also has
-  # +use_default_callbacks?+ / <tt>=</tt> and +use_intra_process_comm+ / <tt>=</tt>.
+  # +use_default_callbacks?+ / <tt>=</tt>, +use_intra_process_comm+ / <tt>=</tt>
+  # and +callback_group+ / <tt>=</tt>.
   class SubscriptionOptions
     ##
     # :method: ignore_local_publications?

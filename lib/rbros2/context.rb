@@ -40,12 +40,55 @@ module RbROS2
   #
   # Native methods: +valid?+, +init_options+, +domain_id+, +shutdown_reason+,
   # <tt>shutdown(reason)</tt>, <tt>sleep_for(duration)</tt>,
-  # +interrupt_all_sleep_for+ and <tt>Context.global_default</tt>
+  # +interrupt_all_sleep_for+, <tt>remove_pre_shutdown_callback(handle)</tt>,
+  # +pre_shutdown_callbacks+ and <tt>Context.global_default</tt>
   # (<tt>rclcpp::contexts::get_global_default_context</tt>).
   class Context
     # Initializes the context (<tt>rclcpp::Context::init</tt>).
     def init(argv = [], init_options = nil)
       native_init(argv, init_options)
     end
+
+    # Calls the block on shutdown; returns the block (<tt>Context::on_shutdown</tt>).
+    def on_shutdown(&callback)
+      raise ArgumentError, 'block required' unless callback
+
+      native_on_shutdown(callback)
+    end
+
+    # Calls the block on shutdown; returns an RbROS2::OnShutdownCallbackHandle
+    # (<tt>Context::add_on_shutdown_callback</tt>).
+    def add_on_shutdown_callback(&callback)
+      raise ArgumentError, 'block required' unless callback
+
+      native_add_on_shutdown_callback(callback)
+    end
+
+    # Calls the block before shutdown; returns an RbROS2::PreShutdownCallbackHandle
+    # (<tt>Context::add_pre_shutdown_callback</tt>).
+    def add_pre_shutdown_callback(&callback)
+      raise ArgumentError, 'block required' unless callback
+
+      native_add_pre_shutdown_callback(callback)
+    end
+
+    ##
+    # :method: remove_on_shutdown_callback
+    # :call-seq: remove_on_shutdown_callback(handle) -> true or false
+    #
+    # <tt>Context::remove_on_shutdown_callback</tt>.
+
+    ##
+    # :method: on_shutdown_callbacks
+    # :call-seq: on_shutdown_callbacks -> Array<Proc>
+    #
+    # Registered Ruby shutdown callbacks (<tt>Context::get_on_shutdown_callbacks</tt>;
+    # callbacks registered internally by rclcpp are omitted).
+  end
+
+  # Handle of a shutdown callback (<tt>rclcpp::ShutdownCallbackHandle</tt>);
+  # also named OnShutdownCallbackHandle and PreShutdownCallbackHandle.
+  class ShutdownCallbackHandle
+    # Returned by Context#add_on_shutdown_callback and Context#add_pre_shutdown_callback.
   end
 end

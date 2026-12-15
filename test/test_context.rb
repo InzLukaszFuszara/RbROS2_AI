@@ -46,6 +46,36 @@ class TestContext < Minitest::Test
     refute_predicate context, :valid?
   end
 
+  def test_shutdown_callbacks
+    context = RbROS2::Context.new
+    context.init
+    calls = []
+    on = context.add_on_shutdown_callback { calls << :on }
+    pre = context.add_pre_shutdown_callback { calls << :pre }
+    removed = context.add_on_shutdown_callback { calls << :removed }
+    proc = context.on_shutdown { calls << :plain }
+
+    assert_kind_of RbROS2::OnShutdownCallbackHandle, on
+    assert_same RbROS2::PreShutdownCallbackHandle, pre.class
+    assert context.remove_on_shutdown_callback(removed)
+    refute context.remove_pre_shutdown_callback(removed)
+    assert_includes context.on_shutdown_callbacks, proc
+    assert_equal 1, context.pre_shutdown_callbacks.size
+    context.shutdown('done')
+
+    assert_equal %i[pre on plain], calls
+  end
+
+  def test_global_on_shutdown
+    context = RbROS2::Context.new
+    context.init
+    called = false
+    RbROS2.on_shutdown(context) { called = true }
+    RbROS2.shutdown(context)
+
+    assert called
+  end
+
   def test_shutdown_interrupts_sleep_for
     context = RbROS2::Context.new
     context.init

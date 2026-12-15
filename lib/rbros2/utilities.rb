@@ -56,14 +56,23 @@ module RbROS2
 
     # Creates a timer on +clock+ calling the block every +period+
     # (RbROS2::Duration) while +node+ spins (<tt>rclcpp::create_timer</tt>).
-    def create_timer(node, clock, period, autostart: true, &callback)
+    def create_timer(node, clock, period, autostart: true, group: nil, &callback)
       raise ArgumentError, 'block required' unless callback
 
-      native_create_timer(node, clock, period, autostart, callback)
+      native_create_timer(node, clock, period, autostart, group, callback)
+    end
+
+    # Calls the block when +context+ (global default when +nil+) shuts down;
+    # returns the block (<tt>rclcpp::on_shutdown</tt>). Callbacks requested
+    # by rclcpp threads (e.g. the signal handler) run on a Ruby dispatcher thread.
+    def on_shutdown(context = nil, &callback)
+      raise ArgumentError, 'block required' unless callback
+
+      native_on_shutdown(context, callback)
     end
 
     private :native_expand_topic_or_service_name, :native_qos_check_compatible, :native_create_timer,
             :native_init, :native_init_and_remove_ros_arguments, :native_shutdown,
-            :native_ok, :native_sleep_for, :native_install_signal_handlers
+            :native_ok, :native_sleep_for, :native_install_signal_handlers, :native_on_shutdown
   end
 end

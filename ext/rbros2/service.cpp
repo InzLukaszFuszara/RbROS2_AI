@@ -316,9 +316,10 @@ VALUE st_name(VALUE self) {return to_rb(ST::ref(self).name);}
 
 // Node factories
 
-VALUE n_create_service(VALUE self, VALUE type, VALUE name, VALUE qos, VALUE callback)
+VALUE n_create_service(VALUE self, VALUE type, VALUE name, VALUE qos, VALUE group, VALUE callback)
 {
   auto & node = N::ref(self);
+  auto g = to_callback_group(group);
   auto t = ST::ptr(type);
   auto n = to_str(name);
   const auto & q = Q::ref(qos);
@@ -326,21 +327,22 @@ VALUE n_create_service(VALUE self, VALUE type, VALUE name, VALUE qos, VALUE call
   return S::wrap(guard([&] {
       auto service = std::make_shared<Service>(
         node.get_node_base_interface()->get_shared_rcl_node_handle(), n, t, q, cb);
-      node.get_node_services_interface()->add_service(service, nullptr);
+      node.get_node_services_interface()->add_service(service, g);
       return service;
     }));
 }
 
-VALUE n_create_client(VALUE self, VALUE type, VALUE name, VALUE qos)
+VALUE n_create_client(VALUE self, VALUE type, VALUE name, VALUE qos, VALUE group)
 {
   auto & node = N::ref(self);
+  auto g = to_callback_group(group);
   auto t = ST::ptr(type);
   auto n = to_str(name);
   const auto & q = Q::ref(qos);
   return C::wrap(guard([&] {
       auto client = std::make_shared<Client>(
         node.get_node_base_interface().get(), node.get_node_graph_interface(), n, t, q);
-      node.get_node_services_interface()->add_client(client, nullptr);
+      node.get_node_services_interface()->add_client(client, g);
       return client;
     }));
 }
@@ -518,32 +520,23 @@ const EnumName<rclcpp::FutureReturnCode> kReturnCodes[] = {
   {"interrupted", rclcpp::FutureReturnCode::INTERRUPTED},
   {"timeout", rclcpp::FutureReturnCode::TIMEOUT}};
 
-// Adapts FutureHandle to the FutureT interface of spin_until_future_complete.
-struct FutureRef
-{
-  std::shared_ptr<FutureHandle> handle;
-  template<class Rep, class Period>
-  std::future_status wait_for(const std::chrono::duration<Rep, Period> & timeout) const
-  {
-    return handle->wait_for(std::chrono::duration_cast<std::chrono::nanoseconds>(timeout));
-  }
-};
-
 VALUE m_spin_until_future_complete(VALUE, VALUE node, VALUE future, VALUE timeout)
 {
   auto n = N::ptr(node);
-  FutureRef f{F::ptr(future)};
+  auto f = to_future_ref(future);
   auto limit = NIL_P(timeout) ? std::chrono::nanoseconds(-1) : to_nanoseconds(timeout);
-  auto code = guard([&] {
-      rclcpp::executors::SingleThreadedExecutor executor;
-      executor.add_node(n);
-      return without_gvl([&] {return executor.spin_until_future_complete(f, limit);},
-             [](void * e) {static_cast<rclcpp::Executor *>(e)->cancel();}, &executor);
-    });
-  return to_sym(kReturnCodes, code);
+  auto executor = std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
+  guard([&] {executor->add_node(n);});
+  auto code = rclcpp::FutureReturnCode::INTERRUPTED;
+  spin_executor(executor, [&](rclcpp::Executor & e) {code = e.spin_until_future_complete(f, limit);});
+  return to_rb(code);
 }
 
 }  // namespace
+
+FutureRef to_future_ref(VALUE future) {return FutureRef{F::ptr(future)};}
+
+VALUE to_rb(rclcpp::FutureReturnCode code) {return to_sym(kReturnCodes, code);}
 
 VALUE wrap_future(std::shared_ptr<FutureHandle> future) {return F::wrap(std::move(future));}
 
@@ -554,8 +547,8 @@ void init_service()
   rb_define_method(st, "name", RUBY_METHOD_FUNC(st_name), 0);
 
   VALUE n = N::klass;
-  rb_define_private_method(n, "native_create_service", RUBY_METHOD_FUNC(n_create_service), 4);
-  rb_define_private_method(n, "native_create_client", RUBY_METHOD_FUNC(n_create_client), 3);
+  rb_define_private_method(n, "native_create_service", RUBY_METHOD_FUNC(n_create_service), 5);
+  rb_define_private_method(n, "native_create_client", RUBY_METHOD_FUNC(n_create_client), 4);
 
   VALUE s = S::define("Service");
   rb_undef_alloc_func(s);

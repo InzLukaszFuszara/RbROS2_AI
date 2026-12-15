@@ -68,38 +68,39 @@ module RbROS2
 
     # Creates a steady-clock timer calling the block every +period+
     # (RbROS2::Duration); <tt>Node::create_wall_timer</tt>.
-    def create_wall_timer(period, autostart: true, &callback)
+    # +group+ - RbROS2::CallbackGroup (+nil+ = default group).
+    def create_wall_timer(period, autostart: true, group: nil, &callback)
       raise ArgumentError, 'block required' unless callback
 
-      native_create_wall_timer(period, autostart, callback)
+      native_create_wall_timer(period, autostart, group, callback)
     end
 
     # Creates a service server for +service_type+ (ServiceDefinition class or
     # type name). The block receives <tt>(request, response)</tt> or
     # <tt>(request_id, request, response)</tt> and fills +response+, which is
     # then sent (<tt>Node::create_service</tt>).
-    def create_service(service_type, service_name, qos: ServicesQoS.new, &callback)
+    def create_service(service_type, service_name, qos: ServicesQoS.new, group: nil, &callback)
       raise ArgumentError, 'block required' unless callback
 
       type = ServiceDefinition.resolve(service_type)
-      service = native_create_service(type.native_type, service_name, qos, service_callback(type, callback))
+      service = native_create_service(type.native_type, service_name, qos, group, service_callback(type, callback))
       service.instance_variable_set(:@service_type, type)
       service
     end
 
     # Creates a service client for +service_type+ (<tt>Node::create_client</tt>).
-    def create_client(service_type, service_name, qos: ServicesQoS.new)
+    def create_client(service_type, service_name, qos: ServicesQoS.new, group: nil)
       type = ServiceDefinition.resolve(service_type)
-      client = native_create_client(type.native_type, service_name, qos)
+      client = native_create_client(type.native_type, service_name, qos, group)
       client.instance_variable_set(:@service_type, type)
       client
     end
 
     # Creates a timer on the node clock (<tt>Node::create_timer</tt>).
-    def create_timer(period, &callback)
+    def create_timer(period, group: nil, &callback)
       raise ArgumentError, 'block required' unless callback
 
-      native_create_timer(period, callback)
+      native_create_timer(period, group, callback)
     end
 
     private

@@ -195,11 +195,60 @@ private:
   void run(VALUE (* invoke)(VALUE), void * data) const;
 
   VALUE proc_;
+
+public:
+  VALUE proc() const {return proc_;}
 };
 
 using CallbackPtr = std::shared_ptr<Callback>;
 
 inline CallbackPtr make_callback(VALUE proc) {return std::make_shared<Callback>(proc);}
+
+// std::function target calling a Ruby proc without arguments; lets bindings
+// find the proc behind a std::function<void()> returned by rclcpp.
+struct RubyFunction
+{
+  CallbackPtr callback;
+  void operator()() const {(*callback)([] {return Qundef;});}
+};
+
+// Marks an executor as spinning in this thread for its lifetime. Errors of
+// callbacks run on rclcpp threads (or deferred, see defer_errors) cancel all
+// spinning executors and are re-raised by raise_callback_error().
+class SpinScope
+{
+public:
+  // defer_errors: callbacks on this thread record errors instead of
+  // unwinding (needed where rclcpp joins its own threads, e.g.
+  // MultiThreadedExecutor::spin).
+  explicit SpinScope(rclcpp::Executor * executor, bool defer_errors = false);
+  ~SpinScope();
+  SpinScope(const SpinScope &) = delete;
+  SpinScope & operator=(const SpinScope &) = delete;
+
+private:
+  rclcpp::Executor * executor_;
+  bool previous_defer_;
+};
+
+// Raises the error recorded by a callback run outside a Ruby frame, if any.
+void raise_callback_error();
+
+// Spins op(executor) without the GVL, cancelling the executor on Ruby
+// interrupts; re-raises recorded callback errors.
+template<class F>
+void spin_executor(const std::shared_ptr<rclcpp::Executor> & executor, F && op, bool defer = false)
+{
+  guard([&] {
+      SpinScope scope(executor.get(), defer);
+      without_gvl([&] {
+          op(*executor);
+          return true;
+        },
+        [](void * e) {static_cast<rclcpp::Executor *>(e)->cancel();}, executor.get());
+    });
+  raise_callback_error();
+}
 
 // Maps Ruby symbols to C++ enum values.
 template<class E>
@@ -318,6 +367,23 @@ struct TypedFuture : FutureHandle
 // Wraps a future as RbROS2::Future (service.cpp).
 VALUE wrap_future(std::shared_ptr<FutureHandle> future);
 
+// Adapts FutureHandle to the FutureT interface of spin_until_future_complete.
+struct FutureRef
+{
+  std::shared_ptr<FutureHandle> handle;
+  template<class Rep, class Period>
+  std::future_status wait_for(const std::chrono::duration<Rep, Period> & timeout) const
+  {
+    return handle->wait_for(std::chrono::duration_cast<std::chrono::nanoseconds>(timeout));
+  }
+};
+
+FutureRef to_future_ref(VALUE future);
+VALUE to_rb(rclcpp::FutureReturnCode code);
+
+// nil -> nullptr (default callback group).
+rclcpp::CallbackGroup::SharedPtr to_callback_group(VALUE group);
+
 // Parameters (parameters.cpp).
 rclcpp::ParameterValue to_parameter_value(VALUE value, VALUE type = Qnil);
 VALUE parameter_value_to_rb(const rclcpp::ParameterValue & value);
@@ -333,6 +399,8 @@ void init_timer();
 void init_spin();
 void init_service();
 void init_parameters();
+void init_executor();
+void init_graph();
 void init_node();
 void init_logger();
 void init_time();

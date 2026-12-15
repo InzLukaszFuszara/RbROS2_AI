@@ -12,7 +12,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 0.2.0 | **Topics** ✅ | wiadomości (dynamiczny typesupport introspection), Publisher, Subscription, QoS, spin, Timer, Rate | ~35% |
 | 0.3.0 | **Services** ✅ | Service, Client, Future, `spin_until_future_complete` | ~45% |
 | 0.4.0 | **Parameters** ✅ | Parameter, ParameterValue, parametry węzła, callbacki, klienci parametrów, ParameterEventHandler | ~60% |
-| 0.5.0 | **Executors & Graph** | Executory, CallbackGroup, API grafu ROS | ~72% |
+| 0.5.0 | **Executors & Graph** ✅ | Executory, CallbackGroup, API grafu ROS | ~72% |
 | 0.6.0 | **Low level** | WaitSet, GuardCondition, zdarzenia QoS, MessageInfo, LoanedMessage, serializacja, Generic* | ~85% |
 | 0.7.0 | **Time & introspection** | TimeSource, jump callbacks, statystyki topiców, content filter, network flow, introspekcja serwisów | ~93% |
 | 0.8.0 | **Completeness** | interfejsy węzła (`node_interfaces`), sub-node, warianty makr logowania, wyjątki | ~98% |
@@ -30,7 +30,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `rclcpp::remove_ros_arguments(argc, argv)` | `RbROS2.remove_ros_arguments(argv)` | ✅ |
 | `rclcpp::shutdown(context, reason)` | `RbROS2.shutdown(context = nil, reason = ...)` | ✅ |
 | `rclcpp::ok(context)` | `RbROS2.ok?(context = nil)` | ✅ |
-| `rclcpp::on_shutdown(callback, context)` | `RbROS2.on_shutdown(context = nil) { }` | ⬜ 0.5 (wymaga bezpiecznych callbacków z wątków C++) |
+| `rclcpp::on_shutdown(callback, context)` | `RbROS2.on_shutdown(context = nil) { }` | ✅ |
 | `rclcpp::sleep_for(nanoseconds, context)` | `RbROS2.sleep_for(duration, context = nil)` | ✅ |
 | `rclcpp::install_signal_handlers(options)` | `RbROS2.install_signal_handlers(options = :all)` | ✅ |
 | `rclcpp::uninstall_signal_handlers()` | `RbROS2.uninstall_signal_handlers` | ✅ |
@@ -50,10 +50,10 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Context::shutdown(reason)` | `Context#shutdown(reason)` | ✅ |
 | `Context::sleep_for(nanoseconds)` | `Context#sleep_for(duration)` | ✅ |
 | `Context::interrupt_all_sleep_for()` | `Context#interrupt_all_sleep_for` | ✅ |
-| `Context::on_shutdown(callback)` | `Context#on_shutdown { }` | ⬜ 0.5 |
-| `Context::add_on_shutdown_callback` / `remove_on_shutdown_callback` | `Context#add_on_shutdown_callback { }` / `#remove_on_shutdown_callback(handle)` | ⬜ 0.5 |
-| `Context::add_pre_shutdown_callback` / `remove_pre_shutdown_callback` | `Context#add_pre_shutdown_callback { }` / `#remove_pre_shutdown_callback(handle)` | ⬜ 0.5 |
-| `Context::get_on_shutdown_callbacks` / `get_pre_shutdown_callbacks` | `Context#on_shutdown_callbacks` / `#pre_shutdown_callbacks` | ⬜ 0.5 |
+| `Context::on_shutdown(callback)` | `Context#on_shutdown { }` | ✅ |
+| `Context::add_on_shutdown_callback` / `remove_on_shutdown_callback` | `Context#add_on_shutdown_callback { }` → `OnShutdownCallbackHandle` / `#remove_on_shutdown_callback(handle)` | ✅ |
+| `Context::add_pre_shutdown_callback` / `remove_pre_shutdown_callback` | `Context#add_pre_shutdown_callback { }` → `PreShutdownCallbackHandle` / `#remove_pre_shutdown_callback(handle)` | ✅ |
+| `Context::get_on_shutdown_callbacks` / `get_pre_shutdown_callbacks` | `Context#on_shutdown_callbacks` / `#pre_shutdown_callbacks` (procedury Ruby) | ✅ |
 | `Context::get_rcl_context()` / `get_sub_context<T>()` | n/d — wskaźniki rcl/C++ niedostępne w Ruby | n/d |
 | `InitOptions::InitOptions()` | `RbROS2::InitOptions.new` | ✅ |
 | `InitOptions::auto_initialize_logging()` / `(bool)` | `InitOptions#auto_initialize_logging?` / `#auto_initialize_logging=` | ✅ |
@@ -128,9 +128,9 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | Typy wiadomości (struktury generowane przez `rosidl`) | `RbROS2::Message.load('std_msgs/msg/String')` → klasa z polami, `#to_h`, `#serialize`, `.deserialize` | ✅ |
 | `Node::create_publisher<MsgT>(topic, qos, options)` | `Node#create_publisher(msg_type, topic, qos, options: nil)` | ✅ |
 | `Node::create_subscription<MsgT>(topic, qos, callback, options)` | `Node#create_subscription(msg_type, topic, qos, options: nil) { \|msg\| }` | ✅ |
-| `Node::create_wall_timer(period, callback, group, autostart)` | `Node#create_wall_timer(period, autostart: true) { }` (`group:` w 0.5) | ✅ |
-| `Node::create_timer(period, callback, group)` | `Node#create_timer(period) { }` (`group:` w 0.5) | ✅ |
-| `rclcpp::create_timer(node, clock, period, callback, group, autostart)` | `RbROS2.create_timer(node, clock, period, autostart: true) { }` | ✅ |
+| `Node::create_wall_timer(period, callback, group, autostart)` | `Node#create_wall_timer(period, autostart: true) { }` (`group:`) | ✅ |
+| `Node::create_timer(period, callback, group)` | `Node#create_timer(period) { }` (`group:`) | ✅ |
+| `rclcpp::create_timer(node, clock, period, callback, group, autostart)` | `RbROS2.create_timer(node, clock, period, autostart: true, group: nil) { }` | ✅ |
 | `Publisher::publish(msg)` | `Publisher#publish(msg)` | ✅ |
 | `Publisher::get_topic_name()` | `Publisher#topic_name` | ✅ |
 | `Publisher::get_subscription_count()` | `Publisher#subscription_count` | ✅ |
@@ -144,7 +144,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Publisher::get_publisher_handle()` | n/d — wskaźnik rcl | n/d |
 | `PublisherOptions::use_default_callbacks` / `use_intra_process_comm` | `PublisherOptions#use_default_callbacks?` / `=`, `#use_intra_process_comm` / `=` | ✅ |
 | `SubscriptionOptions::use_default_callbacks` / `use_intra_process_comm` / `ignore_local_publications` | `SubscriptionOptions#…?` / `=` (te same nazwy) | ✅ |
-| `*Options::callback_group` | `#callback_group` / `=` | ⬜ 0.5 |
+| `*Options::callback_group` | `#callback_group` / `=` | ✅ |
 | `*Options::event_callbacks` | `#event_callbacks` | ⬜ 0.6 |
 | `*Options::require_unique_network_flow_endpoints` | `#require_unique_network_flow_endpoints` / `=` | ⬜ 0.7 |
 | `SubscriptionOptions::topic_stats_options` / `content_filter_options` | `#topic_stats_options` / `#content_filter_options` | ⬜ 0.7 |
@@ -192,10 +192,10 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | --- | --- | --- |
 | `rclcpp::get_service_typesupport_handle(type, typesupport_identifier, library)` | wewnętrznie w `RbROS2::ServiceType.new` | ✅ |
 | Typy serwisów (`rosidl`, `ServiceT::Request` / `ServiceT::Response`) | `RbROS2::ServiceDefinition.load('pkg/srv/Name')` → klasa z `::Request` i `::Response` | ✅ |
-| `Node::create_service<SrvT>(name, callback, qos, group)` | `Node#create_service(srv_type, name, qos: ServicesQoS.new) { \|req, res\| }` (`group:` w 0.5) | ✅ |
+| `Node::create_service<SrvT>(name, callback, qos, group)` | `Node#create_service(srv_type, name, qos: ServicesQoS.new) { \|req, res\| }` (`group:`) | ✅ |
 | callback `(request, response)` / `(request_header, request, response)` | blok z 2 lub 3 argumentami | ✅ |
 | callback z odroczoną odpowiedzią `(request_header, request)` | `Node#create_service(...) { \|id, req\| }` + `Service#send_response` | ⬜ 0.8 |
-| `Node::create_client<SrvT>(name, qos, group)` | `Node#create_client(srv_type, name, qos: ServicesQoS.new)` (`group:` w 0.5) | ✅ |
+| `Node::create_client<SrvT>(name, qos, group)` | `Node#create_client(srv_type, name, qos: ServicesQoS.new)` (`group:`) | ✅ |
 | `Node::create_generic_client(name, type, qos, group)` / `GenericClient` | `Node#create_generic_client` | ⬜ 0.6 |
 | `ServiceBase::get_service_name()` | `Service#service_name` | ✅ |
 | `Service::take_request(request, header)` | `Service#take_request` → `[request, request_id]` lub `nil` | ✅ |
@@ -258,7 +258,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `rclcpp::ParameterType`, `to_string(ParameterType)` | symbole `:not_set`, `:bool`, `:integer`, … / n/d (`Symbol#to_s`) | ✅ |
 | `rclcpp::to_string(ParameterValue)` / `to_string(Parameter)` / `to_string(vector<Parameter>)` | `ParameterValue#to_s` / `Parameter#to_s` / n/d (`Array#map(&:to_s)`) | ✅ |
 | `ParameterTypeException` / pozostałe wyjątki parametrów | `RbROS2::Error` (klasy szczegółowe w 0.8) | ✅ |
-| `AsyncParametersClient(node, remote_node_name, qos, group)` | `RbROS2::AsyncParametersClient.new(node, remote_node_name = '', qos: ParametersQoS.new)` (`group:` w 0.5) | ✅ |
+| `AsyncParametersClient(node, remote_node_name, qos, group)` | `RbROS2::AsyncParametersClient.new(node, remote_node_name = '', qos: ParametersQoS.new, group: nil)` | ✅ |
 | `AsyncParametersClient::get_parameters/describe_parameters/get_parameter_types/set_parameters/set_parameters_atomically/list_parameters` (z callbackiem) | identyczne nazwy → `Future`, opcjonalny blok | ✅ |
 | `AsyncParametersClient::delete_parameters` / `load_parameters(yaml)` / `load_parameters(parameter_map)` | `#delete_parameters(names)` / `#load_parameters(path_or_map)` | ✅ |
 | `AsyncParametersClient::service_is_ready` / `wait_for_service` | `#service_is_ready?` / `#wait_for_service(timeout = nil)` | ✅ |
@@ -267,7 +267,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `SyncParametersClient::get_parameters/describe_parameters/get_parameter_types/set_parameters/set_parameters_atomically/delete_parameters/load_parameters/list_parameters` (timeout) | identyczne nazwy, ostatni argument `timeout = nil` | ✅ |
 | `SyncParametersClient::has_parameter` / `get_parameter<T>(name)` / `get_parameter(name, default)` | `#has_parameter?` / `#get_parameter(name, default = brak)` | ✅ |
 | `SyncParametersClient::service_is_ready` / `wait_for_service` / `on_parameter_event` | `#service_is_ready?` / `#wait_for_service` / `#on_parameter_event { }` | ✅ |
-| `SyncParametersClient(executor, node, ...)` (własny executor) | `SyncParametersClient.new(..., executor:)` | ⬜ 0.5 |
+| `SyncParametersClient(executor, node, ...)` (własny executor) | `SyncParametersClient.new(..., executor:)` | ✅ |
 | `ParameterEventHandler(node, qos)` | `RbROS2::ParameterEventHandler.new(node, qos: ParameterEventsQoS.new)` | ✅ |
 | `ParameterEventHandler::add_parameter_callback` / `remove_parameter_callback` | `#add_parameter_callback(name, node_name = '') { \|param\| }` / `#remove_parameter_callback(handle)` | ✅ |
 | `ParameterEventHandler::add_parameter_event_callback` / `remove_parameter_event_callback` | `#add_parameter_event_callback { \|event\| }` / `#remove_parameter_event_callback(handle)` | ✅ |
@@ -283,30 +283,37 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 
 | rclcpp (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| `executors::SingleThreadedExecutor` / `MultiThreadedExecutor(opts, threads)` / `StaticSingleThreadedExecutor` / `experimental::EventsExecutor` | `RbROS2::Executors::SingleThreaded` / `MultiThreaded.new(threads)` / `StaticSingleThreaded` / `Events` | ⬜ |
-| `ExecutorOptions` | `RbROS2::ExecutorOptions` | ⬜ |
-| `Executor::add_node` / `remove_node` | `Executor#add_node(node)` / `#remove_node(node)` | ⬜ |
-| `Executor::add_callback_group` / `remove_callback_group` | `Executor#add_callback_group(group, node)` / `#remove_callback_group(group)` | ⬜ |
-| `Executor::get_all_callback_groups` / `get_manually_added_callback_groups` / `get_automatically_added_callback_groups_from_nodes` | `Executor#all_callback_groups` / `#manually_added_callback_groups` / `#automatically_added_callback_groups_from_nodes` | ⬜ |
-| `Executor::spin` / `spin_some` / `spin_all` / `spin_once` | identyczne nazwy | ⬜ |
-| `Executor::spin_node_once` / `spin_node_some` / `spin_node_all` | identyczne nazwy | ⬜ |
-| `Executor::spin_until_future_complete(future, timeout)` | identyczna nazwa | ⬜ |
-| `Executor::cancel()` / `is_spinning()` | `Executor#cancel` / `#spinning?` | ⬜ |
-| `MultiThreadedExecutor::get_number_of_threads()` | `#number_of_threads` | ⬜ |
-| `Node::create_callback_group(type, auto_add)` | `Node#create_callback_group(type, automatically_add_to_executor_with_node: true)` | ⬜ |
-| `Node::for_each_callback_group(fn)` | `Node#for_each_callback_group { \|group\| }` | ⬜ |
-| `CallbackGroup::type()` / `can_be_taken_from()` / `automatically_add_to_executor_with_node()` / `size()` | `CallbackGroup#type` / `#can_be_taken_from?` / `#automatically_add_to_executor_with_node?` / `#size` | ⬜ |
-| `CallbackGroupType` | `:mutually_exclusive`, `:reentrant` | ⬜ |
-| `rclcpp::on_shutdown`, `Context` callbacki shutdown (z 0.1) | jak w tabeli 0.1 | ⬜ |
-| `Node::get_node_names()` | `Node#node_names` | ⬜ |
-| `Node::get_topic_names_and_types()` / `get_service_names_and_types()` | `Node#topic_names_and_types` / `#service_names_and_types` | ⬜ |
-| `Node::get_service_names_and_types_by_node(name, ns)` | `Node#get_service_names_and_types_by_node(name, ns)` | ⬜ |
-| `NodeGraph::get_client_names_and_types_by_node` / `get_publisher_names_and_types_by_node` / `get_subscriber_names_and_types_by_node` | identyczne nazwy w `Node` | ⬜ |
-| `NodeGraph::get_node_names_and_namespaces()` / `get_node_names_with_enclaves()` | `Node#node_names_and_namespaces` / `#node_names_with_enclaves` | ⬜ |
-| `Node::count_publishers` / `count_subscribers` / `count_clients` / `count_services` | identyczne nazwy | ⬜ |
-| `Node::get_publishers_info_by_topic` / `get_subscriptions_info_by_topic` | identyczne nazwy → `TopicEndpointInfo` | ⬜ |
-| `TopicEndpointInfo` (node_name, node_namespace, topic_type, endpoint_type, endpoint_gid, qos_profile, topic_type_hash) | atrybuty o tych nazwach | ⬜ |
-| `Node::get_graph_event()` / `wait_for_graph_change(event, timeout)` | `Node#graph_event` / `#wait_for_graph_change(event, timeout)` | ⬜ |
+| `executors::SingleThreadedExecutor(options)` | `RbROS2::Executors::SingleThreaded.new(options = nil)` | ✅ |
+| `executors::MultiThreadedExecutor(options, number_of_threads, yield_before_execute, timeout)` | `RbROS2::Executors::MultiThreaded.new(options = nil, number_of_threads = 0, yield_before_execute: false, timeout: nil)` | ✅ |
+| `executors::StaticSingleThreadedExecutor(options)` | `RbROS2::Executors::StaticSingleThreaded.new(options = nil)` | ✅ |
+| `experimental::executors::EventsExecutor(events_queue, execute_timers_separate_thread, options)` | `RbROS2::Executors::Events.new(options = nil, execute_timers_separate_thread: false)` (domyślna kolejka `SimpleEventsQueue`) | ✅ |
+| `ExecutorOptions` (`context`, `max_conditions`) | `RbROS2::ExecutorOptions#context` / `=`, `#max_conditions` / `=` | ✅ |
+| `ExecutorOptions::memory_strategy` | `#memory_strategy` | ⬜ 0.6 |
+| `Executor::add_node(node, notify)` / `remove_node(node, notify)` | `Executor#add_node(node, notify = true)` / `#remove_node(node, notify = true)` | ✅ |
+| `Executor::add_callback_group(group, node_base, notify)` / `remove_callback_group(group, notify)` | `Executor#add_callback_group(group, node, notify = true)` / `#remove_callback_group(group, notify = true)` | ✅ |
+| `Executor::get_all_callback_groups` / `get_manually_added_callback_groups` / `get_automatically_added_callback_groups_from_nodes` | `Executor#all_callback_groups` / `#manually_added_callback_groups` / `#automatically_added_callback_groups_from_nodes` | ✅ |
+| `Executor::spin()` / `spin_some(max_duration)` / `spin_all(max_duration)` / `spin_once(timeout)` | `Executor#spin` / `#spin_some(max_duration = nil)` / `#spin_all(max_duration)` / `#spin_once(timeout = nil)` | ✅ |
+| `Executor::spin_node_once(node, timeout)` / `spin_node_some(node)` / `spin_node_all(node, max_duration)` | `Executor#spin_node_once(node, timeout = nil)` / `#spin_node_some(node)` / `#spin_node_all(node, max_duration)` | ✅ |
+| `Executor::spin_until_future_complete(future, timeout)` | `Executor#spin_until_future_complete(future, timeout = nil)` → `:success` / `:interrupted` / `:timeout` | ✅ |
+| `Executor::cancel()` / `is_spinning()` | `Executor#cancel` / `#spinning?` | ✅ |
+| `MultiThreadedExecutor::get_number_of_threads()` | `Executors::MultiThreaded#number_of_threads` | ✅ |
+| `Node::create_callback_group(type, automatically_add_to_executor_with_node)` | `Node#create_callback_group(type, automatically_add_to_executor_with_node: true)` | ✅ |
+| `Node::for_each_callback_group(fn)` | `Node#for_each_callback_group { \|group\| }` | ✅ |
+| `CallbackGroup::type()` / `can_be_taken_from()` / `automatically_add_to_executor_with_node()` / `size()` | `CallbackGroup#type` / `#can_be_taken_from?` / `#automatically_add_to_executor_with_node?` / `#size` | ✅ |
+| `CallbackGroupType` | `:mutually_exclusive`, `:reentrant` | ✅ |
+| argument `group` fabryk (`create_wall_timer`, `create_timer`, `rclcpp::create_timer`, `create_service`, `create_client`, `AsyncParametersClient`) | słowo kluczowe `group:` | ✅ |
+| `PublisherOptions::callback_group` / `SubscriptionOptions::callback_group` | `#callback_group` / `=` | ✅ |
+| `SyncParametersClient(executor, node, remote_node_name, qos)` | `SyncParametersClient.new(node, remote_node_name, qos:, executor:)` | ✅ |
+| `rclcpp::on_shutdown`, `Context` callbacki shutdown (z 0.1) | jak w tabeli 0.1 | ✅ |
+| `Node::get_node_names()` | `Node#node_names` | ✅ |
+| `Node::get_topic_names_and_types()` / `get_service_names_and_types()` | `Node#topic_names_and_types(no_demangle: false)` / `#service_names_and_types` → `Hash` | ✅ |
+| `Node::get_service_names_and_types_by_node(name, ns)` | `Node#get_service_names_and_types_by_node(name, ns)` | ✅ |
+| `NodeGraph::get_client_names_and_types_by_node` / `get_publisher_names_and_types_by_node` / `get_subscriber_names_and_types_by_node` | identyczne nazwy w `Node` | ✅ |
+| `NodeGraph::get_node_names_and_namespaces()` / `get_node_names_with_enclaves()` | `Node#node_names_and_namespaces` / `#node_names_with_enclaves` | ✅ |
+| `Node::count_publishers` / `count_subscribers` / `count_clients` / `count_services` | identyczne nazwy | ✅ |
+| `Node::get_publishers_info_by_topic` / `get_subscriptions_info_by_topic` | identyczne nazwy (`no_mangle: false`) → `TopicEndpointInfo` | ✅ |
+| `TopicEndpointInfo` (node_name, node_namespace, topic_type, endpoint_type, endpoint_gid, qos_profile, topic_type_hash) | atrybuty o tych nazwach (`topic_type_hash` jako `"RIHS01_…"`) | ✅ |
+| `Node::get_graph_event()` / `wait_for_graph_change(event, timeout)` | `Node#graph_event` / `#wait_for_graph_change(event, timeout)` | ✅ |
 
 ### 0.6.0 — Low level
 
@@ -316,8 +323,9 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `WaitSet::add_/remove_subscription/guard_condition/timer/client/service/waitable` | identyczne nazwy | ⬜ |
 | `WaitSet::prune_deleted_entities()` / `wait(timeout)` | identyczne nazwy | ⬜ |
 | `WaitResult::kind()` / `get_wait_set()` / `next_ready_*` | `WaitResult#kind` / `#wait_set` / `#next_ready_*` | ⬜ |
+| `ExecutorOptions::memory_strategy`, `memory_strategies::create_default_strategy()` | `ExecutorOptions#memory_strategy` / `=` | ⬜ |
 | `GuardCondition::trigger()` / `get_context()` / `set_on_trigger_callback()` | `GuardCondition#trigger` / `#context` / `#on_trigger { }` | ⬜ |
-| `Event::check_and_clear()` / `set()` / `check()` | `Event#check_and_clear` / `#set` / `#check` | ⬜ |
+| `Event::check_and_clear()` / `set()` / `check()` | `Event#check_and_clear` / `#set` / `#check` | ✅ (0.5) |
 | `PublisherEventCallbacks` / `SubscriptionEventCallbacks` (deadline, liveliness, incompatible_qos, incompatible_type, matched, message_lost) | `PublisherOptions#event_callbacks` / `SubscriptionOptions#event_callbacks` (Hash bloków) | ⬜ |
 | `PublisherBase::set_on_new_qos_event_callback` / `clear_on_new_qos_event_callback` | `Publisher#on_new_qos_event(type) { }` / `#clear_on_new_qos_event_callback(type)` | ⬜ |
 | `SubscriptionBase::set_on_new_message_callback` / `clear_on_new_message_callback` | `Subscription#on_new_message { }` / `#clear_on_new_message_callback` | ⬜ |
