@@ -4,8 +4,9 @@ Ruby bindings (gem `rbros2`) for the ROS 2 C++ client library
 [rclcpp](https://github.com/ros2/rclcpp). Reference distribution: ROS 2 Jazzy.
 
 Version 1.0 covers the whole public `rclcpp` API, version 1.1 adds
-`rclcpp_action` (action servers and clients) and version 1.2 adds
-`rclcpp_lifecycle` (managed nodes): every row of the mapping
+`rclcpp_action` (action servers and clients), version 1.2 adds
+`rclcpp_lifecycle` (managed nodes) and version 1.3 adds `rclcpp_components`
+(component containers): every row of the mapping
 tables in [ROADMAP.md](ROADMAP.md) is implemented or marked as not applicable
 to Ruby. Changes between releases: [CHANGELOG.md](CHANGELOG.md).
 
@@ -71,6 +72,31 @@ talker.configure
 talker.activate # activates the LifecyclePublisher; or: ros2 lifecycle set /lc_talker activate
 ```
 
+Component containers (`rclcpp_components`) load C++ components and Ruby nodes
+(`ros2 component load`):
+
+```ruby
+class Talker < RbROS2::Node
+  def initialize(options) # components take the NodeOptions only
+    super('talker', options: options)
+  end
+end
+
+class Container < RbROS2::Components::ComponentManager
+  def get_component_resources(package_name, resource_index = 'rclcpp_components')
+    package_name == 'my_ruby_pkg' ? [['my_ruby_pkg::Talker', '']] : super
+  end
+
+  def create_component_factory(resource)
+    resource.first == 'my_ruby_pkg::Talker' ? RbROS2::Components::NodeFactoryTemplate.new(Talker) : super
+  end
+end
+
+executor = RbROS2::Executors::SingleThreadedExecutor.new
+executor.add_node(manager = Container.new(executor))
+executor.spin # ros2 component load /ComponentManager composition composition::Listener
+```
+
 ## Examples
 
 Runnable scripts in [examples/](examples) (after `source /opt/ros/jazzy/setup.bash`):
@@ -81,6 +107,7 @@ Runnable scripts in [examples/](examples) (after `source /opt/ros/jazzy/setup.ba
 | `add_two_ints_server.rb` / `add_two_ints_client.rb` | service server and client (`example_interfaces`) |
 | `action_server.rb` / `action_client.rb` | Fibonacci action server and client with feedback (`example_interfaces`) |
 | `lifecycle_talker.rb` | managed node publishing only while active (drive it with `ros2 lifecycle set`) |
+| `component_container.rb` | component container (`--mt`, `--isolated`) loading C++ and Ruby components with `ros2 component load` |
 | `parameters.rb` | declared parameter, validation callback, timer |
 | `benchmark.rb` | message conversion, pub/sub and service round-trip rates |
 

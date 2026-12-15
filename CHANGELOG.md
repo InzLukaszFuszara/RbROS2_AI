@@ -5,6 +5,44 @@ All notable changes to the `rbros2` gem. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). API coverage per
 release: [ROADMAP.md](ROADMAP.md).
 
+## [1.3.0] - 2026-12-15 — Components
+
+Public API of `rclcpp_components` (ROS 2 Jazzy): every row of the 1.3.0
+table in `ROADMAP.md` is implemented (`✅`) or marked as not applicable
+(`n/d`). No breaking changes to the 1.x API.
+
+### Added
+
+- `RbROS2::Components::ComponentManager` (`rclcpp_components::ComponentManager`),
+  a subclass of `RbROS2::Node`: the `~/_container/load_node`,
+  `~/_container/unload_node` and `~/_container/list_nodes` services
+  (`ros2 component load / unload / list`), `get_component_resources`,
+  `create_component_factory` (C++ components through `class_loader`),
+  `executor=`, protected `executor` and `node_wrappers`. Ruby subclasses
+  override the virtual functions (`get_component_resources`,
+  `create_component_factory`, protected `create_node_options`,
+  `add_node_to_executor`, `remove_node_from_executor`, `on_load_node`,
+  `on_unload_node`, `on_list_nodes`); `super` runs the C++ implementation.
+- `Components::ComponentManagerIsolated` (`ComponentManagerIsolated<ExecutorT>`)
+  with `executor_class:` (`SingleThreadedExecutor`, `MultiThreadedExecutor`,
+  `StaticSingleThreadedExecutor`, `EventsExecutor`).
+- `Components::NodeFactory` (Ruby subclasses override `create_node_instance`;
+  factories of C++ components can be called from Ruby),
+  `Components::NodeFactoryTemplate.new(node_class)` for Ruby nodes (including
+  `Lifecycle::LifecycleNode`) with an `initialize(options)` constructor,
+  `Components::NodeInstanceWrapper` (`node_instance`, `node_base_interface`),
+  `Components::NodeInstance` and `Components::ComponentManagerException`.
+- Example `examples/component_container.rb` (`--mt`, `--isolated`) loading C++
+  and Ruby components; integration test with `ros2 component`.
+
+### Changed
+
+- `Executor#add_node` / `#remove_node`, `RbROS2.spin*` and the other methods
+  taking a node also accept an `RbROS2::NodeBaseInterface`, like the
+  `rclcpp` overloads taking `NodeBaseInterface::SharedPtr`.
+- The native extension links `rclcpp_components` (`component_manager`, part
+  of `ros-jazzy-ros-base`).
+
 ## [1.2.0] - 2026-12-15 — Lifecycle
 
 Public API of `rclcpp_lifecycle` (ROS 2 Jazzy): every row of the 1.2.0 table
@@ -206,6 +244,7 @@ Versioning: breaking changes only in a new major version.
 - `init` / `shutdown`, `Context`, `InitOptions`, `NodeOptions`, `Node`,
   `Logger`, `Duration`, `Time`, `Clock`.
 
+[1.3.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/205e13b...v1.0.0

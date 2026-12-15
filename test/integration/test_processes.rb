@@ -198,6 +198,11 @@ class TestProcesses < Minitest::Test
     assert_equal 1, subscription.publisher_count
   end
 
+  def test_ros2_cli_loads_components
+    skip 'ros2 command line tools not available' unless system('ros2 component -h', %i[out err] => File::NULL)
+    %w[--mt --isolated].each { |mode| check_component_container(mode) }
+  end
+
   def test_remote_parameters
     remote = "parameters_example_#{Process.pid}_#{name.hash.abs}"
     child = example('parameters.rb', node_name: remote, parameters: { 'greeting' => 'Hi' })
@@ -228,6 +233,35 @@ class TestProcesses < Minitest::Test
     command = [File.join('examples', script), *args]
     command += ['--ros-args', *ros_args] unless ros_args.empty?
     Child.new(*command).tap { |child| @children << child }
+  end
+
+  # Loads a C++ talker and a Ruby listener into the example container with
+  # <tt>ros2 component</tt>, then unloads them.
+  def check_component_container(mode)
+    container = "container_#{@suffix}#{mode.delete('-')}"
+    topic = "/component_chatter_#{@suffix}#{mode.delete('-')}"
+    child = example('component_container.rb', mode, node_name: container)
+    child.expect(/Ready: /)
+    talker = ros2_component('load', "/#{container}", 'composition', 'composition::Talker', '-r', "chatter:=#{topic}")
+    listener = ros2_component('load', "/#{container}", 'rbros2_examples', 'rbros2_examples::Listener',
+                              '-r', "chatter:=#{topic}")
+
+    assert_match(%r{Loaded component 1 into '/#{container}' container node as '/talker'}, talker)
+    assert_match(%r{Loaded component 2 into .* as '/listener'}, listener)
+    child.expect(/I heard: \[Hello World: \d+\]/)
+
+    assert_match(%r{1 +/talker\n.*2 +/listener}m, ros2_component('list', "/#{container}"))
+    assert_match(/Unloaded component 1/, ros2_component('unload', "/#{container}", '1'))
+    assert_match(%r{\A *2 +/listener\n\z}, ros2_component('list', "/#{container}"))
+    child.stop
+  end
+
+  # Runs <tt>ros2 component</tt>.
+  def ros2_component(*args)
+    output, status = Open3.capture2e('ros2', 'component', *args)
+
+    assert_predicate status, :success?, output
+    output
   end
 
   # Runs <tt>ros2 lifecycle</tt>, retrying while the CLI has not discovered the node yet.

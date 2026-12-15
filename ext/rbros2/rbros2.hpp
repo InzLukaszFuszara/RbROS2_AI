@@ -444,6 +444,9 @@ VALUE to_rb(rclcpp::FutureReturnCode code);
 // Clients and services of both RbROS2 kinds (service.cpp).
 rclcpp::ClientBase::SharedPtr to_client_base(VALUE client);
 rclcpp::ServiceBase::SharedPtr to_service_base(VALUE service);
+// rmw_request_id_t <-> [writer_guid, sequence_number] (RbROS2::RequestId#to_a).
+VALUE header_to_rb(const rmw_request_id_t & header);
+rmw_request_id_t header_from_rb(VALUE header);
 
 // SerializedMessage and MessageInfo (lowlevel.cpp).
 VALUE to_rb(const rclcpp::SerializedMessage & message);
@@ -476,10 +479,15 @@ decltype(auto) with_node(VALUE node, F && f)
   return f(Wrap<rclcpp::Node>::ptr(node));
 }
 
-// NodeBaseInterface of a Ruby Node or LifecycleNode (the overloads of
-// rclcpp taking node interfaces).
+// NodeBaseInterface of a Ruby Node, LifecycleNode or NodeBaseInterface (the
+// overloads of rclcpp taking node interfaces).
 inline rclcpp::node_interfaces::NodeBaseInterface::SharedPtr node_base_interface(VALUE node)
 {
+  using Base = Wrap<rclcpp::node_interfaces::NodeBaseInterface>;
+  if (rb_typeddata_is_kind_of(node, &Base::type)) {
+    Base::ref(node);  // raises if uninitialized
+    return Base::ptr(node);
+  }
   return with_node(node, [](const auto & n) {return n->get_node_base_interface();});
 }
 
@@ -522,5 +530,6 @@ void init_logger();
 void init_time();
 void init_action();
 void init_lifecycle();
+void init_components();
 
 }  // namespace rbros2

@@ -94,7 +94,10 @@ module RbROS2
     # :method: automatically_added_callback_groups_from_nodes
     # Array of RbROS2::CallbackGroup (<tt>Executor::get_automatically_added_callback_groups_from_nodes()</tt>).
 
-    # Adds the callback groups of +node+ (<tt>Executor::add_node</tt>).
+    # Adds the callback groups of +node+ (<tt>Executor::add_node</tt>);
+    # +node+ is an RbROS2::Node, Lifecycle::LifecycleNode or
+    # RbROS2::NodeBaseInterface (e.g. of a component's
+    # Components::NodeInstanceWrapper).
     def add_node(node, notify = true) # rubocop:disable Style/OptionalBooleanParameter
       native_add_node(node, notify)
     end

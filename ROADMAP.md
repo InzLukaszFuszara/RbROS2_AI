@@ -21,7 +21,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 1.0.0 | **Stable** | 100% API `rclcpp`, stabilne API gemu | 100% |
 | 1.1.0 | **Actions** ✅ | `rclcpp_action`: serwer i klient akcji, uchwyty celów, typy akcji ładowane w czasie działania | 100% `rclcpp` + `rclcpp_action` |
 | 1.2.0 | **Lifecycle** ✅ | `rclcpp_lifecycle`: `LifecycleNode`, stany i przejścia, `LifecyclePublisher`, encje zarządzane | + `rclcpp_lifecycle` |
-| 1.3.0 | **Components** | `rclcpp_components`: `ComponentManager`, `ComponentManagerIsolated`, `NodeFactory`, komponenty C++ i Ruby | + `rclcpp_components` |
+| 1.3.0 | **Components** ✅ | `rclcpp_components`: `ComponentManager`, `ComponentManagerIsolated`, `NodeFactory`, komponenty C++ i Ruby | + `rclcpp_components` |
 
 ## Tabela funkcji: `rclcpp` → gem Ruby
 
@@ -594,24 +594,28 @@ sekcji `✅` lub `n/d`.
 
 | rclcpp_components (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| `ComponentManager(executor, node_name, node_options)` (podklasa `rclcpp::Node`) | `RbROS2::Components::ComponentManager.new(executor = nil, node_name = 'ComponentManager', options: nil)` (podklasa `Node`; domyślne opcje bez usług i zdarzeń parametrów jak w C++; executor trzymany słabo) | ⬜ |
-| `ComponentManager::get_component_resources(package_name, resource_index)` | `#get_component_resources(package_name, resource_index = 'rclcpp_components')` → `Array<[class_name, library_path]>` | ⬜ |
-| `ComponentManager::create_component_factory(resource)` | `#create_component_factory(resource)` → `NodeFactory` (komponent C++ ładowany przez `class_loader`) | ⬜ |
-| `ComponentManager::set_executor(executor)` | `#executor=` | ⬜ |
-| usługi `~/_container/load_node`, `~/_container/unload_node`, `~/_container/list_nodes` (`composition_interfaces`) | tworzone natywnie; test z `ros2 component load/unload/list` | ⬜ |
-| `ComponentManager` chronione wirtualne: `create_node_options(request)`, `add_node_to_executor(node_id)`, `remove_node_from_executor(node_id)`, `on_load_node`, `on_unload_node`, `on_list_nodes` | podklasa Ruby nadpisuje metody o tych nazwach (chronione) | ⬜ |
+| `ComponentManager(executor, node_name, node_options)` (podklasa `rclcpp::Node`) | `RbROS2::Components::ComponentManager.new(executor = nil, node_name = 'ComponentManager', options: nil)` (podklasa `Node`; domyślne opcje bez usług i zdarzeń parametrów jak w C++; executor trzymany słabo) | ✅ |
+| `ComponentManager::get_component_resources(package_name, resource_index)` | `#get_component_resources(package_name, resource_index = 'rclcpp_components')` → `Array<[class_name, library_path]>` | ✅ |
+| `ComponentManager::create_component_factory(resource)` | `#create_component_factory(resource)` → `NodeFactory` (komponent C++ ładowany przez `class_loader`) | ✅ |
+| `ComponentManager::set_executor(executor)` | `#executor=` (executor trzymany słabo) | ✅ |
+| `ComponentManager` pola chronione `executor_`, `node_wrappers_` | chronione `#executor` (słabo trzymany executor albo `nil`), `#node_wrappers` → `Hash{unique_id => NodeInstanceWrapper}` (kopia) | ✅ |
+| `ComponentManager` pola chronione `unique_id_`, `loaders_`, `loadNode_srv_` / `unloadNode_srv_` / `listNodes_srv_` | n/d — stan wewnętrzny ładowania (`class_loader`, usługi); podklasa Ruby woła `super` | n/d |
+| usługi `~/_container/load_node`, `~/_container/unload_node`, `~/_container/list_nodes` (`composition_interfaces`) | tworzone natywnie; test z `ros2 component load/unload/list` | ✅ |
+| `ComponentManager` chronione wirtualne: `create_node_options(request)`, `add_node_to_executor(node_id)`, `remove_node_from_executor(node_id)`, `on_load_node`, `on_unload_node`, `on_list_nodes` | podklasa Ruby nadpisuje metody o tych nazwach (chronione) | ✅ |
 | `ComponentManager::OnLoadNode` / `OnUnloadNode` / `OnListNodes` (przestarzałe) | n/d — użyj `on_load_node` / `on_unload_node` / `on_list_nodes` | n/d |
-| `ComponentManagerIsolated<ExecutorT>` (dedykowany executor i wątek na komponent) | `RbROS2::Components::ComponentManagerIsolated.new(..., executor_class: Executors::SingleThreadedExecutor)` (klasy executorów z 0.5) | ⬜ |
+| `ComponentManagerIsolated<ExecutorT>` (dedykowany executor i wątek na komponent) | `RbROS2::Components::ComponentManagerIsolated.new(..., executor_class: Executors::SingleThreadedExecutor)` (klasy executorów z 0.5) | ✅ |
 | `ComponentManagerIsolated::DedicatedExecutorWrapper` | n/d — szczegół implementacji (prywatne) | n/d |
-| `ComponentManagerException` | `RbROS2::Components::ComponentManagerException` (pochodna `RbROS2::Error`) | ⬜ |
-| `NodeFactory::create_node_instance(options)` | `RbROS2::Components::NodeFactory` — podklasa Ruby nadpisuje `#create_node_instance(options)` → `NodeInstanceWrapper`; fabryki komponentów C++ wołane z Ruby | ⬜ |
-| `NodeFactoryTemplate<NodeT>` | `RbROS2::Components::NodeFactoryTemplate.new(node_class)` — `node_class.new(options)` (klasa węzła Ruby, także `LifecycleNode`) | ⬜ |
-| `NodeInstanceWrapper::get_node_instance()` / `get_node_base_interface()` | `NodeInstanceWrapper#node_instance` (węzeł Ruby albo nieprzezroczysty obiekt komponentu C++) / `#node_base_interface` | ⬜ |
+| `ComponentManagerException` | `RbROS2::Components::ComponentManagerException` (pochodna `RbROS2::Error`) | ✅ |
+| `NodeFactory::create_node_instance(options)` | `RbROS2::Components::NodeFactory` — podklasa Ruby nadpisuje `#create_node_instance(options)` → `NodeInstanceWrapper`; fabryki komponentów C++ wołane z Ruby | ✅ |
+| `NodeFactoryTemplate<NodeT>` | `RbROS2::Components::NodeFactoryTemplate.new(node_class)` — `node_class.new(options)` (klasa węzła Ruby, także `LifecycleNode`) | ✅ |
+| `NodeInstanceWrapper()` / `NodeInstanceWrapper(node_instance, getter)` | `NodeInstanceWrapper.new` (pusty) / `NodeInstanceWrapper.new(node)` (węzeł Ruby `Node` / `LifecycleNode`, utrzymywany przy życiu przez wrapper); getter `std::function` — n/d, w Ruby interfejs bazowy węzła | ✅ |
+| `NodeInstanceWrapper::get_node_instance()` / `get_node_base_interface()` | `NodeInstanceWrapper#node_instance` (węzeł Ruby albo nieprzezroczysty `Components::NodeInstance` komponentu C++) / `#node_base_interface` | ✅ |
+| `Executor::add_node(NodeBaseInterface::SharedPtr)` (i inne przeciążenia z interfejsem bazowym węzła) | `Executor#add_node` / `#remove_node` / `RbROS2.spin*` itd. przyjmują też `NodeBaseInterface` (np. komponentu z `NodeInstanceWrapper#node_base_interface`) | ✅ |
 | `RCLCPP_COMPONENTS_REGISTER_NODE(class)` | n/d — rejestruje klasę C++ w `class_loader`; klasy Ruby nie da się załadować z biblioteki współdzielonej. W Ruby: `NodeFactoryTemplate` | n/d |
 | CMake `rclcpp_components_register_node(s)` | n/d — CMake | n/d |
 | programy `component_container`, `component_container_mt`, `component_container_isolated` | n/d — pliki wykonywalne, nie API; ten sam efekt daje `ComponentManager` + executor (przykład w `examples/`) | n/d |
 
 | Zadanie | Status |
 | --- | --- |
-| Testy jednostkowe (`test/test_components_*.rb`) i integracyjne (załadowanie komponentu C++, np. `composition::Talker`, oraz węzła Ruby; `ros2 component`) | ⬜ |
-| `examples/component_container.rb`, rdoc, `CHANGELOG.md`, wydanie 1.3.0 | ⬜ |
+| Testy jednostkowe (`test/test_components_*.rb`) i integracyjne (załadowanie komponentu C++, np. `composition::Talker`, oraz węzła Ruby; `ros2 component`) | ✅ |
+| `examples/component_container.rb`, rdoc, `CHANGELOG.md`, wydanie 1.3.0 | ✅ |

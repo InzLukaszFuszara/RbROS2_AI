@@ -5,6 +5,7 @@
 #include <rclcpp/event_handler.hpp>
 #include <rclcpp/graph_listener.hpp>
 #include <rclcpp_action/exceptions.hpp>
+#include <rclcpp_components/component_manager.hpp>
 
 namespace rbros2
 {
@@ -74,6 +75,7 @@ VALUE cUnsupportedEventTypeException = Qnil;
 VALUE cParameterTypeException = Qnil;
 VALUE cUnknownGoalHandleError = Qnil;
 VALUE cUnawareGoalHandleError = Qnil;
+VALUE cComponentManagerException = Qnil;
 
 void set_rcl(ErrorInfo & info, const ex::RCLErrorBase & e)
 {
@@ -141,6 +143,9 @@ ErrorInfo describe_current_exception()
   } catch (const rclcpp_action::exceptions::UnawareGoalHandleError & e) {
     info.klass = cUnawareGoalHandleError;
     info.what = e.what();
+  } catch (const rclcpp_components::ComponentManagerException & e) {
+    info.klass = cComponentManagerException;
+    info.what = e.what();
   } catch (const std::exception & e) {
     info.what = e.what();
   } catch (const std::exception_ptr & e) {
@@ -205,6 +210,9 @@ void init_exceptions()
   VALUE action = rb_define_module_under(rb_define_module_under(mRbROS2, "Action"), "Exceptions");
   cUnknownGoalHandleError = define_error(action, "UnknownGoalHandleError", eError);
   cUnawareGoalHandleError = define_error(action, "UnawareGoalHandleError", eError);
+
+  VALUE components = rb_define_module_under(mRbROS2, "Components");
+  cComponentManagerException = define_error(components, "ComponentManagerException", eError);
 }
 
 }  // namespace rbros2

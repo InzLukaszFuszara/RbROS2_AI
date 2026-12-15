@@ -23,14 +23,16 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-a
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ros-jazzy-rclcpp ros-jazzy-rclcpp-action ros-jazzy-rclcpp-lifecycle ros-jazzy-rmw-fastrtps-cpp ros-jazzy-std-msgs
+sudo apt-get install -y ros-jazzy-rclcpp ros-jazzy-rclcpp-action ros-jazzy-rclcpp-lifecycle ros-jazzy-rclcpp-components ros-jazzy-rmw-fastrtps-cpp ros-jazzy-std-msgs
 ```
 
 Pełna instalacja (`ros-jazzy-ros-base` lub `ros-jazzy-desktop`) też działa.
 Od wersji 1.1 gem wymaga `rclcpp_action` w wersji co najmniej 28.1.18
 (`rclcpp_action::GenericClient`); starszą instalację zaktualizuj
 (`sudo apt-get upgrade`). Przykłady akcji potrzebują `ros-jazzy-example-interfaces`.
-Od wersji 1.2 gem linkuje też `rclcpp_lifecycle` (część `ros-jazzy-ros-base`).
+Od wersji 1.2 gem linkuje też `rclcpp_lifecycle`, a od 1.3 `rclcpp_components`
+(biblioteka `component_manager`); oba są częścią `ros-jazzy-ros-base`. Testy i
+przykład kontenera ładują komponenty C++ z pakietu `ros-jazzy-composition`.
 
 ## 2. Ruby ≥ 3.1 z nagłówkami
 
