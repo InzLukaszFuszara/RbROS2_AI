@@ -67,6 +67,20 @@ VALUE d_cmp(VALUE self, VALUE other)
   return cmp(a < b, a == b);
 }
 
+VALUE d_to_msg(VALUE self)
+{
+  builtin_interfaces::msg::Duration msg = D::ref(self);
+  return rb_ary_new_from_args(2, INT2NUM(msg.sec), UINT2NUM(msg.nanosec));
+}
+
+VALUE d_from_msg(VALUE, VALUE sec, VALUE nanosec)
+{
+  builtin_interfaces::msg::Duration msg;
+  msg.sec = NUM2INT(sec);
+  msg.nanosec = NUM2UINT(nanosec);
+  return D::wrap(guard([&] {return rclcpp::Duration(msg);}));
+}
+
 // Time
 
 VALUE t_initialize(VALUE self, VALUE sec, VALUE nsec, VALUE clock_type)
@@ -112,6 +126,22 @@ VALUE t_cmp(VALUE self, VALUE other)
   const auto & a = T::ref(self);
   const auto & b = T::ref(other);
   return guard([&] {return cmp(a < b, a == b);});
+}
+
+VALUE t_to_msg(VALUE self)
+{
+  const auto & t = T::ref(self);
+  auto msg = guard([&] {return static_cast<builtin_interfaces::msg::Time>(t);});
+  return rb_ary_new_from_args(2, INT2NUM(msg.sec), UINT2NUM(msg.nanosec));
+}
+
+VALUE t_from_msg(VALUE, VALUE sec, VALUE nanosec, VALUE clock_type)
+{
+  builtin_interfaces::msg::Time msg;
+  msg.sec = NUM2INT(sec);
+  msg.nanosec = NUM2UINT(nanosec);
+  auto type = to_clock_type(clock_type);
+  return T::wrap(guard([&] {return rclcpp::Time(msg, type);}));
 }
 
 // Clock
@@ -202,6 +232,8 @@ void init_time()
   rb_define_method(d, "-", RUBY_METHOD_FUNC(d_minus), 1);
   rb_define_method(d, "*", RUBY_METHOD_FUNC(d_times), 1);
   rb_define_method(d, "<=>", RUBY_METHOD_FUNC(d_cmp), 1);
+  rb_define_private_method(d, "native_to_msg", RUBY_METHOD_FUNC(d_to_msg), 0);
+  rb_define_singleton_method(d, "native_from_msg", RUBY_METHOD_FUNC(d_from_msg), 2);
 
   VALUE t = T::define("Time");
   rb_define_private_method(t, "native_initialize", RUBY_METHOD_FUNC(t_initialize), 3);
@@ -212,6 +244,8 @@ void init_time()
   rb_define_method(t, "+", RUBY_METHOD_FUNC(t_plus), 1);
   rb_define_method(t, "-", RUBY_METHOD_FUNC(t_minus), 1);
   rb_define_method(t, "<=>", RUBY_METHOD_FUNC(t_cmp), 1);
+  rb_define_private_method(t, "native_to_msg", RUBY_METHOD_FUNC(t_to_msg), 0);
+  rb_define_singleton_method(t, "native_from_msg", RUBY_METHOD_FUNC(t_from_msg), 3);
 
   VALUE c = C::define("Clock");
   rb_define_private_method(c, "native_initialize", RUBY_METHOD_FUNC(c_initialize), 1);

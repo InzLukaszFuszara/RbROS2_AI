@@ -74,7 +74,7 @@ bundle exec rake rdoc
 
 ```bat
 gem build rbros2.gemspec
-gem install rbros2-0.1.0.gem
+gem install rbros2-0.2.0.gem
 ```
 
 Kompilacja odbywa się przy instalacji, więc wykonuj ją w tym samym

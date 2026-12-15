@@ -14,6 +14,18 @@ module RbROS2
       super()
       native_initialize(seconds, nanoseconds)
     end
+
+    # Converts to a <tt>builtin_interfaces/msg/Duration</tt> message.
+    def to_msg
+      sec, nanosec = native_to_msg
+      Message.load('builtin_interfaces/msg/Duration').new(sec: sec, nanosec: nanosec)
+    end
+
+    # Creates a duration from a <tt>builtin_interfaces/msg/Duration</tt> message.
+    def self.from_msg(msg)
+      native_from_msg(msg.sec, msg.nanosec)
+    end
+    private_class_method :native_from_msg
   end
 
   # Point in time of a clock type (<tt>rclcpp::Time</tt>).
@@ -34,6 +46,18 @@ module RbROS2
       native_max(clock_type)
     end
     private_class_method :native_max
+
+    # Converts to a <tt>builtin_interfaces/msg/Time</tt> message.
+    def to_msg
+      sec, nanosec = native_to_msg
+      Message.load('builtin_interfaces/msg/Time').new(sec: sec, nanosec: nanosec)
+    end
+
+    # Creates a time from a <tt>builtin_interfaces/msg/Time</tt> message.
+    def self.from_msg(msg, clock_type = :ros_time)
+      native_from_msg(msg.sec, msg.nanosec, clock_type)
+    end
+    private_class_method :native_from_msg
   end
 
   # Clock (<tt>rclcpp::Clock</tt>).

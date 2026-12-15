@@ -1,0 +1,39 @@
+# frozen_string_literal: true
+
+module RbROS2
+  # Timer created by Node#create_wall_timer, Node#create_timer or
+  # RbROS2.create_timer (<tt>rclcpp::TimerBase</tt>).
+  #
+  # Native methods: +cancel+, +reset+, +canceled?+, +ready?+, +steady?+,
+  # +time_until_trigger+ (RbROS2::Duration), +clock+, +clear_on_reset_callback+.
+  class Timer
+    # Calls the block with the number of resets on each reset
+    # (<tt>TimerBase::set_on_reset_callback</tt>).
+    def on_reset(&callback)
+      raise ArgumentError, 'block required' unless callback
+
+      native_on_reset(callback)
+    end
+  end
+
+  # Sleeps at a fixed rate on a clock (<tt>rclcpp::Rate</tt>).
+  #
+  # Native methods: +sleep+, +reset+, +period+ (RbROS2::Duration), +type+
+  # (clock type, <tt>Rate::get_type</tt>).
+  class Rate
+    # +rate+ - frequency in Hz (Numeric) or period (RbROS2::Duration);
+    # +clock+ - RbROS2::Clock, system clock when +nil+.
+    def initialize(rate, clock = nil)
+      super()
+      native_initialize(rate, clock || Clock.new(:system_time))
+    end
+  end
+
+  # Rate on the steady clock (<tt>rclcpp::WallRate</tt>).
+  class WallRate < Rate
+    # +rate+ - frequency in Hz (Numeric) or period (RbROS2::Duration).
+    def initialize(rate)
+      super(rate, Clock.new(:steady_time))
+    end
+  end
+end

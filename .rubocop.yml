@@ -18,3 +18,8 @@ Style/GlobalVars:
 # Classes defined natively are reopened only to carry rdoc comments.
 Lint/EmptyClass:
   AllowComments: true
+
+# Tests list several assertions per scenario.
+Metrics/AbcSize:
+  Exclude:
+    - 'test/**/*'

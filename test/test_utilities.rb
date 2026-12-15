@@ -35,3 +35,10 @@ class TestUtilities < Minitest::Test
     assert_kind_of String, RbROS2.logging_directory
   end
 end
+
+class TestExpandName < Minitest::Test
+  def test_expand_topic_or_service_name
+    assert_equal '/ns/node/topic', RbROS2.expand_topic_or_service_name('~/topic', 'node', '/ns')
+    assert_raises(RbROS2::Error) { RbROS2.expand_topic_or_service_name('bad name', 'node', '/ns') }
+  end
+end
