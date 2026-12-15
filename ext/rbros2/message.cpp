@@ -6,23 +6,11 @@
 #include <cstring>
 #include <limits>
 
-#include <rclcpp/serialization.hpp>
 #include <rclcpp/typesupport_helpers.hpp>
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
-#include <rosidl_typesupport_introspection_cpp/message_introspection.hpp>
 
 namespace rbros2
 {
-
-struct MessageType
-{
-  std::string name;
-  std::shared_ptr<rcpputils::SharedLibrary> cpp_library;
-  std::shared_ptr<rcpputils::SharedLibrary> introspection_library;
-  const rosidl_message_type_support_t * type_support{};
-  const rosidl_typesupport_introspection_cpp::MessageMembers * members{};
-  std::unique_ptr<rclcpp::SerializationBase> serialization;
-};
 
 namespace
 {
@@ -54,7 +42,9 @@ const rb_data_type_t buffer_type = {
   "RbROS2::MessageBuffer", {nullptr, buffer_free, nullptr, nullptr, {nullptr}},
   nullptr, nullptr, RUBY_TYPED_FREE_IMMEDIATELY};
 
-VALUE new_buffer(const Members * members, void ** data)
+}  // namespace
+
+VALUE new_message_buffer(const Members * members, void ** data)
 {
   auto * b = new Buffer{members, nullptr};
   VALUE holder = TypedData_Wrap_Struct(0, &buffer_type, b);
@@ -63,6 +53,19 @@ VALUE new_buffer(const Members * members, void ** data)
   *data = b->data;
   return holder;
 }
+
+std::shared_ptr<void> make_message(const Members * members)
+{
+  void * data = ::operator new(members->size_of_);
+  members->init_function(data, rosidl_runtime_cpp::MessageInitialization::ALL);
+  return std::shared_ptr<void>(data, [members](void * p) {
+             members->fini_function(p);
+             ::operator delete(p);
+           });
+}
+
+namespace
+{
 
 const Members * nested(const Member & m)
 {
@@ -311,7 +314,7 @@ VALUE mt_defaults(VALUE self)
 {
   const Members * members = MT::ref(self).members;
   void * data;
-  VALUE holder = new_buffer(members, &data);
+  VALUE holder = new_message_buffer(members, &data);
   VALUE hash = to_hash(members, data);
   RB_GC_GUARD(holder);
   return hash;
@@ -321,7 +324,7 @@ VALUE mt_serialize(VALUE self, VALUE hash)
 {
   auto & type = MT::ref(self);
   void * data;
-  VALUE holder = new_buffer(type.members, &data);
+  VALUE holder = new_message_buffer(type.members, &data);
   from_hash(type.members, data, hash);
   rclcpp::SerializedMessage serialized;
   guard([&] {type.serialization->serialize_message(data, &serialized);});
@@ -335,7 +338,7 @@ VALUE mt_deserialize(VALUE self, VALUE bytes)
   auto & type = MT::ref(self);
   StringValue(bytes);
   void * data;
-  VALUE holder = new_buffer(type.members, &data);
+  VALUE holder = new_message_buffer(type.members, &data);
   auto length = static_cast<size_t>(RSTRING_LEN(bytes));
   guard([&] {
       rclcpp::SerializedMessage serialized(length);
@@ -350,6 +353,16 @@ VALUE mt_deserialize(VALUE self, VALUE bytes)
 }
 
 }  // namespace
+
+VALUE message_to_hash(const Members * members, const void * message)
+{
+  return to_hash(members, message);
+}
+
+void message_from_hash(const Members * members, void * message, VALUE hash)
+{
+  from_hash(members, message, hash);
+}
 
 void init_message()
 {
