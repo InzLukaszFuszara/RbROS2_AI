@@ -13,6 +13,12 @@ module RbROS2
     # <tt>TopicEndpointInfo::node_name()</tt>.
   end
 
+  # Interface serving the node's <tt>~/get_type_description</tt> service
+  # (<tt>rclcpp::node_interfaces::NodeTypeDescriptionsInterface</tt>; no methods).
+  class NodeTypeDescriptionsInterface
+    # Opaque native object.
+  end
+
   # Settable flag notified on graph changes (<tt>rclcpp::Event</tt>).
   #
   # Native methods: +set+, +check+, +check_and_clear+ (each returns the
@@ -33,7 +39,8 @@ module RbROS2
   # +node_names_with_enclaves+ (Array of <tt>[name, namespace, enclave]</tt>),
   # <tt>count_publishers(topic)</tt>, <tt>count_subscribers(topic)</tt>,
   # <tt>count_clients(service)</tt>, <tt>count_services(service)</tt>,
-  # +graph_event+ (RbROS2::Event), <tt>wait_for_graph_change(event, timeout)</tt>.
+  # +graph_event+ (RbROS2::Event), <tt>wait_for_graph_change(event, timeout)</tt>,
+  # +node_type_descriptions_interface+ (RbROS2::NodeTypeDescriptionsInterface).
   class Node
     # Hash of topic name => Array of types (<tt>Node::get_topic_names_and_types</tt>).
     def topic_names_and_types(no_demangle: false)

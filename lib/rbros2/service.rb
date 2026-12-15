@@ -66,7 +66,9 @@ module RbROS2
   # Service server created by Node#create_service (<tt>rclcpp::Service</tt>).
   #
   # Native methods: +service_name+, +request_subscription_actual_qos+,
-  # +response_publisher_actual_qos+.
+  # +response_publisher_actual_qos+,
+  # <tt>configure_introspection(clock, qos, state)</tt> (+:off+, +:metadata+,
+  # +:contents+; <tt>Service::configure_introspection</tt>).
   class Service
     # Service type class (RbROS2::ServiceDefinition subclass).
     attr_reader :service_type
@@ -146,7 +148,8 @@ module RbROS2
   #
   # Native methods: +service_name+, +service_is_ready?+,
   # <tt>remove_pending_request(id)</tt>, +prune_pending_requests+,
-  # +request_publisher_actual_qos+, +response_subscription_actual_qos+.
+  # +request_publisher_actual_qos+, +response_subscription_actual_qos+,
+  # <tt>configure_introspection(clock, qos, state)</tt>.
   class Client
     include ClientMethods
 

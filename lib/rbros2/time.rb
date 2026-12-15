@@ -85,5 +85,48 @@ module RbROS2
     def wait_until_started(timeout = nil, context = nil)
       native_wait_until_started(timeout, context)
     end
+
+    # Registers callbacks around time jumps exceeding +threshold+
+    # (RbROS2::JumpThreshold): +pre+ takes no arguments, +post+ receives an
+    # RbROS2::TimeJump. Returns an RbROS2::JumpHandler; the callbacks stay
+    # registered while it is referenced (<tt>Clock::create_jump_callback</tt>).
+    def create_jump_callback(threshold, pre: nil, post: nil)
+      on_post = post && ->((change, delta)) { post.call(TimeJump.new(change, delta)) }
+      native_create_jump_callback(threshold.on_clock_change, threshold.min_forward, threshold.min_backward,
+                                  pre, on_post)
+    end
+  end
+
+  # Time jump thresholds (<tt>rcl_jump_threshold_t</tt>): +on_clock_change+
+  # (Boolean), +min_forward+ and +min_backward+ (RbROS2::Duration, zero disables).
+  JumpThreshold = Struct.new(:on_clock_change, :min_forward, :min_backward) do
+    # Defaults: no clock change, forward and backward jumps disabled.
+    def initialize(on_clock_change: false, min_forward: Duration.new(0), min_backward: Duration.new(0))
+      super
+    end
+  end
+
+  # Time jump passed to post-jump callbacks (<tt>rcl_time_jump_t</tt>):
+  # +clock_change+ (+:ros_time_no_change+, +:ros_time_activated+,
+  # +:ros_time_deactivated+, +:system_time_no_change+) and +delta+ (RbROS2::Duration).
+  TimeJump = Struct.new(:clock_change, :delta)
+
+  # Handle of clock jump callbacks (<tt>rclcpp::JumpHandler</tt>).
+  class JumpHandler
+    # Returned by Clock#create_jump_callback.
+  end
+
+  # Drives ROS time of attached clocks from the +/clock+ topic when the
+  # node parameter +use_sim_time+ is true (<tt>rclcpp::TimeSource</tt>).
+  #
+  # Native methods: <tt>attach_node(node)</tt>, +detach_node+,
+  # <tt>attach_clock(clock)</tt>, <tt>detach_clock(clock)</tt>,
+  # +use_clock_thread?+ / <tt>use_clock_thread=</tt>, +clock_thread_is_joinable?+.
+  class TimeSource
+    # Creates a time source, attached to +node+ when given.
+    def initialize(node = nil, qos: ClockQoS.new, use_clock_thread: true)
+      super()
+      native_initialize(node, qos, use_clock_thread)
+    end
   end
 end

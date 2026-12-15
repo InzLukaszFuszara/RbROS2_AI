@@ -426,6 +426,8 @@ void init_parameters();
 void init_executor();
 void init_graph();
 void init_lowlevel();
+void init_time_source();
+void init_type_descriptions();
 void init_node();
 void init_logger();
 void init_time();

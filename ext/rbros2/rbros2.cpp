@@ -206,4 +206,6 @@ extern "C" void Init_rbros2()
   init_service();
   init_parameters();
   init_lowlevel();
+  init_time_source();
+  init_type_descriptions();
 }

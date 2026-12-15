@@ -73,6 +73,14 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   (rejestr callbacków trzyma jego metody).
 - Wiadomości wypożyczane: bez obsługi w middleware `LoanedMessage` używa
   zwykłej wiadomości i publikuje ją serializowaną (jak `rclcpp`).
+- Statystyki topiców: subskrypcje są generyczne, więc `topics.cpp` tworzy
+  `SubscriptionTopicStatistics`, wydawcę `statistics_msgs` i timer dokładnie
+  jak `rclcpp::create_subscription` (biblioteka
+  `statistics_msgs__rosidl_typesupport_cpp`).
+- Introspekcja serwisów własnych klas `Service`/`Client` woła
+  `rcl_*_configure_service_introspection` jak `rclcpp::Service`/`Client`.
+- Obiekty-składowe opcji (`topic_stats_options`, `content_filter_options`)
+  współdzielą pamięć opcji (aliasujący `shared_ptr`), więc zmiany działają.
 - `spin*` (`RbROS2.spin*` i `Executor#spin*`) działają bez GVL przez
   `spin_executor`; przerwanie Ruby (Ctrl-C, `Thread#kill`) wywołuje
   `Executor::cancel`. Executory trzymają węzły słabo — jak w `rclcpp`, węzeł

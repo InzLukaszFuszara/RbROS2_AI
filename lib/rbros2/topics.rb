@@ -15,6 +15,11 @@ module RbROS2
     # Sets the event callbacks from a Hash.
 
     ##
+    # :method: require_unique_network_flow_endpoints
+    # +:not_required+, +:strictly_required+, +:optionally_required+ or
+    # +:system_default+ (also in SubscriptionOptions, with <tt>=</tt>).
+
+    ##
     # :method: use_default_callbacks?
     # <tt>PublisherOptions::use_default_callbacks</tt>.
 
@@ -50,11 +55,51 @@ module RbROS2
     ##
     # :method: ignore_local_publications=
     # Sets <tt>SubscriptionOptions::ignore_local_publications</tt>.
+
+    ##
+    # :method: topic_stats_options
+    # RbROS2::TopicStatisticsOptions sharing this object's memory (changes
+    # apply); <tt>topic_stats_options=</tt> copies one in.
+
+    ##
+    # :method: content_filter_options
+    # RbROS2::ContentFilterOptions sharing this object's memory;
+    # <tt>content_filter_options=</tt> copies one in.
+  end
+
+  # Topic statistics settings of a subscription
+  # (<tt>SubscriptionOptionsBase::TopicStatisticsOptions</tt>): +state+
+  # (+:enable+, +:disable+, +:node_default+), +publish_topic+,
+  # +publish_period+ (RbROS2::Duration, millisecond precision), +qos+;
+  # each with <tt>=</tt>.
+  class TopicStatisticsOptions
+    ##
+    # :method: state
+    # <tt>TopicStatisticsOptions::state</tt>.
+  end
+
+  # Content filter of a subscription (<tt>rclcpp::ContentFilterOptions</tt>):
+  # +filter_expression+ and +expression_parameters+ (with <tt>=</tt>).
+  class ContentFilterOptions
+    ##
+    # :method: filter_expression
+    # <tt>ContentFilterOptions::filter_expression</tt>.
+  end
+
+  # Network flow endpoint of a publisher or subscription
+  # (<tt>rclcpp::NetworkFlowEndpoint</tt>): +transport_protocol+,
+  # +internet_protocol+, +transport_port+, +flow_label+, +dscp+,
+  # +internet_address+, <tt>==</tt>.
+  class NetworkFlowEndpoint
+    ##
+    # :method: internet_address
+    # <tt>NetworkFlowEndpoint::internet_address()</tt>.
   end
 
   # Publisher created by Node#create_publisher (<tt>rclcpp::Publisher</tt>).
   #
-  # Native methods: +can_loan_messages?+, +topic_name+, +subscription_count+,
+  # Native methods: +can_loan_messages?+, +network_flow_endpoints+ (Array of
+  # RbROS2::NetworkFlowEndpoint), +topic_name+, +subscription_count+,
   # +intra_process_subscription_count+, +actual_qos+, +assert_liveliness+,
   # +gid+ (Array of bytes), +queue_size+, +durability_transient_local?+.
   class Publisher
@@ -105,7 +150,8 @@ module RbROS2
   # Subscription created by Node#create_subscription (<tt>rclcpp::Subscription</tt>).
   #
   # Native methods: +topic_name+, +actual_qos+, +publisher_count+,
-  # +serialized?+, +can_loan_messages?+.
+  # +serialized?+, +can_loan_messages?+, +content_filter+
+  # (RbROS2::ContentFilterOptions), +cft_enabled?+, +network_flow_endpoints+.
   class Subscription
     # Message class received by this subscription.
     attr_reader :message_type
@@ -115,6 +161,11 @@ module RbROS2
     def take
       bytes, info = native_take
       bytes && [message_type.deserialize(bytes), info]
+    end
+
+    # Sets the content filter (<tt>SubscriptionBase::set_content_filter</tt>).
+    def set_content_filter(filter_expression, expression_parameters = [])
+      native_set_content_filter(filter_expression, expression_parameters)
     end
 
     # Takes a serialized message (<tt>SubscriptionBase::take_serialized</tt>);

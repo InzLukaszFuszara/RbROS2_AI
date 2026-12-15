@@ -94,6 +94,21 @@ public:
     }
   }
 
+  // Service::configure_introspection for the runtime service type.
+  void configure_introspection(
+    const rclcpp::Clock::SharedPtr & clock, const rclcpp::QoS & qos,
+    rcl_service_introspection_state_t state)
+  {
+    rcl_publisher_options_t options = rcl_publisher_get_default_options();
+    options.qos = qos.get_rmw_qos_profile();
+    rcl_ret_t ret = rcl_service_configure_service_introspection(
+      service_handle_.get(), node_handle_.get(), clock->get_clock_handle(), type_->type_support,
+      options, state);
+    if (ret != RCL_RET_OK) {
+      rclcpp::exceptions::throw_from_rcl_error(ret, "failed to configure service introspection");
+    }
+  }
+
   std::shared_ptr<void> create_request() override {return make_message(type_->request->members);}
 
   std::shared_ptr<rmw_request_id_t> create_request_header() override
@@ -233,6 +248,21 @@ public:
   const std::shared_ptr<ServiceType> & type() const {return type_;}
 
   bool context_valid() const {return context_->is_valid();}
+
+  // Client::configure_introspection for the runtime service type.
+  void configure_introspection(
+    const rclcpp::Clock::SharedPtr & clock, const rclcpp::QoS & qos,
+    rcl_service_introspection_state_t state)
+  {
+    rcl_publisher_options_t options = rcl_publisher_get_default_options();
+    options.qos = qos.get_rmw_qos_profile();
+    rcl_ret_t ret = rcl_client_configure_service_introspection(
+      client_handle_.get(), node_handle_.get(), clock->get_clock_handle(), type_->type_support,
+      options, state);
+    if (ret != RCL_RET_OK) {
+      rclcpp::exceptions::throw_from_rcl_error(ret, "failed to configure client introspection");
+    }
+  }
 
 private:
   struct Pending
@@ -644,6 +674,24 @@ VALUE gc_prune_requests_older_than(VALUE self, VALUE time, VALUE pruned)
   return SIZET2NUM(count);
 }
 
+// configure_introspection
+
+const EnumName<rcl_service_introspection_state_t> kIntrospection[] = {
+  {"off", RCL_SERVICE_INTROSPECTION_OFF},
+  {"metadata", RCL_SERVICE_INTROSPECTION_METADATA},
+  {"contents", RCL_SERVICE_INTROSPECTION_CONTENTS}};
+
+template<class W>
+VALUE configure_introspection(VALUE self, VALUE clock, VALUE qos, VALUE state)
+{
+  auto & x = W::ref(self);
+  auto c = Wrap<rclcpp::Clock>::ptr(clock);
+  const auto & q = Q::ref(qos);
+  auto st = to_enum(kIntrospection, state, "introspection state");
+  guard([&] {x.configure_introspection(c, q, st);});
+  return Qnil;
+}
+
 // on_new_request / on_new_response (rmw listener callbacks, run asynchronously)
 
 VALUE on_new_response(VALUE self, VALUE callback)
@@ -724,6 +772,8 @@ void init_service()
   rb_define_method(f, "request_id", RUBY_METHOD_FUNC(f_request_id), 0);
 
   rb_define_private_method(s, "native_on_new_request", RUBY_METHOD_FUNC(on_new_request), 1);
+  rb_define_method(s, "configure_introspection", RUBY_METHOD_FUNC(configure_introspection<S>), 3);
+  rb_define_method(c, "configure_introspection", RUBY_METHOD_FUNC(configure_introspection<C>), 3);
   rb_define_private_method(c, "native_on_new_response", RUBY_METHOD_FUNC(on_new_response), 1);
   rb_define_private_method(n, "native_create_generic_client", RUBY_METHOD_FUNC(n_create_generic_client), 4);
 
