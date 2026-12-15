@@ -161,9 +161,38 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   (`SimpleManagedEntity` + `GenericPublisher`, tworzony jak w
   `rclcpp::create_publisher`, z dodaniem do encji zarządzanych); w Ruby
   `LifecyclePublisher < Publisher` sprawdza aktywność przed publikacją.
-- Plan dla 1.3 (do potwierdzenia przy implementacji): `ComponentManager` w
-  Ruby jest podklasą `Node`; metody chronione wirtualne nadpisywane w Ruby
-  przez natywną podklasę.
+- Komponenty (1.3, `components.cpp`): `ComponentManager` w Ruby jest
+  podklasą `Node` (typ `TypedData` to typ potomny typu `Node`, więc `with_node`
+  i bindingi węzła działają). Natywna podklasa `NativeManager<Manager>`
+  (`Manager` = `ComponentManager` albo `ComponentManagerIsolated<ExecutorT>`
+  dla czterech executorów z 0.5) nadpisuje wirtualne
+  `get_component_resources`, `create_component_factory`, `create_node_options`,
+  `add_node_to_executor`, `remove_node_from_executor`, `on_*_node` i woła obiekt
+  Ruby przez dyspozytora jak w 1.2 (`Components::DISPATCH`, `WeakMap` po
+  adresie). Dyspozytor zwraca `nil`, gdy klasa Ruby nie nadpisuje metody — wtedy
+  od razu działa implementacja bazowa C++ (bez kodu Ruby); `super` w Ruby woła
+  `native_base_*` (`ManagerHooks`). Protokół: `nil`, `[wynik]` albo
+  `[nil, tekst, czy_ComponentManagerException]` — `ComponentManagerException`
+  z Ruby staje się wyjątkiem C++ tego typu (żądanie `load_node` kończy się
+  błędem z jego treścią), inny `StandardError` — `std::runtime_error`.
+  Żądania i odpowiedzi usług przechodzą jako Hash (introspekcja
+  `composition_interfaces/srv/*_Request`), w Ruby jako `Message` i `RequestId`.
+  `native_base_on_load_node` / `on_unload_node` / `*_node_to_executor` działają
+  bez GVL: `ComponentManagerIsolated` łączy (`join`) wątki komponentów, których
+  callbacki Ruby czekają na GVL. Z tego samego powodu `dfree` menedżera
+  izolowanego niszczy go w osobnym wątku, a podczas kończenia Ruby (flaga z
+  `rb_set_end_proc`) celowo go nie niszczy (wątki komponentów wciąż działają,
+  a `class_loader` jest już sprzątany — wcześniej `double free`).
+  `NodeFactory` z Ruby: `NativeNodeFactory` wołający `create_node_instance`
+  obiektu Ruby; fabryka oddana do C++ trzyma obiekt Ruby (`Callback`) przez
+  czas użycia. `NodeInstanceWrapper.new(node)` trzyma węzeł Ruby (`RubyNode`:
+  `Callback` + `shared_ptr` węzła C++); `node_instance` rozpoznaje takie
+  instancje po adresie (rejestr), inne zwraca jako `Components::NodeInstance`.
+  Obiekty Ruby pochodzące z menedżera (fabryki C++, wrappery, instancje,
+  interfejsy) trzymają go w `@manager`, bo kod komponentu C++ żyje w
+  bibliotece `class_loader` menedżera. Klasy węzłów Ruby dla
+  `NodeFactoryTemplate` mają konstruktor `initialize(options)` jak `NodeT` w C++.
+  `node_base_interface(VALUE)` (`rbros2.hpp`) przyjmuje też `NodeBaseInterface`.
 - Nagłówki ROS dołączane przez `-isystem` (ich ostrzeżenia nie są nasze).
 - `lib/rbros2/*.rb` — cienka warstwa Ruby: wartości domyślne argumentów,
   rdoc, konwersje symboli. Bez logiki biznesowej.

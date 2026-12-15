@@ -27,6 +27,24 @@ struct ServiceType
 
 using ResponseFuture = std::shared_future<std::shared_ptr<void>>;
 
+VALUE header_to_rb(const rmw_request_id_t & header)
+{
+  VALUE guid = rb_ary_new();
+  for (auto byte : header.writer_guid) {rb_ary_push(guid, INT2NUM(byte));}
+  return rb_ary_new_from_args(2, guid, LL2NUM(header.sequence_number));
+}
+
+rmw_request_id_t header_from_rb(VALUE header)
+{
+  rmw_request_id_t id{};
+  VALUE guid = rb_Array(rb_ary_entry(header, 0));
+  for (long i = 0; i < RARRAY_LEN(guid) && i < static_cast<long>(sizeof(id.writer_guid)); ++i) {
+    id.writer_guid[i] = static_cast<int8_t>(NUM2INT(rb_ary_entry(guid, i)));
+  }
+  id.sequence_number = NUM2LL(rb_ary_entry(header, 1));
+  return id;
+}
+
 namespace
 {
 
@@ -45,24 +63,6 @@ std::shared_ptr<FutureHandle> response_future(
     });
   handle->request_id = request_id;
   return handle;
-}
-
-VALUE header_to_rb(const rmw_request_id_t & header)
-{
-  VALUE guid = rb_ary_new();
-  for (auto byte : header.writer_guid) {rb_ary_push(guid, INT2NUM(byte));}
-  return rb_ary_new_from_args(2, guid, LL2NUM(header.sequence_number));
-}
-
-rmw_request_id_t header_from_rb(VALUE header)
-{
-  rmw_request_id_t id{};
-  VALUE guid = rb_Array(rb_ary_entry(header, 0));
-  for (long i = 0; i < RARRAY_LEN(guid) && i < static_cast<long>(sizeof(id.writer_guid)); ++i) {
-    id.writer_guid[i] = static_cast<int8_t>(NUM2INT(rb_ary_entry(guid, i)));
-  }
-  id.sequence_number = NUM2LL(rb_ary_entry(header, 1));
-  return id;
 }
 
 class Service : public rclcpp::ServiceBase
