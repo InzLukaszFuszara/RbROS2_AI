@@ -50,7 +50,12 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   wszystkie kręcące się executory (`SpinScope`) dostają `cancel`, a metoda
   `spin*` zgłasza go ponownie (`raise_callback_error`). Kod Ruby nigdy nie
   działa równolegle (GVL). Po zniszczeniu VM (`ruby_vm_at_exit`) callbacki są
-  pomijane.
+  pomijane. Pomijane są też callbacki wywołane przez destruktory w funkcjach
+  zwalniania `TypedData` (`FreeScope` ustawia `freeing`; np. `~Node` wyłącza
+  czas ROS i woła callbacki skoku czasu): przy wyjściu Ruby zwalnia wszystkie
+  obiekty poza GC (`rb_during_gc()` jest fałszywe), a procy mogą być już
+  zwolnione. Każda nowa funkcja `dfree` niszcząca obiekty `rclcpp` musi
+  tworzyć `FreeScope`.
 - Wiadomości: typy ładowane w czasie działania (`Message.load`) przez
   `rclcpp::get_typesupport_library` + `rosidl_typesupport_introspection_cpp`;
   publikacja/subskrypcja przez `GenericPublisher`/`GenericSubscription` w
@@ -244,11 +249,17 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
   Testy uruchamiamy **raz dla nowego kodu** (`rake test TEST=...`),
   nie powtarzamy pełnego zestawu bez potrzeby.
 - Kod C++: C++17, bez ostrzeżeń `-Wall -Wextra`.
+- Zdarzenia grafu w testach: `rmw_fastrtps` ma jeden graph guard condition na
+  kontekst, więc `GraphListener` kontekstu powiadamia tylko pierwszy z jego
+  węzłów z żywym `graph_event` (zachowanie `rclcpp`/`rmw`, nie gema). Test
+  czekający na zmianę grafu tworzy węzeł we własnym kontekście.
 
 ## Środowisko
 
 - Wymagane: ROS 2 Jazzy (`/opt/ros/jazzy` lub `AMENT_PREFIX_PATH`), Ruby ≥ 3.1.
-- Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`.
+- Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`. Windows: binaria Jazzy
+  są za stare (`rclcpp_action` 28.1.16), ROS 2 budowany ze źródeł; procedurę
+  sprawdza `.github/workflows/windows.yml`.
 - Testy: `rake test`, lint: `rake rubocop`, dokumentacja: `rake rdoc`.
 
 ## Wydania
