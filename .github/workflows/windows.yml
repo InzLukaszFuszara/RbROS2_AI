@@ -79,8 +79,9 @@ jobs:
         shell: cmd
         run: |
           call C:\pixi_ws\env.bat
-          bundle install || exit /b 1
-          bundle exec rake compile > C:\pixi_ws\compile.log 2>&1 || exit /b 1
+          rem bundle and gem are batch files: without call cmd would not return.
+          call bundle install || exit /b 1
+          call bundle exec rake compile > C:\pixi_ws\compile.log 2>&1 || exit /b 1
 
       - name: Tests
         shell: cmd
@@ -94,8 +95,8 @@ jobs:
         shell: cmd
         run: |
           call C:\pixi_ws\env.bat
-          gem build rbros2.gemspec || exit /b 1
-          for %%f in (rbros2-*.gem) do gem install --local %%f > C:\pixi_ws\install.log 2>&1 || exit /b 1
+          call gem build rbros2.gemspec || exit /b 1
+          for %%f in (rbros2-*.gem) do call gem install --local %%f > C:\pixi_ws\install.log 2>&1 || exit /b 1
           cd /d C:\
           ruby -e "require 'rbros2'; RbROS2.init; n = RbROS2::Node.new('hello'); n.logger.info('ok'); RbROS2.shutdown" || exit /b 1
 
