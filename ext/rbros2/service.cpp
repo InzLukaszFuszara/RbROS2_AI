@@ -636,7 +636,10 @@ VALUE gc_async_send_request(VALUE self, VALUE request)
   message_from_hash(h.type->request->members, data, request);
   auto future = guard([&] {
       auto f = h.client->async_send_request(data);
-      return response_future(f.future.share(), f.request_id, h.type);
+      auto handle = response_future(f.future.share(), f.request_id, h.type);
+      // The response's deleter uses the rclcpp::GenericClient (captures this).
+      handle->keep_alive = h.client;
+      return handle;
     });
   RB_GC_GUARD(holder);
   return F::wrap(future);

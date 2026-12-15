@@ -31,6 +31,10 @@ Zainstaluj ROS 2 Jazzy (binarnie) zgodnie z oficjalną instrukcją:
 Instrukcja zakłada katalog `C:\dev\ros2_jazzy`, który jest też domyślną
 ścieżką w `extconf.rb`.
 
+Od wersji 1.1 gem wymaga `rclcpp_action` w wersji co najmniej 28.1.18
+(`rclcpp_action::GenericClient`), czyli wydania Jazzy z 2026 roku lub nowszego;
+starsza instalacja kończy budowę komunikatem `rclcpp_action >= 28.1.18 required`.
+
 ## 3. Ruby mswin
 
 Rozpakuj `ruby-mswin` np. do `C:\ruby-mswin` i dodaj `C:\ruby-mswin\bin`

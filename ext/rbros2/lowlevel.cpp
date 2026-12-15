@@ -213,7 +213,7 @@ struct WaitSetBinding
       where = e.get();
       op = [&ws, e, adding] {adding ? ws.add_client(e) : ws.remove_client(e);};
     } else {
-      auto e = std::static_pointer_cast<rclcpp::Waitable>(W::ptr(entity));
+      auto e = to_waitable(entity);
       where = e.get();
       op = [&ws, e, adding] {adding ? ws.add_waitable(e) : ws.remove_waitable(e);};
     }
@@ -496,7 +496,12 @@ rclcpp::SerializedMessage to_serialized_message(VALUE value)
     });
 }
 
-rclcpp::Waitable::SharedPtr to_waitable(VALUE waitable) {return W::ptr(waitable);}
+rclcpp::Waitable::SharedPtr to_waitable(VALUE waitable)
+{
+  if (auto server = action_server_waitable(waitable)) {return server;}
+  if (auto client = action_client_waitable(waitable)) {return client;}
+  return W::ptr(waitable);
+}
 
 void init_lowlevel()
 {

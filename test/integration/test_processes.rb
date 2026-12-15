@@ -10,6 +10,7 @@ class TestProcesses < Minitest::Test
   ROOT = File.expand_path('../..', __dir__)
   StringMsg = RbROS2::Message.load('std_msgs/msg/String')
   AddTwoInts = RbROS2::ServiceDefinition.load('example_interfaces/srv/AddTwoInts')
+  Fibonacci = RbROS2::ActionDefinition.load('example_interfaces/action/Fibonacci')
   TIMEOUT = 30
   PERIOD = RbROS2::Duration.new(TIMEOUT)
 
@@ -136,6 +137,42 @@ class TestProcesses < Minitest::Test
 
     assert_equal :success, RbROS2.spin_until_future_complete(@node, future, PERIOD)
     assert_equal(-2, future.get.sum)
+  end
+
+  def test_action_between_processes
+    action = "fibonacci_#{@suffix}"
+    example('action_server.rb', remap: { 'fibonacci' => action }).expect(/Ready/)
+    client = example('action_client.rb', '4', remap: { 'fibonacci' => action })
+
+    client.expect(/Feedback: \[0, 1, 1\]/)
+
+    assert_equal '[0, 1, 1, 2, 3]', client.expect(/Result \(succeeded\): (\[.*\])/)[1]
+    assert_predicate client.wait, :success?
+  end
+
+  def test_this_process_sends_goal
+    action = "fibonacci_#{@suffix}"
+    example('action_server.rb', remap: { 'fibonacci' => action }).expect(/Ready/)
+    client = RbROS2::Action.create_client(@node, Fibonacci, action)
+
+    assert client.wait_for_action_server(PERIOD)
+    goal = client.async_send_goal(Fibonacci::Goal.new(order: 3))
+
+    assert_equal :success, RbROS2.spin_until_future_complete(@node, goal, PERIOD)
+    result = client.async_get_result(goal.get)
+
+    assert_equal :success, RbROS2.spin_until_future_complete(@node, result, PERIOD)
+    assert_equal [0, 1, 1, 2], result.get.result.sequence
+  end
+
+  def test_ros2_cli_sends_goal
+    skip 'ros2 command line tools not available' unless system('ros2 action -h', %i[out err] => File::NULL)
+    action = "/fibonacci_#{@suffix}"
+    example('action_server.rb', remap: { 'fibonacci' => action }).expect(/Ready/)
+    output, status = Open3.capture2e('ros2', 'action', 'send_goal', action, Fibonacci.type_name, '{order: 2}')
+
+    assert_predicate status, :success?, output
+    assert_match(/Goal finished with status: SUCCEEDED/, output)
   end
 
   def test_remote_parameters
