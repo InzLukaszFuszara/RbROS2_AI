@@ -168,6 +168,25 @@ publicznej metody wymaga decyzji właściciela projektu.
 - Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`.
 - Testy: `rake test`, lint: `rake rubocop`, dokumentacja: `rake rdoc`.
 
+## Wydania
+
+- Wersjonowanie: Semantic Versioning od 1.0.0 (zmiana łamiąca API → nowa
+  wersja główna, wymaga decyzji właściciela projektu).
+- Każda wersja dopisuje sekcję do `CHANGELOG.md` (format Keep a Changelog)
+  i zmienia `RbROS2::VERSION` (`lib/rbros2/version.rb`).
+- Publikacja (właściciel, wymaga konta RubyGems z MFA), po scaleniu PR wersji
+  do `main`, w aktywnym środowisku ROS 2:
+
+  ```bash
+  git checkout main && git pull
+  bundle exec rake rubocop test
+  gem build rbros2.gemspec
+  gem push rbros2-X.Y.Z.gem
+  git tag -a vX.Y.Z -m "rbros2 X.Y.Z" && git push origin vX.Y.Z
+  ```
+
+  Następnie GitHub release z tagu `vX.Y.Z` z sekcją wersji z `CHANGELOG.md`.
+
 ## Licencje
 
 - Kod (`ext/`, `lib/`, `test/`, pliki budowania): GPL-3.0-only (`LICENSE`).

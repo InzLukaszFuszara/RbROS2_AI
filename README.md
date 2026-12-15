@@ -3,6 +3,25 @@
 Ruby bindings (gem `rbros2`) for the ROS 2 C++ client library
 [rclcpp](https://github.com/ros2/rclcpp). Reference distribution: ROS 2 Jazzy.
 
+Version 1.0 covers the whole public `rclcpp` API: every row of the mapping
+table in [ROADMAP.md](ROADMAP.md) is implemented or marked as not applicable
+to Ruby. Changes between releases: [CHANGELOG.md](CHANGELOG.md).
+
+## Installation
+
+ROS 2 Jazzy must be installed and its setup script sourced, because the native
+extension is compiled against `rclcpp` during installation:
+
+```sh
+source /opt/ros/jazzy/setup.bash
+gem install rbros2
+```
+
+With Bundler: `gem 'rbros2', '~> 1.0'`. Detailed guides (including building
+from source) are listed under [Build and installation](#build-and-installation).
+
+## Usage
+
 ```ruby
 require 'rbros2'
 
@@ -38,8 +57,10 @@ ruby -Ilib examples/listener.rb &
 ruby -Ilib examples/talker.rb 5
 ```
 
-The API is frozen since 0.9.0 (see [ROADMAP.md](ROADMAP.md) for the names
-changed in that release).
+The public API is stable since 1.0.0 and follows
+[Semantic Versioning](https://semver.org/): breaking changes only in a new
+major version. The last renames happened in 0.9.0 (see
+[CHANGELOG.md](CHANGELOG.md)).
 
 ## Build and installation
 
