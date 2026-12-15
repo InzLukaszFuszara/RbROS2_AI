@@ -123,9 +123,9 @@ major version. The last renames happened in 0.9.0 (see
 
 ## Tutorials
 
-35 tutorials (in Polish: 20 basic, 10 intermediate, 5 expert) with a React +
-Bootstrap website and Cucumber tests that run every tutorial against ROS 2
-Jazzy: [tutorials/README.md](tutorials/README.md).
+35 tutorials in English and Polish (20 basic, 10 intermediate, 5 expert) with
+a React + Bootstrap website and Cucumber tests that run every tutorial against
+ROS 2 Jazzy: [tutorials/README.md](tutorials/README.md).
 
 ```sh
 cd tutorials/site && npm install && npm run dev   # website

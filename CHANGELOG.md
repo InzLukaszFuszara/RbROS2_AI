@@ -9,9 +9,10 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ### Added
 
-- Tutorials in `tutorials/` (in Polish): 20 basic, 10 intermediate and
-  5 expert tutorials with runnable scripts, a React + Bootstrap website
-  (`tutorials/site/`) and Cucumber acceptance tests (`tutorials/*/*/tutorial.feature`,
+- Tutorials in `tutorials/` in English (`tutorials/en/`) and Polish
+  (`tutorials/pl/`): 20 basic, 10 intermediate and 5 expert tutorials with
+  runnable scripts, a bilingual React + Bootstrap website (`tutorials/site/`)
+  and Cucumber acceptance tests (`tutorials/*/*/*/tutorial.feature`,
   `bundle exec cucumber` or `rake tutorials`) that run the same commands as
   the reader against ROS 2 Jazzy. Not part of the gem package.
 

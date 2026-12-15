@@ -1,22 +1,27 @@
-// Loads every tutorial from ../../{basic,intermediate,expert}/NN-slug/ at
-// build time: README.md (front matter + text) and its files (scripts, YAML,
+// Loads every tutorial from ../../{pl,en}/{basic,intermediate,expert}/NN-slug/
+// at build time: README.md (front matter + text) and its files (scripts, YAML,
 // tutorial.feature).
+import { textsOf } from './i18n.js';
 
-const readmes = import.meta.glob('../../{basic,intermediate,expert}/*/README.md', {
+const readmes = import.meta.glob('../../{pl,en}/{basic,intermediate,expert}/*/README.md', {
   query: '?raw', import: 'default', eager: true,
 });
-const files = import.meta.glob('../../{basic,intermediate,expert}/*/*.{rb,yaml,feature}', {
+const files = import.meta.glob('../../{pl,en}/{basic,intermediate,expert}/*/*.{rb,yaml,feature}', {
   query: '?raw', import: 'default', eager: true,
 });
 
-export const LEVELS = [
-  { id: 'basic', name: 'Podstawowy', badge: 'success',
-    description: 'Węzły, tematy, usługi, parametry, czas i executor - wszystko, czego potrzeba do pierwszego programu ROS 2 w Ruby.' },
-  { id: 'intermediate', name: 'Średnio zaawansowany', badge: 'warning',
-    description: 'Akcje, węzły zarządzane, grupy callbacków, parametry innych węzłów i wiadomości generyczne.' },
-  { id: 'expert', name: 'Ekspercki', badge: 'danger',
-    description: 'WaitSet, własne Waitable, kontenery komponentów, czas symulowany i zdarzenia QoS.' },
-];
+const LEVEL_IDS = ['basic', 'intermediate', 'expert'];
+const BADGES = { basic: 'success', intermediate: 'warning', expert: 'danger' };
+
+// Levels with names and descriptions in +lang+.
+export function levels(lang) {
+  return LEVEL_IDS.map((id) => {
+    const [name, description] = textsOf(lang).levels[id];
+    return { id, name, description, badge: BADGES[id] };
+  });
+}
+
+export const levelOf = (lang, id) => levels(lang).find((level) => level.id === id);
 
 // Parses "---\nkey: value\n---\nbody".
 function parseFrontMatter(text) {
@@ -41,10 +46,11 @@ function filesOf(dir) {
 export const TUTORIALS = Object.entries(readmes)
   .map(([path, text]) => {
     const dir = path.slice(0, path.lastIndexOf('/'));
-    const [level, slug] = dir.split('/').slice(-2);
+    const [lang, level, slug] = dir.split('/').slice(-3);
     const { meta, body } = parseFrontMatter(text);
     return {
       id: `${level}/${slug}`,
+      lang,
       level,
       slug,
       number: Number.parseInt(slug, 10),
@@ -52,14 +58,18 @@ export const TUTORIALS = Object.entries(readmes)
       summary: meta.summary || '',
       body,
       files: filesOf(dir),
-      repoPath: `tutorials/${level}/${slug}`,
+      repoPath: `tutorials/${lang}/${level}/${slug}`,
     };
   })
-  .sort((a, b) => LEVELS.findIndex((l) => l.id === a.level) - LEVELS.findIndex((l) => l.id === b.level)
+  .sort((a, b) => a.lang.localeCompare(b.lang)
+    || LEVEL_IDS.indexOf(a.level) - LEVEL_IDS.indexOf(b.level)
     || a.number - b.number);
 
-export const levelOf = (id) => LEVELS.find((level) => level.id === id);
+export const tutorialsIn = (lang) => TUTORIALS.filter((t) => t.lang === lang);
 
-export const tutorialsOf = (levelId) => TUTORIALS.filter((t) => t.level === levelId);
+export const tutorialsOf = (lang, level) => tutorialsIn(lang).filter((t) => t.level === level);
 
-export const findTutorial = (level, slug) => TUTORIALS.find((t) => t.level === level && t.slug === slug);
+export const findTutorial = (lang, level, slug) => tutorialsIn(lang).find((t) => t.level === level && t.slug === slug);
+
+// The same tutorial (level and number) in another language.
+export const counterpart = (tutorial, lang) => tutorialsOf(lang, tutorial.level).find((t) => t.number === tutorial.number);

@@ -1,83 +1,93 @@
-# Tutoriale rbros2
+# rbros2 tutorials
 
-35 tutoriali gemu `rbros2` (ROS 2 Jazzy w Ruby) na trzech poziomach:
+35 tutorials for the `rbros2` gem (ROS 2 Jazzy in Ruby) on three levels, in
+two languages: Polish in `tutorials/pl/`, English in `tutorials/en/`
+(*wersja polska: [README.pl.md](README.pl.md)*).
 
-| Poziom | Katalog | Liczba |
+| Level | Directory | Count |
 | --- | --- | --- |
-| Podstawowy | `tutorials/basic/` | 20 |
-| Średnio zaawansowany | `tutorials/intermediate/` | 10 |
-| Ekspercki | `tutorials/expert/` | 5 |
+| Basic | `tutorials/{pl,en}/basic/` | 20 |
+| Intermediate | `tutorials/{pl,en}/intermediate/` | 10 |
+| Expert | `tutorials/{pl,en}/expert/` | 5 |
 
-Każdy tutorial to katalog `NN-nazwa/` z plikami:
+Each tutorial is an `NN-name/` directory with:
 
-- `README.md` - treść tutorialu (nagłówek YAML z `title` i `summary`);
-  znacznik `<!-- file: nazwa.rb -->` wstawia w tym miejscu plik z katalogu;
-- skrypty `*.rb` (i inne pliki, np. `*.yaml`), które czytelnik uruchamia;
-- `tutorial.feature` - test akceptacyjny w Gherkinie (po polsku), który
-  wykonuje **te same polecenia**, które czytelnik wpisuje w terminalu.
+- `README.md` - the tutorial text (a YAML header with `title` and `summary`);
+  the marker `<!-- file: name.rb -->` inserts a file from the directory;
+- `*.rb` scripts (and other files, e.g. `*.yaml`) that the reader runs;
+- `tutorial.feature` - a Gherkin acceptance test (in the tutorial's language)
+  that runs **the same commands** the reader types in a terminal.
 
-## Strona WWW
+## Website
 
-Strona (React + Bootstrap, Vite) w `tutorials/site/` czyta pliki tutoriali
-bezpośrednio z katalogów, więc pokazuje dokładnie ten kod, który jest testowany.
+The website (React + Bootstrap, Vite) in `tutorials/site/` reads the tutorial
+files straight from their directories, so it shows exactly the code that is
+tested. The PL/EN switch in the menu leads to the same page in the other
+language.
 
 ```bash
 cd tutorials/site
 npm install
-npm run dev     # podgląd na http://localhost:5173
-npm run build   # statyczna strona w tutorials/site/dist (np. dla GitHub Pages)
+npm run dev     # preview at http://localhost:5173
+npm run build   # static site in tutorials/site/dist (e.g. for GitHub Pages)
 ```
 
-## Jak testujemy tutoriale
+## How the tutorials are tested
 
-Testy uruchamia Cucumber z katalogu głównego repozytorium, w aktywnym
-środowisku ROS 2 Jazzy z zainstalowanymi pakietami `ros-jazzy-ros-base`,
-`ros-jazzy-example-interfaces` i `ros-jazzy-composition`:
+Cucumber runs from the repository root, in an active ROS 2 Jazzy environment
+with the packages `ros-jazzy-ros-base`, `ros-jazzy-example-interfaces` and
+`ros-jazzy-composition` installed:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
 bundle install
 bundle exec rake compile
-bundle exec cucumber                # wszystkie tutoriale (profil z cucumber.yml)
-bundle exec cucumber tutorials/basic/06-wydawca/tutorial.feature
-bundle exec rake tutorials          # to samo co pierwsze polecenie, po kompilacji
+bundle exec cucumber                # all tutorials in both languages (cucumber.yml)
+bundle exec cucumber tutorials/en                  # English version only
+bundle exec cucumber tutorials/en/basic/06-publisher/tutorial.feature
+bundle exec rake tutorials          # same as the first command, after compiling
 ```
 
-Każdy scenariusz:
+Each scenario:
 
-- działa w katalogu swojego tutorialu, a polecenia wykonuje `bash` - tak jak
-  w terminalu czytelnika (`ruby talker.rb`, `ros2 topic echo ...`);
-- ładuje gem z katalogu `lib/` repozytorium; z `RBROS2_TUTORIALS_INSTALLED_GEM=1`
-  używa gemu zainstalowanego przez `gem install rbros2`;
-- dostaje własny `ROS_DOMAIN_ID` i `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`,
-  więc scenariusze nie widzą siebie nawzajem ani innych komputerów w sieci;
-- procesy uruchomione „w tle” kończy na końcu klawiszami Ctrl-C (SIGINT
-  do grupy procesów), a gdy to nie pomoże - SIGKILL.
+- runs in its tutorial's directory, and `bash` executes the commands - just
+  like in the reader's terminal (`ruby talker.rb`, `ros2 topic echo ...`);
+- loads the gem from the repository's `lib/`; with
+  `RBROS2_TUTORIALS_INSTALLED_GEM=1` it uses the gem installed by
+  `gem install rbros2`;
+- gets its own `ROS_DOMAIN_ID` and `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`,
+  so scenarios do not see each other or other computers on the network;
+- stops the processes started "in the background" with Ctrl-C (SIGINT to the
+  process group) at the end, and with SIGKILL if that does not help.
 
-Zmienne środowiskowe: `TUTORIAL_TIMEOUT` (sekundy na jedno polecenie,
-domyślnie 60), `TUTORIAL_FIRST_DOMAIN_ID` (przesunięcie numerów domen).
+Environment variables: `TUTORIAL_TIMEOUT` (seconds per command, default 60),
+`TUTORIAL_FIRST_DOMAIN_ID` (offset of the domain numbers).
 
-### Kroki dostępne w plikach `.feature`
+### Steps available in `.feature` files
 
-| Krok | Znaczenie |
+Every step has an English and a Polish (`# language: pl`) wording; the
+Polish one is listed in [README.pl.md](README.pl.md).
+
+| Step | Meaning |
 | --- | --- |
-| `Zakładając aktywne środowisko ROS 2 Jazzy z gemem rbros2` | sprawdza, czy `require 'rbros2'` działa |
-| `Jeżeli wykonam "POLECENIE"` | uruchamia polecenie i czeka na jego koniec |
-| `Jeżeli uruchomię w tle "POLECENIE"` | uruchamia polecenie bez czekania (np. węzeł) |
-| `Jeżeli naciśnę Ctrl-C w "POLECENIE"` | wysyła SIGINT do procesu z tła |
-| `Wtedy polecenie kończy się sukcesem` / `błędem` | kod wyjścia ostatniego polecenia |
-| `Wtedy wyjście zawiera "TEKST"` / `nie zawiera` | wyjście ostatniego polecenia |
-| `Wtedy wyjście pasuje do wzorca "REGEX"` | wyjście ostatniego polecenia |
-| `Wtedy "POLECENIE" wypisze "TEKST"` | czeka, aż proces z tła wypisze tekst |
-| `Wtedy "POLECENIE" wypisze "TEKST" co najmniej N razy` | jw., wielokrotnie |
-| `Wtedy "POLECENIE" wypisze wzorzec "REGEX"` | jw., wyrażenie regularne |
-| `Wtedy "POLECENIE" kończy się sukcesem` | czeka na koniec procesu z tła |
-| `Wtedy w ciągu N s polecenie "POLECENIE" wypisze "TEKST"` | powtarza polecenie (np. zapytanie `ros2` czekające na wykrycie węzła) |
+| `Given an active ROS 2 Jazzy environment with the rbros2 gem` | checks that `require 'rbros2'` works |
+| `When I run "COMMAND"` | runs the command and waits for it to end |
+| `When I start "COMMAND" in the background` | runs the command without waiting (e.g. a node) |
+| `When I press Ctrl-C in "COMMAND"` | sends SIGINT to a background process |
+| `Then the command succeeds` / `fails` | exit status of the last command |
+| `Then the output contains "TEXT"` / `does not contain` | output of the last command |
+| `Then the output matches "REGEX"` | output of the last command |
+| `Then "COMMAND" prints "TEXT"` | waits until a background process prints the text |
+| `Then "COMMAND" prints "TEXT" at least N times` | as above, repeatedly |
+| `Then "COMMAND" prints a match of "REGEX"` | as above, a regular expression |
+| `Then "COMMAND" has not printed "TEXT"` | the background process has not printed the text so far |
+| `Then "COMMAND" exits successfully` | waits for a background process to end |
+| `Then within N s the command "COMMAND" prints "TEXT"` | repeats the command (e.g. a `ros2` query racing with discovery) |
 
-Definicje kroków: `tutorials/cucumber/step_definitions/`, środowisko:
+Step definitions: `tutorials/cucumber/step_definitions/`, environment:
 `tutorials/cucumber/support/`.
 
-## Licencje
+## Licenses
 
-Treść tutoriali (`README.md`) - CC BY-SA 4.0; kod (`*.rb`, `*.feature`,
-strona) - GPL-3.0, jak reszta repozytorium.
+Tutorial text (`README*.md`) - CC BY-SA 4.0; code (`*.rb`, `*.feature`, the
+website) - GPL-3.0, like the rest of the repository.
