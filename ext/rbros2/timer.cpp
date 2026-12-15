@@ -20,6 +20,17 @@ using R = Wrap<RateHandle>;
 using C = Wrap<rclcpp::Clock>;
 using D = Wrap<rclcpp::Duration>;
 
+// TimerBase::get_clock() is newer than rclcpp 28.1.16 (the last Jazzy
+// binaries for Windows); there the same clock is the protected clock_.
+struct TimerClock : rclcpp::TimerBase
+{
+  template<class Timer>
+  static auto get(const Timer & t, int) -> decltype(t.get_clock()) {return t.get_clock();}
+
+  template<class Timer>
+  static rclcpp::Clock::SharedPtr get(const Timer & t, long) {return t.*(&TimerClock::clock_);}
+};
+
 auto timer_callback(VALUE callback)
 {
   auto cb = make_callback(callback);
@@ -108,7 +119,7 @@ VALUE t_time_until_trigger(VALUE self)
   return D::wrap(rclcpp::Duration(guard([&] {return t.time_until_trigger();})));
 }
 
-VALUE t_clock(VALUE self) {return C::wrap(T::ref(self).get_clock());}
+VALUE t_clock(VALUE self) {return C::wrap(TimerClock::get(T::ref(self), 0));}
 
 VALUE t_on_reset(VALUE self, VALUE callback)
 {

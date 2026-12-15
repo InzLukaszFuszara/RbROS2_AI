@@ -338,7 +338,7 @@ VALUE to_sym(const EnumName<E>(&names)[N], E value)
 }
 
 inline std::string to_str(VALUE v) {return std::string(StringValuePtr(v), RSTRING_LEN(v));}
-inline VALUE to_rb(const std::string & s) {return rb_utf8_str_new(s.data(), s.size());}
+inline VALUE to_rb(const std::string & s) {return rb_utf8_str_new(s.data(), static_cast<long>(s.size()));}
 inline VALUE to_rb(bool b) {return b ? Qtrue : Qfalse;}
 
 std::vector<std::string> to_strings(VALUE array);
