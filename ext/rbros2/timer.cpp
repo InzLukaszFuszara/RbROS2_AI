@@ -15,7 +15,6 @@ struct RateHandle
 namespace
 {
 
-using N = Wrap<rclcpp::Node>;
 using T = Wrap<rclcpp::TimerBase>;
 using R = Wrap<RateHandle>;
 using C = Wrap<rclcpp::Clock>;
@@ -29,40 +28,49 @@ auto timer_callback(VALUE callback)
 
 VALUE n_create_wall_timer(VALUE self, VALUE period, VALUE autostart, VALUE group, VALUE callback)
 {
-  auto & node = N::ref(self);
   auto g = to_callback_group(group);
   auto ns = to_nanoseconds(period);
   auto start = RTEST(autostart);
   auto cb = timer_callback(callback);
-  return T::wrap(guard([&] {
-      return std::static_pointer_cast<rclcpp::TimerBase>(
-        node.create_wall_timer(ns, cb, g, start));
-    }));
+  return with_node(self, [&](const auto & node) {
+             using NodeT = typename std::decay_t<decltype(node)>::element_type;
+             return T::wrap(guard([&] {
+                 if constexpr (std::is_same_v<NodeT, rclcpp::Node>) {
+                   return std::static_pointer_cast<rclcpp::TimerBase>(
+                     node->create_wall_timer(ns, cb, g, start));
+                 } else {
+                   // LifecycleNode::create_wall_timer has no autostart (Jazzy).
+                   return std::static_pointer_cast<rclcpp::TimerBase>(node->create_wall_timer(ns, cb, g));
+                 }
+               }));
+           });
 }
 
 VALUE n_create_timer(VALUE self, VALUE period, VALUE group, VALUE callback)
 {
-  auto & node = N::ref(self);
   auto g = to_callback_group(group);
   auto ns = to_nanoseconds(period);
   auto cb = timer_callback(callback);
-  return T::wrap(guard([&] {
-      return std::static_pointer_cast<rclcpp::TimerBase>(node.create_timer(ns, cb, g));
-    }));
+  return with_node(self, [&](const auto & node) {
+             return T::wrap(guard([&] {
+                 return std::static_pointer_cast<rclcpp::TimerBase>(node->create_timer(ns, cb, g));
+               }));
+           });
 }
 
 VALUE m_create_timer(
   VALUE, VALUE node, VALUE clock, VALUE period, VALUE autostart, VALUE group, VALUE callback)
 {
   auto g = to_callback_group(group);
-  auto n = N::ptr(node);
+  auto n = node_base_interface(node);
+  auto timers = with_node(node, [](const auto & x) {return x->get_node_timers_interface();});
   auto c = C::ptr(clock);
   auto d = D::ref(period);
   auto start = RTEST(autostart);
   auto cb = timer_callback(callback);
   return T::wrap(guard([&] {
       return std::static_pointer_cast<rclcpp::TimerBase>(
-        rclcpp::create_timer(n, c, d, cb, g, start));
+        rclcpp::create_timer(n, timers, c, d, cb, g, start));
     }));
 }
 
@@ -158,7 +166,7 @@ VALUE r_type(VALUE self) {return to_rb(R::ref(self).rate->get_type());}
 
 void init_timer()
 {
-  VALUE n = N::klass;
+  VALUE n = mNodeMethods;
   rb_define_private_method(n, "native_create_wall_timer", RUBY_METHOD_FUNC(n_create_wall_timer), 4);
   rb_define_private_method(n, "native_create_timer", RUBY_METHOD_FUNC(n_create_timer), 3);
   rb_define_module_function(mRbROS2, "native_create_timer", RUBY_METHOD_FUNC(m_create_timer), 6);

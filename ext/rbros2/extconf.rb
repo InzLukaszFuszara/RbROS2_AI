@@ -23,7 +23,7 @@ $CXXFLAGS << if msvc
                ' -std=c++17 -Wall -Wextra -Wno-unused-parameter'
              end
 
-%w[rclcpp rclcpp_action rcl rcl_action rcutils rcpputils rosidl_runtime_c
+%w[rclcpp rclcpp_action rclcpp_lifecycle rcl rcl_action rcl_lifecycle rcutils rcpputils rosidl_runtime_c
    statistics_msgs__rosidl_typesupport_cpp].each do |lib|
   abort "missing ROS 2 library: #{lib} (source the ROS 2 setup script first)" unless have_library(lib)
 end

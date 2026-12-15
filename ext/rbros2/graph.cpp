@@ -125,8 +125,8 @@ VALUE n_wait_for_graph_change(VALUE self, VALUE event, VALUE timeout)
 {
   auto g = graph(self);
   // A NodeGraphInterface has no context; it then waits for the event or timeout only.
-  auto ctx = RTEST(rb_obj_is_kind_of(self, N::klass)) ?
-    N::ref(self).get_node_base_interface()->get_context() : nullptr;
+  auto ctx = RTEST(rb_obj_is_kind_of(self, mNodeMethods)) ?
+    node_base_interface(self)->get_context() : nullptr;
   auto e = Ev::ptr(event);
   auto limit = to_nanoseconds(timeout);
   guard([&] {
@@ -193,20 +193,13 @@ VALUE ev_check_and_clear(VALUE self) {return to_rb(Ev::ref(self).check_and_clear
 
 void init_graph()
 {
-  for (VALUE n : {N::klass, Wrap<rclcpp::node_interfaces::NodeGraphInterface>::klass}) {
+  // Graph methods of both rclcpp::Node and rclcpp_lifecycle::LifecycleNode.
+  for (VALUE n : {mNodeMethods, Wrap<rclcpp::node_interfaces::NodeGraphInterface>::klass}) {
     rb_define_method(n, "node_names", RUBY_METHOD_FUNC(n_node_names), 0);
     rb_define_private_method(n, "native_topic_names_and_types", RUBY_METHOD_FUNC(n_topic_names_and_types), 1);
     rb_define_method(n, "service_names_and_types", RUBY_METHOD_FUNC(n_service_names_and_types), 0);
     rb_define_method(n, "get_service_names_and_types_by_node",
                      RUBY_METHOD_FUNC(n_get_service_names_and_types_by_node), 2);
-    rb_define_method(n, "get_client_names_and_types_by_node",
-                     RUBY_METHOD_FUNC(n_get_client_names_and_types_by_node), 2);
-    rb_define_method(n, "get_publisher_names_and_types_by_node",
-                     RUBY_METHOD_FUNC(n_get_publisher_names_and_types_by_node), 2);
-    rb_define_method(n, "get_subscriber_names_and_types_by_node",
-                     RUBY_METHOD_FUNC(n_get_subscriber_names_and_types_by_node), 2);
-    rb_define_method(n, "node_names_and_namespaces", RUBY_METHOD_FUNC(n_node_names_and_namespaces), 0);
-    rb_define_method(n, "node_names_with_enclaves", RUBY_METHOD_FUNC(n_node_names_with_enclaves), 0);
     rb_define_method(n, "count_publishers", RUBY_METHOD_FUNC(n_count_publishers), 1);
     rb_define_method(n, "count_subscribers", RUBY_METHOD_FUNC(n_count_subscribers), 1);
     rb_define_method(n, "count_clients", RUBY_METHOD_FUNC(n_count_clients), 1);
@@ -217,6 +210,17 @@ void init_graph()
                              RUBY_METHOD_FUNC(n_info_by_topic<false>), 2);
     rb_define_method(n, "graph_event", RUBY_METHOD_FUNC(n_graph_event), 0);
     rb_define_method(n, "wait_for_graph_change", RUBY_METHOD_FUNC(n_wait_for_graph_change), 2);
+  }
+  // rclcpp::Node only (not in rclcpp_lifecycle::LifecycleNode).
+  for (VALUE n : {N::klass, Wrap<rclcpp::node_interfaces::NodeGraphInterface>::klass}) {
+    rb_define_method(n, "get_client_names_and_types_by_node",
+                     RUBY_METHOD_FUNC(n_get_client_names_and_types_by_node), 2);
+    rb_define_method(n, "get_publisher_names_and_types_by_node",
+                     RUBY_METHOD_FUNC(n_get_publisher_names_and_types_by_node), 2);
+    rb_define_method(n, "get_subscriber_names_and_types_by_node",
+                     RUBY_METHOD_FUNC(n_get_subscriber_names_and_types_by_node), 2);
+    rb_define_method(n, "node_names_and_namespaces", RUBY_METHOD_FUNC(n_node_names_and_namespaces), 0);
+    rb_define_method(n, "node_names_with_enclaves", RUBY_METHOD_FUNC(n_node_names_with_enclaves), 0);
   }
 
   VALUE i = I::define("TopicEndpointInfo");
@@ -247,7 +251,9 @@ using TDI = Wrap<rclcpp::node_interfaces::NodeTypeDescriptionsInterface>;
 
 VALUE n_node_type_descriptions_interface(VALUE self)
 {
-  return TDI::wrap(Wrap<rclcpp::Node>::ref(self).get_node_type_descriptions_interface());
+  return with_node(self, [](const auto & n) {
+             return TDI::wrap(n->get_node_type_descriptions_interface());
+           });
 }
 
 }  // namespace
@@ -257,7 +263,7 @@ void init_type_descriptions()
 {
   VALUE tdi = TDI::define("NodeTypeDescriptionsInterface");
   rb_undef_alloc_func(tdi);
-  rb_define_method(Wrap<rclcpp::Node>::klass, "node_type_descriptions_interface",
+  rb_define_method(mNodeMethods, "node_type_descriptions_interface",
                    RUBY_METHOD_FUNC(n_node_type_descriptions_interface), 0);
 }
 

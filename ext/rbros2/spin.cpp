@@ -8,12 +8,12 @@ namespace rbros2
 namespace
 {
 
-using N = Wrap<rclcpp::Node>;
+using Base = rclcpp::node_interfaces::NodeBaseInterface::SharedPtr;
 
 template<class F>
 VALUE with_executor(VALUE node, F && op)
 {
-  auto n = N::ptr(node);
+  auto n = node_base_interface(node);
   auto executor = guard([] {return std::make_shared<rclcpp::executors::SingleThreadedExecutor>();});
   spin_executor(executor, [&](rclcpp::Executor & e) {op(e, n);});
   return Qnil;
@@ -21,7 +21,7 @@ VALUE with_executor(VALUE node, F && op)
 
 VALUE m_spin(VALUE, VALUE node)
 {
-  return with_executor(node, [](rclcpp::Executor & e, rclcpp::Node::SharedPtr n) {
+  return with_executor(node, [](rclcpp::Executor & e, Base n) {
              e.add_node(n);
              e.spin();
              e.remove_node(n);
@@ -30,7 +30,7 @@ VALUE m_spin(VALUE, VALUE node)
 
 VALUE m_spin_some(VALUE, VALUE node)
 {
-  return with_executor(node, [](rclcpp::Executor & e, rclcpp::Node::SharedPtr n) {
+  return with_executor(node, [](rclcpp::Executor & e, Base n) {
              e.spin_node_some(n);
            });
 }
@@ -38,7 +38,7 @@ VALUE m_spin_some(VALUE, VALUE node)
 VALUE m_spin_all(VALUE, VALUE node, VALUE max_duration)
 {
   auto max = to_nanoseconds(max_duration);
-  return with_executor(node, [max](rclcpp::Executor & e, rclcpp::Node::SharedPtr n) {
+  return with_executor(node, [max](rclcpp::Executor & e, Base n) {
              e.spin_node_all(n, max);
            });
 }

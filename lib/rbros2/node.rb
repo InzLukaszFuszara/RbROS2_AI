@@ -156,12 +156,36 @@ module RbROS2
     # <tt>NodeOptions::clock_type(type)</tt>.
   end
 
-  # ROS 2 node (<tt>rclcpp::Node</tt>).
+  # Node API shared by RbROS2::Node and RbROS2::Lifecycle::LifecycleNode,
+  # whose C++ classes (<tt>rclcpp::Node</tt>,
+  # <tt>rclcpp_lifecycle::LifecycleNode</tt>) have the same member functions.
+  # The method descriptions name <tt>Node::</tt>; the
+  # <tt>LifecycleNode::</tt> member of the same name is called for a
+  # lifecycle node.
   #
   # Native methods: +name+, +namespace+, +fully_qualified_name+, +logger+,
-  # +clock+, +now+, +node_options+, +sub_namespace+, +effective_namespace+,
-  # <tt>create_sub_node(sub_namespace)</tt>.
-  class Node
+  # +clock+, +now+, +node_options+.
+  module NodeMethods
+    ##
+    # :method: name
+    # <tt>Node::get_name()</tt>.
+
+    ##
+    # :method: namespace
+    # <tt>Node::get_namespace()</tt>.
+
+    ##
+    # :method: fully_qualified_name
+    # <tt>Node::get_fully_qualified_name()</tt>.
+
+    ##
+    # :method: logger
+    # RbROS2::Logger of the node (<tt>Node::get_logger()</tt>).
+
+    ##
+    # :method: clock
+    # RbROS2::Clock of the node (<tt>Node::get_clock()</tt>).
+
     ##
     # :method: now
     # Current time of the node clock (<tt>Node::now()</tt>).
@@ -169,25 +193,6 @@ module RbROS2
     ##
     # :method: node_options
     # RbROS2::NodeOptions (<tt>Node::get_node_options()</tt>).
-
-    ##
-    # :method: sub_namespace
-    # <tt>Node::get_sub_namespace()</tt>.
-
-    ##
-    # :method: effective_namespace
-    # <tt>Node::get_effective_namespace()</tt>.
-
-    ##
-    # :method: create_sub_node(sub_namespace)
-    # RbROS2::Node in +sub_namespace+ sharing this node (<tt>Node::create_sub_node</tt>).
-
-    # Creates a node named +name+ in +namespace+ with optional
-    # RbROS2::NodeOptions. Requires RbROS2.init first.
-    def initialize(name, namespace = '', options: nil)
-      super()
-      native_initialize(name, namespace, options)
-    end
 
     # Creates a publisher of +message_type+ (Message class or type name such
     # as <tt>'std_msgs/msg/String'</tt>) on +topic_name+.
@@ -227,15 +232,6 @@ module RbROS2
       on_message = ->((message, info)) { with_info ? callback.call(message, info) : callback.call(message) }
       native_create_generic_subscription(GenericSubscription, topic_name, topic_type, QoS.coerce(qos), options,
                                          on_message, with_info)
-    end
-
-    # Creates a client of a service given by type name, sending requests
-    # without callbacks (<tt>Node::create_generic_client</tt>).
-    def create_generic_client(service_name, service_type, qos: ServicesQoS.new, group: nil)
-      type = ServiceDefinition.resolve(service_type)
-      client = native_create_generic_client(service_name, type.native_type, qos, group)
-      client.instance_variable_set(:@service_type, type)
-      client
     end
 
     # Creates a steady-clock timer calling the block every +period+
@@ -309,6 +305,43 @@ module RbROS2
         callback.call(*args)
         nil
       end
+    end
+  end
+
+  # ROS 2 node (<tt>rclcpp::Node</tt>). Most methods come from
+  # RbROS2::NodeMethods.
+  #
+  # Native methods: +sub_namespace+, +effective_namespace+,
+  # <tt>create_sub_node(sub_namespace)</tt>.
+  class Node
+    include NodeMethods
+
+    ##
+    # :method: sub_namespace
+    # <tt>Node::get_sub_namespace()</tt>.
+
+    ##
+    # :method: effective_namespace
+    # <tt>Node::get_effective_namespace()</tt>.
+
+    ##
+    # :method: create_sub_node(sub_namespace)
+    # RbROS2::Node in +sub_namespace+ sharing this node (<tt>Node::create_sub_node</tt>).
+
+    # Creates a node named +name+ in +namespace+ with optional
+    # RbROS2::NodeOptions. Requires RbROS2.init first.
+    def initialize(name, namespace = '', options: nil)
+      super()
+      native_initialize(name, namespace, options)
+    end
+
+    # Creates a client of a service given by type name, sending requests
+    # without callbacks (<tt>Node::create_generic_client</tt>).
+    def create_generic_client(service_name, service_type, qos: ServicesQoS.new, group: nil)
+      type = ServiceDefinition.resolve(service_type)
+      client = native_create_generic_client(service_name, type.native_type, qos, group)
+      client.instance_variable_set(:@service_type, type)
+      client
     end
   end
 end

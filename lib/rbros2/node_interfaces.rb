@@ -3,7 +3,7 @@
 module RbROS2
   # Node interfaces (<tt>rclcpp::node_interfaces</tt>), obtained with
   # <tt>Node#node_*_interface</tt>. An interface object keeps its node alive.
-  class Node
+  module NodeMethods
     ##
     # :method: node_base_interface
     # <tt>Node::get_node_base_interface()</tt> -> RbROS2::NodeBaseInterface.

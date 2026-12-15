@@ -3,8 +3,9 @@
 Ruby bindings (gem `rbros2`) for the ROS 2 C++ client library
 [rclcpp](https://github.com/ros2/rclcpp). Reference distribution: ROS 2 Jazzy.
 
-Version 1.0 covers the whole public `rclcpp` API and version 1.1 adds
-`rclcpp_action` (action servers and clients): every row of the mapping
+Version 1.0 covers the whole public `rclcpp` API, version 1.1 adds
+`rclcpp_action` (action servers and clients) and version 1.2 adds
+`rclcpp_lifecycle` (managed nodes): every row of the mapping
 tables in [ROADMAP.md](ROADMAP.md) is implemented or marked as not applicable
 to Ruby. Changes between releases: [CHANGELOG.md](CHANGELOG.md).
 
@@ -18,7 +19,7 @@ source /opt/ros/jazzy/setup.bash
 gem install rbros2
 ```
 
-With Bundler: `gem 'rbros2', '~> 1.1'`. Detailed guides (including building
+With Bundler: `gem 'rbros2', '~> 1.2'`. Detailed guides (including building
 from source) are listed under [Build and installation](#build-and-installation).
 
 ## Usage
@@ -55,6 +56,21 @@ RbROS2.spin_until_future_complete(node, result)
 result.get.result.sequence # => [0, 1, 1, 2, 3, 5]
 ```
 
+Managed nodes (`rclcpp_lifecycle`):
+
+```ruby
+class Talker < RbROS2::Lifecycle::LifecycleNode
+  def on_configure(_previous_state)
+    @publisher = create_publisher(StringMsg, 'lifecycle_chatter', 10)
+    :success
+  end
+end
+
+talker = Talker.new('lc_talker')
+talker.configure
+talker.activate # activates the LifecyclePublisher; or: ros2 lifecycle set /lc_talker activate
+```
+
 ## Examples
 
 Runnable scripts in [examples/](examples) (after `source /opt/ros/jazzy/setup.bash`):
@@ -64,6 +80,7 @@ Runnable scripts in [examples/](examples) (after `source /opt/ros/jazzy/setup.ba
 | `talker.rb` / `listener.rb` | publisher and subscription on `chatter` |
 | `add_two_ints_server.rb` / `add_two_ints_client.rb` | service server and client (`example_interfaces`) |
 | `action_server.rb` / `action_client.rb` | Fibonacci action server and client with feedback (`example_interfaces`) |
+| `lifecycle_talker.rb` | managed node publishing only while active (drive it with `ros2 lifecycle set`) |
 | `parameters.rb` | declared parameter, validation callback, timer |
 | `benchmark.rb` | message conversion, pub/sub and service round-trip rates |
 

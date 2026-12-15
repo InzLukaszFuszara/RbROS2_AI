@@ -175,6 +175,29 @@ class TestProcesses < Minitest::Test
     assert_match(/Goal finished with status: SUCCEEDED/, output)
   end
 
+  def test_ros2_cli_drives_lifecycle_talker
+    skip 'ros2 command line tools not available' unless system('ros2 lifecycle -h', %i[out err] => File::NULL)
+    node = "lc_talker_#{@suffix}"
+    topic = "lifecycle_chatter_#{@suffix}"
+    talker = example('lifecycle_talker.rb', node_name: node, remap: { 'lifecycle_chatter' => topic })
+    talker.expect(/Ready: unconfigured/)
+    received = []
+    subscription = @node.create_subscription(StringMsg, topic, 10) { |m| received << m.data }
+
+    assert_match(/unconfigured \[1\]/, ros2_lifecycle('get', "/#{node}"))
+    assert_match(/Transitioning successful/, ros2_lifecycle('set', "/#{node}", 'configure'))
+    talker.expect(/on_configure\(\) is called/)
+
+    assert_match(/- activate \[3\]/, ros2_lifecycle('list', "/#{node}"))
+    assert_match(/Transitioning successful/, ros2_lifecycle('set', "/#{node}", 'activate'))
+    spin_until { received.any? }
+
+    assert_match(/\ALifecycle HelloWorld #\d+\z/, received.first)
+    assert_match(/active \[3\]/, ros2_lifecycle('get', "/#{node}"))
+    assert_includes ros2_lifecycle('nodes'), "/#{node}"
+    assert_equal 1, subscription.publisher_count
+  end
+
   def test_remote_parameters
     remote = "parameters_example_#{Process.pid}_#{name.hash.abs}"
     child = example('parameters.rb', node_name: remote, parameters: { 'greeting' => 'Hi' })
@@ -205,6 +228,18 @@ class TestProcesses < Minitest::Test
     command = [File.join('examples', script), *args]
     command += ['--ros-args', *ros_args] unless ros_args.empty?
     Child.new(*command).tap { |child| @children << child }
+  end
+
+  # Runs <tt>ros2 lifecycle</tt>, retrying while the CLI has not discovered the node yet.
+  def ros2_lifecycle(*args)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TIMEOUT
+    loop do
+      output, status = Open3.capture2e('ros2', 'lifecycle', *args)
+      return output if status.success? && !output.include?('Node not found')
+
+      flunk output if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      sleep 0.5
+    end
   end
 
   def spin_until

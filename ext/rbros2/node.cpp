@@ -3,6 +3,9 @@
 
 namespace rbros2
 {
+
+VALUE mNodeMethods = Qnil;
+
 namespace
 {
 
@@ -82,24 +85,49 @@ VALUE n_initialize(VALUE self, VALUE name, VALUE ns, VALUE options)
   return self;
 }
 
-VALUE n_name(VALUE self) {return rb_utf8_str_new_cstr(N::ref(self).get_name());}
-VALUE n_namespace(VALUE self) {return rb_utf8_str_new_cstr(N::ref(self).get_namespace());}
+// Shared with LifecycleNode (RbROS2::NodeMethods).
+
+VALUE n_name(VALUE self)
+{
+  return with_node(self, [](const auto & n) {return rb_utf8_str_new_cstr(n->get_name());});
+}
+
+VALUE n_namespace(VALUE self)
+{
+  return with_node(self, [](const auto & n) {return rb_utf8_str_new_cstr(n->get_namespace());});
+}
 
 VALUE n_fully_qualified_name(VALUE self)
 {
-  return rb_utf8_str_new_cstr(N::ref(self).get_fully_qualified_name());
+  return with_node(self, [](const auto & n) {
+             return rb_utf8_str_new_cstr(n->get_fully_qualified_name());
+           });
 }
 
-VALUE n_logger(VALUE self) {return Wrap<rclcpp::Logger>::wrap(N::ref(self).get_logger());}
-VALUE n_clock(VALUE self) {return Wrap<rclcpp::Clock>::wrap(N::ref(self).get_clock());}
+VALUE n_logger(VALUE self)
+{
+  return with_node(self, [](const auto & n) {return Wrap<rclcpp::Logger>::wrap(n->get_logger());});
+}
+
+VALUE n_clock(VALUE self)
+{
+  return with_node(self, [](const auto & n) {return Wrap<rclcpp::Clock>::wrap(n->get_clock());});
+}
 
 VALUE n_now(VALUE self)
 {
-  auto & n = N::ref(self);
-  return Wrap<rclcpp::Time>::wrap(guard([&] {return n.now();}));
+  return with_node(self, [](const auto & n) {
+             return Wrap<rclcpp::Time>::wrap(guard([&] {return n->now();}));
+           });
 }
 
-VALUE n_node_options(VALUE self) {return NO::wrap(N::ref(self).get_node_options());}
+VALUE n_node_options(VALUE self)
+{
+  return with_node(self, [](const auto & n) {return NO::wrap(n->get_node_options());});
+}
+
+// Node only.
+
 VALUE n_sub_namespace(VALUE self) {return to_rb(N::ref(self).get_sub_namespace());}
 VALUE n_effective_namespace(VALUE self) {return to_rb(N::ref(self).get_effective_namespace());}
 
@@ -133,15 +161,19 @@ void init_node()
   RBROS2_DEFINE_QOS(parameter_event_qos)
   RBROS2_DEFINE_QOS(rosout_qos)
 
+  mNodeMethods = rb_define_module_under(mRbROS2, "NodeMethods");
+  VALUE m = mNodeMethods;
+  rb_define_method(m, "name", RUBY_METHOD_FUNC(n_name), 0);
+  rb_define_method(m, "namespace", RUBY_METHOD_FUNC(n_namespace), 0);
+  rb_define_method(m, "fully_qualified_name", RUBY_METHOD_FUNC(n_fully_qualified_name), 0);
+  rb_define_method(m, "logger", RUBY_METHOD_FUNC(n_logger), 0);
+  rb_define_method(m, "clock", RUBY_METHOD_FUNC(n_clock), 0);
+  rb_define_method(m, "now", RUBY_METHOD_FUNC(n_now), 0);
+  rb_define_method(m, "node_options", RUBY_METHOD_FUNC(n_node_options), 0);
+
   VALUE n = N::define("Node");
+  rb_include_module(n, m);
   rb_define_private_method(n, "native_initialize", RUBY_METHOD_FUNC(n_initialize), 3);
-  rb_define_method(n, "name", RUBY_METHOD_FUNC(n_name), 0);
-  rb_define_method(n, "namespace", RUBY_METHOD_FUNC(n_namespace), 0);
-  rb_define_method(n, "fully_qualified_name", RUBY_METHOD_FUNC(n_fully_qualified_name), 0);
-  rb_define_method(n, "logger", RUBY_METHOD_FUNC(n_logger), 0);
-  rb_define_method(n, "clock", RUBY_METHOD_FUNC(n_clock), 0);
-  rb_define_method(n, "now", RUBY_METHOD_FUNC(n_now), 0);
-  rb_define_method(n, "node_options", RUBY_METHOD_FUNC(n_node_options), 0);
   rb_define_method(n, "sub_namespace", RUBY_METHOD_FUNC(n_sub_namespace), 0);
   rb_define_method(n, "effective_namespace", RUBY_METHOD_FUNC(n_effective_namespace), 0);
   rb_define_method(n, "create_sub_node", RUBY_METHOD_FUNC(n_create_sub_node), 1);
