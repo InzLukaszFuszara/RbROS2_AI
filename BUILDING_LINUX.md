@@ -72,7 +72,7 @@ bundle exec rake rdoc      # dokumentacja w doc/
 
 ```bash
 gem build rbros2.gemspec
-gem install ./rbros2-0.5.0.gem
+gem install ./rbros2-0.6.0.gem
 ```
 
 Podczas `gem install` rozszerzenie jest kompilowane, więc środowisko ROS 2

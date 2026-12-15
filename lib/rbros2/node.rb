@@ -57,13 +57,45 @@ module RbROS2
       native_create_publisher(type, type.type_name, topic_name, QoS.coerce(qos), options)
     end
 
-    # Creates a subscription calling the block with each received message.
+    # Creates a subscription calling the block with each received message, or
+    # with <tt>(message, message_info)</tt> when the block takes two arguments.
     def create_subscription(message_type, topic_name, qos, options: nil, &callback)
       raise ArgumentError, 'block required' unless callback
 
       type = Message.resolve(message_type)
-      on_message = ->(bytes) { callback.call(type.deserialize(bytes)) }
-      native_create_subscription(type, type.type_name, topic_name, QoS.coerce(qos), options, on_message)
+      with_info = callback.arity == 2
+      on_message = lambda do |(bytes, info)|
+        message = type.deserialize(bytes)
+        with_info ? callback.call(message, info) : callback.call(message)
+      end
+      native_create_subscription(type, type.type_name, topic_name, QoS.coerce(qos), options, on_message, with_info)
+    end
+
+    # Creates a publisher of serialized messages of +topic_type+ (type name)
+    # (<tt>Node::create_generic_publisher</tt>).
+    def create_generic_publisher(topic_name, topic_type, qos, options: nil)
+      native_create_generic_publisher(GenericPublisher, topic_name, topic_type, QoS.coerce(qos), options)
+    end
+
+    # Creates a subscription calling the block with each RbROS2::SerializedMessage
+    # (and RbROS2::MessageInfo for a two-argument block)
+    # (<tt>Node::create_generic_subscription</tt>).
+    def create_generic_subscription(topic_name, topic_type, qos, options: nil, &callback)
+      raise ArgumentError, 'block required' unless callback
+
+      with_info = callback.arity == 2
+      on_message = ->((message, info)) { with_info ? callback.call(message, info) : callback.call(message) }
+      native_create_generic_subscription(GenericSubscription, topic_name, topic_type, QoS.coerce(qos), options,
+                                         on_message, with_info)
+    end
+
+    # Creates a client of a service given by type name, sending requests
+    # without callbacks (<tt>Node::create_generic_client</tt>).
+    def create_generic_client(service_name, service_type, qos: ServicesQoS.new, group: nil)
+      type = ServiceDefinition.resolve(service_type)
+      client = native_create_generic_client(service_name, type.native_type, qos, group)
+      client.instance_variable_set(:@service_type, type)
+      client
     end
 
     # Creates a steady-clock timer calling the block every +period+

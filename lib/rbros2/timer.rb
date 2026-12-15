@@ -5,7 +5,9 @@ module RbROS2
   # RbROS2.create_timer (<tt>rclcpp::TimerBase</tt>).
   #
   # Native methods: +cancel+, +reset+, +canceled?+, +ready?+, +steady?+,
-  # +time_until_trigger+ (RbROS2::Duration), +clock+, +clear_on_reset_callback+.
+  # +time_until_trigger+ (RbROS2::Duration), +clock+, +clear_on_reset_callback+,
+  # +call+ (RbROS2::TimerCallData or +nil+ when not ready; <tt>TimerBase::call</tt>),
+  # <tt>execute_callback(data)</tt> (<tt>TimerBase::execute_callback</tt>).
   class Timer
     # Calls the block with the number of resets on each reset
     # (<tt>TimerBase::set_on_reset_callback</tt>).

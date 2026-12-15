@@ -82,14 +82,23 @@ module RbROS2
     def send_response(request_id, response)
       native_send_response(request_id.to_a, service_type::Response.coerce(response).to_h)
     end
+
+    # Calls the block with the number of new requests from a middleware
+    # thread, asynchronously (<tt>ServiceBase::set_on_new_request_callback</tt>).
+    def on_new_request(&callback)
+      raise ArgumentError, 'block required' unless callback
+
+      native_on_new_request(callback)
+    end
+
+    # <tt>ServiceBase::clear_on_new_request_callback</tt>.
+    def clear_on_new_request_callback
+      native_on_new_request(nil)
+    end
   end
 
-  # Service client created by Node#create_client (<tt>rclcpp::Client</tt>).
-  #
-  # Native methods: +service_name+, +service_is_ready?+,
-  # <tt>remove_pending_request(id)</tt>, +prune_pending_requests+,
-  # +request_publisher_actual_qos+, +response_subscription_actual_qos+.
-  class Client
+  # Methods shared by RbROS2::Client and RbROS2::GenericClient.
+  module ClientMethods
     # Service type class (RbROS2::ServiceDefinition subclass).
     attr_reader :service_type
 
@@ -99,17 +108,7 @@ module RbROS2
       native_wait_for_service(timeout)
     end
 
-    # Sends +request+ and returns an RbROS2::Future
-    # (<tt>Client::async_send_request</tt>). With a block, the block is called
-    # with the future when the response arrives (while spinning).
-    def async_send_request(request, &callback)
-      response_type = service_type::Response
-      convert = ->(values) { response_type.new(**values) }
-      on_response = callback && ->(future) { callback.call(future.attach(&convert)) }
-      native_async_send_request(service_type::Request.coerce(request).to_h, on_response).attach(&convert)
-    end
-
-    # Takes a response directly (<tt>Client::take_response</tt>); returns
+    # Takes a response directly (<tt>take_response</tt>); returns
     # <tt>[response, request_id]</tt> or +nil+.
     def take_response
       header, response = native_take_response
@@ -120,6 +119,58 @@ module RbROS2
     # their ids to +pruned_requests+ when given. Returns the number removed.
     def prune_requests_older_than(time, pruned_requests = nil)
       native_prune_requests_older_than(time, pruned_requests)
+    end
+
+    # Calls the block with the number of new responses from a middleware
+    # thread, asynchronously (<tt>ClientBase::set_on_new_response_callback</tt>).
+    def on_new_response(&callback)
+      raise ArgumentError, 'block required' unless callback
+
+      native_on_new_response(callback)
+    end
+
+    # <tt>ClientBase::clear_on_new_response_callback</tt>.
+    def clear_on_new_response_callback
+      native_on_new_response(nil)
+    end
+
+    private
+
+    def response_converter
+      response_type = service_type::Response
+      ->(values) { response_type.new(**values) }
+    end
+  end
+
+  # Service client created by Node#create_client (<tt>rclcpp::Client</tt>).
+  #
+  # Native methods: +service_name+, +service_is_ready?+,
+  # <tt>remove_pending_request(id)</tt>, +prune_pending_requests+,
+  # +request_publisher_actual_qos+, +response_subscription_actual_qos+.
+  class Client
+    include ClientMethods
+
+    # Sends +request+ and returns an RbROS2::Future
+    # (<tt>Client::async_send_request</tt>). With a block, the block is called
+    # with the future when the response arrives (while spinning).
+    def async_send_request(request, &callback)
+      convert = response_converter
+      on_response = callback && ->(future) { callback.call(future.attach(&convert)) }
+      native_async_send_request(service_type::Request.coerce(request).to_h, on_response).attach(&convert)
+    end
+  end
+
+  # Client created by Node#create_generic_client (<tt>rclcpp::GenericClient</tt>).
+  #
+  # Native methods: +service_name+, +service_is_ready?+,
+  # <tt>remove_pending_request(id)</tt>, +prune_pending_requests+.
+  class GenericClient
+    include ClientMethods
+
+    # Sends +request+ (Request instance or Hash) and returns an RbROS2::Future
+    # (<tt>GenericClient::async_send_request</tt>).
+    def async_send_request(request)
+      native_async_send_request(service_type::Request.coerce(request).to_h).attach(&response_converter)
     end
   end
 
