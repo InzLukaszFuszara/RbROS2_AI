@@ -6,7 +6,7 @@ require 'rbconfig'
 
 LIMIT = 300
 failed = []
-Dir['test/**/test_*.rb'].sort.each do |file|
+Dir['test/**/test_*.rb'].each do |file|
   puts "=== #{file}"
   $stdout.flush
   pid = Process.spawn(RbConfig.ruby, '-Ilib', '-Itest', file, '-v')
