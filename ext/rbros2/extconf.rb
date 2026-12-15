@@ -2,19 +2,28 @@
 
 require 'mkmf'
 
-prefixes = ENV.fetch('AMENT_PREFIX_PATH', '/opt/ros/jazzy').split(':')
-prefixes.each do |prefix|
+msvc = RbConfig::CONFIG['CC'].to_s.start_with?('cl')
+default_prefix = msvc ? 'C:/dev/ros2_jazzy' : '/opt/ros/jazzy'
+
+ENV.fetch('AMENT_PREFIX_PATH', default_prefix).split(File::PATH_SEPARATOR).each do |prefix|
+  prefix = prefix.tr('\\', '/')
   Dir.glob(File.join(prefix, 'include', '*')).select { |d| File.directory?(d) }.each do |dir|
-    $INCFLAGS << " -I#{dir}"
+    $INCFLAGS << " -I\"#{dir}\""
   end
   lib = File.join(prefix, 'lib')
-  $LDFLAGS << " -L#{lib} -Wl,-rpath,#{lib}" if File.directory?(lib)
+  next unless File.directory?(lib)
+
+  $LDFLAGS << (msvc ? " -libpath:\"#{lib}\"" : " -L#{lib} -Wl,-rpath,#{lib}")
 end
 
-$CXXFLAGS << ' -std=c++17 -Wall -Wextra -Wno-unused-parameter'
+$CXXFLAGS << if msvc
+               ' /std:c++17 /EHsc /W3 /DNOMINMAX /D_USE_MATH_DEFINES'
+             else
+               ' -std=c++17 -Wall -Wextra -Wno-unused-parameter'
+             end
 
 %w[rclcpp rcl rcutils rcpputils].each do |lib|
-  abort "missing ROS 2 library: #{lib} (source /opt/ros/<distro>/setup.bash)" unless have_library(lib)
+  abort "missing ROS 2 library: #{lib} (source the ROS 2 setup script first)" unless have_library(lib)
 end
 
 create_makefile('rbros2/rbros2')

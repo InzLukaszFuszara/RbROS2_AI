@@ -59,8 +59,14 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 ## Środowisko
 
 - Wymagane: ROS 2 Jazzy (`/opt/ros/jazzy` lub `AMENT_PREFIX_PATH`), Ruby ≥ 3.1.
-- Budowa: `source /opt/ros/jazzy/setup.bash && rake compile`.
+- Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`.
 - Testy: `rake test`, lint: `rake rubocop`, dokumentacja: `rake rdoc`.
+
+## Licencje
+
+- Kod (`ext/`, `lib/`, `test/`, pliki budowania): GPL-3.0-only (`LICENSE`).
+- Dokumentacja (`*.md`): CC BY-SA 4.0 (`LICENSE-CC-BY-SA-4.0`).
+- Nowe zależności muszą być zgodne z GPL-3.0 (np. Apache-2.0, MIT, BSD).
 
 ## Praca z Claude
 
