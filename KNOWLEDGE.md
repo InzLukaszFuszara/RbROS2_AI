@@ -1,0 +1,69 @@
+# KNOWLEDGE — zasady projektu RbROS2
+
+Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
+(<https://github.com/ros2/rclcpp>, dystrybucja referencyjna: **Jazzy**).
+
+## Zakres
+
+1. Wiążemy **wyłącznie** publiczne API `rclcpp`. Nie rozszerzamy jego
+   funkcjonalności: żadnych dodatkowych metod, helperów ani zachowań, których
+   nie ma w `rclcpp`.
+2. Pakiety spoza `rclcpp` (`rclcpp_action`, `rclcpp_components`,
+   `rclcpp_lifecycle`) są poza zakresem 1.0.
+3. Elementy czysto C++ (szablony metaprogramowania, alokatory, `*_SharedPtr`,
+   makra `*_STREAM`) oznaczamy w `ROADMAP.md` jako `n/d` i podajemy
+   odpowiednik w Ruby lub uzasadnienie.
+4. Pokrycie 100% w wersji 1.0 = każdy wiersz tabeli w `ROADMAP.md` ma status
+   `✅` albo `n/d`.
+
+## Architektura
+
+- `ext/rbros2/` — rozszerzenie natywne C++17 (Ruby C API, bez Rice/FFI).
+  Jeden plik `.cpp` na klasę `rclcpp`, wspólne narzędzia w `rbros2.hpp`.
+- Obiekty `rclcpp` przechowywane jako `std::shared_ptr` w `TypedData`
+  (`RbROS2::Wrap<T>`), zwalniane przez GC Ruby.
+- Wyjątki C++ zamieniane na wyjątki Ruby (`RbROS2::Error` i podklasy) w
+  makrze `RBROS2_GUARD`. Wyjątek C++ nigdy nie może przejść przez ramkę Ruby.
+- Operacje blokujące (`sleep_for`, `spin`, czekanie) zwalniają GVL
+  (`rb_thread_call_without_gvl`).
+- Callbacki Ruby nie mogą być wywoływane z wątków C++ bez GVL.
+- `lib/rbros2/*.rb` — cienka warstwa Ruby: wartości domyślne argumentów,
+  rdoc, konwersje symboli. Bez logiki biznesowej.
+
+## Nazewnictwo (C++ → Ruby)
+
+| Reguła | C++ | Ruby |
+| --- | --- | --- |
+| przestrzeń nazw | `rclcpp::` | `RbROS2::` |
+| getter `get_x()` | `get_name()` | `name` |
+| setter `set_x(v)` | `set_level(l)` | `level=` |
+| predykat `is_x()` / `bool` | `is_valid()`, `ok()` | `valid?`, `ok?` |
+| enum | `Logger::Level::Info` | `:info` |
+| nazwy metod | `snake_case` | bez zmian |
+| `std::chrono` / `Duration` | `std::chrono::nanoseconds` | `RbROS2::Duration` |
+| `argc/argv` | `int, char**` | `Array<String>` |
+| `nullptr` (domyślny kontekst) | `nullptr` | `nil` |
+
+## Jakość kodu
+
+- `rubocop` bez wyjątków (`bundle exec rake rubocop`), konfiguracja w
+  `.rubocop.yml`; styl: Ruby Style Guide, `frozen_string_literal`,
+  krótkie metody, argumenty słownikowe dla opcji.
+- Każda publiczna klasa/metoda ma komentarz **rdoc** (także metody natywne —
+  dokumentowane w `lib/rbros2/*.rb` dyrektywą `##` + `:method:`).
+- Testy jednostkowe: **Minitest** w `test/`, jeden plik na klasę.
+  Testy uruchamiamy **raz dla nowego kodu** (`rake test TEST=...`),
+  nie powtarzamy pełnego zestawu bez potrzeby.
+- Kod C++: C++17, bez ostrzeżeń `-Wall -Wextra`.
+
+## Środowisko
+
+- Wymagane: ROS 2 Jazzy (`/opt/ros/jazzy` lub `AMENT_PREFIX_PATH`), Ruby ≥ 3.1.
+- Budowa: `source /opt/ros/jazzy/setup.bash && rake compile`.
+- Testy: `rake test`, lint: `rake rubocop`, dokumentacja: `rake rdoc`.
+
+## Praca z Claude
+
+- Oszczędzanie tokenów: zmiany przyrostowe, bez czytania całych plików gdy
+  wystarczy fragment, bez powtarzania testów dla niezmienionego kodu.
+- Po każdej wersji aktualizować status w `ROADMAP.md`.

@@ -1,0 +1,7 @@
+/tmp/
+/doc/
+/pkg/
+/lib/rbros2/*.so
+/Gemfile.lock
+/.bundle/
+/log/

@@ -1,0 +1,329 @@
+# ROADMAP — RbROS2 (bindingi Ruby do `rclcpp`, ROS 2 Jazzy)
+
+Legenda statusu: `✅` zrobione, `⬜` zaplanowane, `n/d` nie dotyczy Ruby
+(uzasadnienie w kolumnie Ruby). Wersja 1.0 = 100% wierszy `✅` lub `n/d`.
+Zasady nazewnictwa: `KNOWLEDGE.md`.
+
+## Milestones
+
+| Wersja | Milestone | Zakres | Pokrycie (narastająco) |
+| --- | --- | --- | --- |
+| 0.1.0 | **Core** | init/shutdown, Context, InitOptions, NodeOptions, Node (podstawy), Logger i logowanie, Duration, Time, Clock | ~15% |
+| 0.2.0 | **Topics** | wiadomości (dynamiczny typesupport introspection), Publisher, Subscription, QoS, spin, Timer, Rate | ~35% |
+| 0.3.0 | **Services** | Service, Client, QoS serwisów | ~45% |
+| 0.4.0 | **Parameters** | Parameter, ParameterValue, parametry węzła, callbacki, klienci parametrów, ParameterEventHandler | ~60% |
+| 0.5.0 | **Executors & Graph** | Executory, CallbackGroup, API grafu ROS | ~72% |
+| 0.6.0 | **Low level** | WaitSet, GuardCondition, zdarzenia QoS, MessageInfo, LoanedMessage, serializacja, Generic* | ~85% |
+| 0.7.0 | **Time & introspection** | TimeSource, jump callbacks, statystyki topiców, content filter, network flow, introspekcja serwisów | ~93% |
+| 0.8.0 | **Completeness** | interfejsy węzła (`node_interfaces`), sub-node, warianty makr logowania, wyjątki | ~98% |
+| 0.9.0 | **API freeze** | zamrożenie API, pełne rdoc, testy integracyjne, wydajność | 100% (beta) |
+| 1.0.0 | **Stable** | 100% API `rclcpp`, stabilne API gemu | 100% |
+
+## Tabela funkcji: `rclcpp` → gem Ruby
+
+### 0.1.0 — Core
+
+| rclcpp (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `rclcpp::init(argc, argv, init_options, signal_handler_options)` | `RbROS2.init(argv = [], init_options: nil, signal_handler_options: :all)` | ✅ |
+| `rclcpp::init_and_remove_ros_arguments(argc, argv, init_options)` | `RbROS2.init_and_remove_ros_arguments(argv, init_options: nil)` | ✅ |
+| `rclcpp::remove_ros_arguments(argc, argv)` | `RbROS2.remove_ros_arguments(argv)` | ✅ |
+| `rclcpp::shutdown(context, reason)` | `RbROS2.shutdown(context = nil, reason = ...)` | ✅ |
+| `rclcpp::ok(context)` | `RbROS2.ok?(context = nil)` | ✅ |
+| `rclcpp::on_shutdown(callback, context)` | `RbROS2.on_shutdown(context = nil) { }` | ⬜ 0.5 (wymaga bezpiecznych callbacków z wątków C++) |
+| `rclcpp::sleep_for(nanoseconds, context)` | `RbROS2.sleep_for(duration, context = nil)` | ✅ |
+| `rclcpp::install_signal_handlers(options)` | `RbROS2.install_signal_handlers(options = :all)` | ✅ |
+| `rclcpp::uninstall_signal_handlers()` | `RbROS2.uninstall_signal_handlers` | ✅ |
+| `rclcpp::signal_handlers_installed()` | `RbROS2.signal_handlers_installed?` | ✅ |
+| `rclcpp::get_current_signal_handler_options()` | `RbROS2.current_signal_handler_options` | ✅ |
+| `rclcpp::SignalHandlerOptions` | symbole `:all`, `:sigint`, `:sigterm`, `:none` | ✅ |
+| `rclcpp::add_will_overflow` / `add_will_underflow` / `sub_will_overflow` / `sub_will_underflow` | n/d — `Integer` w Ruby nie przepełnia się | n/d |
+| `rclcpp::get_c_string` / `get_c_vector_string` | n/d — konwersja `String` wykonywana wewnętrznie | n/d |
+| `rclcpp::to_string(T)` | n/d — `#to_s` | n/d |
+| `rclcpp::contexts::get_global_default_context()` | `RbROS2::Context.global_default` | ✅ |
+| `Context::Context()` | `RbROS2::Context.new` | ✅ |
+| `Context::init(argc, argv, init_options)` | `Context#init(argv = [], init_options = nil)` | ✅ |
+| `Context::is_valid()` | `Context#valid?` | ✅ |
+| `Context::get_init_options()` | `Context#init_options` | ✅ |
+| `Context::get_domain_id()` | `Context#domain_id` | ✅ |
+| `Context::shutdown_reason()` | `Context#shutdown_reason` | ✅ |
+| `Context::shutdown(reason)` | `Context#shutdown(reason)` | ✅ |
+| `Context::sleep_for(nanoseconds)` | `Context#sleep_for(duration)` | ✅ |
+| `Context::interrupt_all_sleep_for()` | `Context#interrupt_all_sleep_for` | ✅ |
+| `Context::on_shutdown(callback)` | `Context#on_shutdown { }` | ⬜ 0.5 |
+| `Context::add_on_shutdown_callback` / `remove_on_shutdown_callback` | `Context#add_on_shutdown_callback { }` / `#remove_on_shutdown_callback(handle)` | ⬜ 0.5 |
+| `Context::add_pre_shutdown_callback` / `remove_pre_shutdown_callback` | `Context#add_pre_shutdown_callback { }` / `#remove_pre_shutdown_callback(handle)` | ⬜ 0.5 |
+| `Context::get_on_shutdown_callbacks` / `get_pre_shutdown_callbacks` | `Context#on_shutdown_callbacks` / `#pre_shutdown_callbacks` | ⬜ 0.5 |
+| `Context::get_rcl_context()` / `get_sub_context<T>()` | n/d — wskaźniki rcl/C++ niedostępne w Ruby | n/d |
+| `InitOptions::InitOptions()` | `RbROS2::InitOptions.new` | ✅ |
+| `InitOptions::auto_initialize_logging()` / `(bool)` | `InitOptions#auto_initialize_logging?` / `#auto_initialize_logging=` | ✅ |
+| `InitOptions::shutdown_on_signal` | `InitOptions#shutdown_on_signal` / `#shutdown_on_signal=` | ✅ |
+| `InitOptions::set_domain_id(id)` / `get_domain_id()` | `InitOptions#domain_id=` / `#domain_id` | ✅ |
+| `InitOptions::use_default_domain_id()` | `InitOptions#use_default_domain_id` | ✅ |
+| `InitOptions::get_rcl_init_options()` | n/d — struktura rcl | n/d |
+| `NodeOptions::NodeOptions()` | `RbROS2::NodeOptions.new` | ✅ |
+| `NodeOptions::context()` / `(ctx)` | `NodeOptions#context` / `#context=` | ✅ |
+| `NodeOptions::arguments()` / `(args)` | `NodeOptions#arguments` / `#arguments=` | ✅ |
+| `NodeOptions::use_global_arguments()` / `(bool)` | `NodeOptions#use_global_arguments?` / `=` | ✅ |
+| `NodeOptions::enable_rosout()` / `(bool)` | `NodeOptions#enable_rosout?` / `=` | ✅ |
+| `NodeOptions::use_intra_process_comms()` / `(bool)` | `NodeOptions#use_intra_process_comms?` / `=` | ✅ |
+| `NodeOptions::enable_topic_statistics()` / `(bool)` | `NodeOptions#enable_topic_statistics?` / `=` | ✅ |
+| `NodeOptions::start_parameter_services()` / `(bool)` | `NodeOptions#start_parameter_services?` / `=` | ✅ |
+| `NodeOptions::start_parameter_event_publisher()` / `(bool)` | `NodeOptions#start_parameter_event_publisher?` / `=` | ✅ |
+| `NodeOptions::use_clock_thread()` / `(bool)` | `NodeOptions#use_clock_thread?` / `=` | ✅ |
+| `NodeOptions::enable_logger_service()` / `(bool)` | `NodeOptions#enable_logger_service?` / `=` | ✅ |
+| `NodeOptions::allow_undeclared_parameters()` / `(bool)` | `NodeOptions#allow_undeclared_parameters?` / `=` | ✅ |
+| `NodeOptions::automatically_declare_parameters_from_overrides()` / `(bool)` | `NodeOptions#automatically_declare_parameters_from_overrides?` / `=` | ✅ |
+| `NodeOptions::clock_type()` / `(type)` | `NodeOptions#clock_type` / `=` | ✅ |
+| `NodeOptions::parameter_overrides()` / `append_parameter_override()` | `NodeOptions#parameter_overrides` / `#append_parameter_override(name, value)` | ⬜ 0.4 |
+| `NodeOptions::clock_qos()` / `parameter_event_qos()` / `rosout_qos()` | `NodeOptions#clock_qos` / `#parameter_event_qos` / `#rosout_qos` (+ `=`) | ⬜ 0.2 |
+| `NodeOptions::parameter_event_publisher_options()` | `NodeOptions#parameter_event_publisher_options` / `=` | ⬜ 0.4 |
+| `NodeOptions::allocator()` / `get_rcl_node_options()` | n/d — alokator/struktura C++ | n/d |
+| `Node::Node(name, namespace, options)` | `RbROS2::Node.new(name, namespace = '', options: nil)` | ✅ |
+| `Node::get_name()` | `Node#name` | ✅ |
+| `Node::get_namespace()` | `Node#namespace` | ✅ |
+| `Node::get_fully_qualified_name()` | `Node#fully_qualified_name` | ✅ |
+| `Node::get_logger()` | `Node#logger` | ✅ |
+| `Node::get_clock()` | `Node#clock` | ✅ |
+| `Node::now()` | `Node#now` | ✅ |
+| `Node::get_node_options()` | `Node#node_options` | ✅ |
+| `Node::get_sub_namespace()` | `Node#sub_namespace` | ✅ |
+| `Node::get_effective_namespace()` | `Node#effective_namespace` | ✅ |
+| `Node::create_sub_node(sub_namespace)` | `Node#create_sub_node(sub_namespace)` | ✅ |
+| `rclcpp::get_logger(name)` | `RbROS2.get_logger(name)` | ✅ |
+| `rclcpp::get_node_logger(rcl_node)` | n/d — użyj `Node#logger` (wskaźnik rcl) | n/d |
+| `rclcpp::get_logging_directory()` | `RbROS2.logging_directory` | ✅ |
+| `Logger::get_name()` | `Logger#name` | ✅ |
+| `Logger::get_child(suffix)` | `Logger#get_child(suffix)` | ✅ |
+| `Logger::set_level(level)` | `Logger#level=` (`:unset`, `:debug`, `:info`, `:warn`, `:error`, `:fatal`) | ✅ |
+| `Logger::get_effective_level()` | `Logger#effective_level` | ✅ |
+| `RCLCPP_DEBUG/INFO/WARN/ERROR/FATAL(logger, ...)` | `Logger#debug/info/warn/error/fatal(message)` | ✅ |
+| `Duration::Duration(seconds, nanoseconds)` | `RbROS2::Duration.new(seconds, nanoseconds = 0)` | ✅ |
+| `Duration::from_seconds(s)` / `from_nanoseconds(ns)` | `Duration.from_seconds(s)` / `.from_nanoseconds(ns)` | ✅ |
+| `Duration::nanoseconds()` / `seconds()` | `Duration#nanoseconds` / `#seconds` | ✅ |
+| `Duration::max()` | `Duration.max` | ✅ |
+| `Duration::operator+ - * == != < <= > >=` | `Duration#+ - *`, `Comparable` (`<=>`) | ✅ |
+| `Duration::to_chrono<T>()` / `to_rmw_time()` | n/d — typy C++ | n/d |
+| `Duration::operator builtin_interfaces::msg::Duration` / `Duration(msg)` | `Duration#to_msg` / `Duration.from_msg(msg)` | ⬜ 0.2 |
+| `Time::Time(seconds, nanoseconds, clock_type)` | `RbROS2::Time.new(seconds = 0, nanoseconds = 0, clock_type = :system_time)` | ✅ |
+| `Time::nanoseconds()` / `seconds()` | `Time#nanoseconds` / `#seconds` | ✅ |
+| `Time::get_clock_type()` | `Time#clock_type` | ✅ |
+| `Time::max(clock_type)` | `Time.max(clock_type = :system_time)` | ✅ |
+| `Time::operator+ -` / porównania | `Time#+`, `Time#-`, `Comparable` | ✅ |
+| `Time::operator builtin_interfaces::msg::Time` / `Time(msg)` | `Time#to_msg` / `Time.from_msg(msg)` | ⬜ 0.2 |
+| `Clock::Clock(clock_type)` | `RbROS2::Clock.new(clock_type = :system_time)` | ✅ |
+| `Clock::now()` | `Clock#now` | ✅ |
+| `Clock::get_clock_type()` | `Clock#clock_type` | ✅ |
+| `Clock::ros_time_is_active()` | `Clock#ros_time_is_active?` | ✅ |
+| `Clock::sleep_until(until, context)` | `Clock#sleep_until(time, context = nil)` | ✅ |
+| `Clock::sleep_for(rel_time, context)` | `Clock#sleep_for(duration, context = nil)` | ✅ |
+| `Clock::started()` | `Clock#started?` | ✅ |
+| `Clock::wait_until_started(context)` / `(timeout, context, wait_tick_ns)` | `Clock#wait_until_started(timeout = nil, context = nil)` | ✅ |
+| `Clock::cancel_sleep_or_wait()` | `Clock#cancel_sleep_or_wait` | ✅ |
+| `Clock::create_jump_callback(pre, post, threshold)` | `Clock#create_jump_callback(threshold, pre:, post:)` | ⬜ 0.7 |
+| `Clock::get_clock_handle()` / `get_clock_mutex()` | n/d — wskaźnik rcl / mutex C++ | n/d |
+
+### 0.2.0 — Topics
+
+| rclcpp (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `Node::create_publisher<MsgT>(topic, qos, options)` | `Node#create_publisher(msg_type, topic, qos, options: nil)` | ⬜ |
+| `Node::create_subscription<MsgT>(topic, qos, callback, options)` | `Node#create_subscription(msg_type, topic, qos, options: nil) { \|msg\| }` | ⬜ |
+| `Node::create_wall_timer(period, callback, group)` | `Node#create_wall_timer(period, group = nil) { }` | ⬜ |
+| `Node::create_timer(period, callback, group)` | `Node#create_timer(period, group = nil) { }` | ⬜ |
+| `rclcpp::create_timer(node, clock, period, callback)` | `RbROS2.create_timer(node, clock, period) { }` | ⬜ |
+| `Publisher::publish(msg)` | `Publisher#publish(msg)` | ⬜ |
+| `Publisher::get_topic_name()` | `Publisher#topic_name` | ⬜ |
+| `Publisher::get_subscription_count()` | `Publisher#subscription_count` | ⬜ |
+| `Publisher::get_intra_process_subscription_count()` | `Publisher#intra_process_subscription_count` | ⬜ |
+| `Publisher::get_actual_qos()` | `Publisher#actual_qos` | ⬜ |
+| `Publisher::assert_liveliness()` | `Publisher#assert_liveliness` | ⬜ |
+| `Publisher::get_gid()` | `Publisher#gid` | ⬜ |
+| `Publisher::get_queue_size()` | `Publisher#queue_size` | ⬜ |
+| `Publisher::is_durability_transient_local()` | `Publisher#durability_transient_local?` | ⬜ |
+| `Publisher::wait_for_all_acked(timeout)` | `Publisher#wait_for_all_acked(timeout = nil)` | ⬜ |
+| `Publisher::get_publisher_handle()` | n/d — wskaźnik rcl | n/d |
+| `PublisherOptions` / `SubscriptionOptions` (pola) | `PublisherOptions` / `SubscriptionOptions` (atrybuty) | ⬜ |
+| `Subscription::get_topic_name()` | `Subscription#topic_name` | ⬜ |
+| `Subscription::get_actual_qos()` | `Subscription#actual_qos` | ⬜ |
+| `Subscription::get_publisher_count()` | `Subscription#publisher_count` | ⬜ |
+| `Subscription::take(msg, info)` | `Subscription#take` → `[msg, message_info]` lub `nil` | ⬜ |
+| `Subscription::is_serialized()` | `Subscription#serialized?` | ⬜ |
+| `Subscription::get_subscription_handle()` | n/d — wskaźnik rcl | n/d |
+| `QoS::QoS(depth)` / `QoS(history_policy)` | `RbROS2::QoS.new(depth)` / `QoS.new(:keep_all)` | ⬜ |
+| `KeepLast(depth)` / `KeepAll()` | `RbROS2::KeepLast.new(depth)` / `RbROS2::KeepAll.new` | ⬜ |
+| `QoS::keep_last/keep_all/reliable/best_effort/durability_volatile/transient_local` | identyczne nazwy metod (zwracają `self`) | ⬜ |
+| `QoS::history/reliability/durability/liveliness(...)` | `QoS#history(v = nil)` itd. (getter/setter jak w C++) | ⬜ |
+| `QoS::deadline/lifespan/liveliness_lease_duration/avoid_ros_namespace_conventions` | identyczne nazwy metod | ⬜ |
+| `QoS::depth()` / `get_rmw_qos_profile()` | `QoS#depth` / n/d | ⬜ |
+| `SensorDataQoS`, `ParametersQoS`, `ServicesQoS`, `ParameterEventsQoS`, `RosoutQoS`, `SystemDefaultsQoS`, `ClockQoS`, `BestAvailableQoS` | klasy o tych samych nazwach | ⬜ |
+| `rclcpp::qos_check_compatible(pub, sub)` | `RbROS2.qos_check_compatible(pub_qos, sub_qos)` | ⬜ |
+| `rclcpp::spin(node)` | `RbROS2.spin(node)` | ⬜ |
+| `rclcpp::spin_some(node)` | `RbROS2.spin_some(node)` | ⬜ |
+| `rclcpp::spin_all(node, max_duration)` | `RbROS2.spin_all(node, max_duration)` | ⬜ |
+| `rclcpp::spin_until_future_complete(node, future, timeout)` | `RbROS2.spin_until_future_complete(node, future, timeout = nil)` | ⬜ |
+| `rclcpp::FutureReturnCode` | `:success`, `:interrupted`, `:timeout` | ⬜ |
+| `TimerBase::cancel()` / `reset()` | `Timer#cancel` / `#reset` | ⬜ |
+| `TimerBase::is_canceled()` / `is_ready()` / `is_steady()` | `Timer#canceled?` / `#ready?` / `#steady?` | ⬜ |
+| `TimerBase::time_until_trigger()` | `Timer#time_until_trigger` | ⬜ |
+| `TimerBase::get_clock()` | `Timer#clock` | ⬜ |
+| `TimerBase::call()` / `execute_callback()` | `Timer#call` / `#execute_callback` | ⬜ |
+| `TimerBase::set_on_reset_callback()` / `clear_on_reset_callback()` | `Timer#on_reset { }` / `#clear_on_reset_callback` | ⬜ |
+| `Rate::Rate(rate, clock)` / `WallRate` | `RbROS2::Rate.new(rate, clock = nil)` / `WallRate.new(rate)` | ⬜ |
+| `Rate::sleep()` / `reset()` / `period()` / `get_type()` / `is_steady()` | `Rate#sleep` / `#reset` / `#period` / `#type` / `#steady?` | ⬜ |
+| `rclcpp::expand_topic_or_service_name(name, node, ns, is_service)` | `RbROS2.expand_topic_or_service_name(name, node_name, ns, service: false)` | ⬜ |
+| Typy wiadomości (`rosidl` typesupport) | `RbROS2::Message.load('std_msgs/msg/String')` (introspection, bez generacji kodu) | ⬜ |
+
+### 0.3.0 — Services
+
+| rclcpp (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `Node::create_service<SrvT>(name, callback, qos, group)` | `Node#create_service(srv_type, name, qos: nil, group: nil) { \|req, res\| }` | ⬜ |
+| `Node::create_client<SrvT>(name, qos, group)` | `Node#create_client(srv_type, name, qos: nil, group: nil)` | ⬜ |
+| `ServiceBase::get_service_name()` | `Service#service_name` | ⬜ |
+| `Service::send_response(header, response)` | `Service#send_response(header, response)` | ⬜ |
+| `Service::take_request(request, header)` | `Service#take_request` | ⬜ |
+| `ServiceBase::get_request_subscription_actual_qos()` / `get_response_publisher_actual_qos()` | `Service#request_subscription_actual_qos` / `#response_publisher_actual_qos` | ⬜ |
+| `ServiceBase::set_on_new_request_callback()` / `clear_on_new_request_callback()` | `Service#on_new_request { }` / `#clear_on_new_request_callback` | ⬜ |
+| `ClientBase::wait_for_service(timeout)` | `Client#wait_for_service(timeout = nil)` | ⬜ |
+| `ClientBase::service_is_ready()` | `Client#service_is_ready?` | ⬜ |
+| `ClientBase::get_service_name()` | `Client#service_name` | ⬜ |
+| `Client::async_send_request(request, callback)` | `Client#async_send_request(request) { \|future\| }` → `Future` | ⬜ |
+| `Client::remove_pending_request(id)` | `Client#remove_pending_request(id)` | ⬜ |
+| `Client::prune_pending_requests()` / `prune_requests_older_than(time)` | `Client#prune_pending_requests` / `#prune_requests_older_than(time)` | ⬜ |
+| `Client::take_response(response, header)` | `Client#take_response` | ⬜ |
+| `ClientBase::get_request_publisher_actual_qos()` / `get_response_subscription_actual_qos()` | `Client#request_publisher_actual_qos` / `#response_subscription_actual_qos` | ⬜ |
+| `ClientBase::set_on_new_response_callback()` / `clear_on_new_response_callback()` | `Client#on_new_response { }` / `#clear_on_new_response_callback` | ⬜ |
+| `std::shared_future` (`FutureAndRequestId`) | `RbROS2::Future` (`#get`, `#wait_for`, `#valid?`, `#request_id`) | ⬜ |
+| `Service::get_service_handle()` / `Client::get_client_handle()` | n/d — wskaźniki rcl | n/d |
+
+### 0.4.0 — Parameters
+
+| rclcpp (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `Node::declare_parameter(name, default, descriptor, ignore_override)` | `Node#declare_parameter(name, default = nil, descriptor: nil, ignore_override: false)` | ⬜ |
+| `Node::declare_parameters(namespace, map)` | `Node#declare_parameters(namespace, hash)` | ⬜ |
+| `Node::undeclare_parameter(name)` | `Node#undeclare_parameter(name)` | ⬜ |
+| `Node::has_parameter(name)` | `Node#has_parameter?(name)` | ⬜ |
+| `Node::set_parameter(p)` / `set_parameters(v)` / `set_parameters_atomically(v)` | `Node#set_parameter(p)` / `#set_parameters(list)` / `#set_parameters_atomically(list)` | ⬜ |
+| `Node::get_parameter(name)` / `get_parameter_or(name, alt)` | `Node#get_parameter(name)` / `#get_parameter_or(name, alternative)` | ⬜ |
+| `Node::get_parameters(names)` / `get_parameters(prefix, map)` | `Node#get_parameters(names_or_prefix)` | ⬜ |
+| `Node::describe_parameter(s)` / `get_parameter_types` / `list_parameters` | `Node#describe_parameter(s)` / `#get_parameter_types` / `#list_parameters(prefixes, depth)` | ⬜ |
+| `Node::add_pre_set_parameters_callback` / `remove_pre_set_parameters_callback` | `Node#add_pre_set_parameters_callback { }` / `#remove_pre_set_parameters_callback(h)` | ⬜ |
+| `Node::add_on_set_parameters_callback` / `remove_on_set_parameters_callback` | `Node#add_on_set_parameters_callback { }` / `#remove_on_set_parameters_callback(h)` | ⬜ |
+| `Node::add_post_set_parameters_callback` / `remove_post_set_parameters_callback` | `Node#add_post_set_parameters_callback { }` / `#remove_post_set_parameters_callback(h)` | ⬜ |
+| `Parameter::Parameter(name, value)` | `RbROS2::Parameter.new(name, value)` | ⬜ |
+| `Parameter::get_name/get_type/get_type_name/get_parameter_value` | `Parameter#name/#type/#type_name/#parameter_value` | ⬜ |
+| `Parameter::as_bool/as_int/as_double/as_string/as_byte_array/as_bool_array/as_integer_array/as_double_array/as_string_array` | identyczne nazwy metod | ⬜ |
+| `Parameter::value_to_string()` / `to_parameter_msg()` / `from_parameter_msg()` / `get_value_message()` | `Parameter#value_to_string` / `#to_parameter_msg` / `.from_parameter_msg` / `#value_message` | ⬜ |
+| `ParameterValue::get_type()` / `get<T>()` / `to_value_msg()` | `ParameterValue#type` / `#get` / `#to_value_msg` | ⬜ |
+| `rclcpp::ParameterType`, `to_string(ParameterType)` | symbole `:bool`, `:integer`, … / n/d | ⬜ |
+| `AsyncParametersClient` (get/set/set_atomically/delete/load/list/describe/get_types, `on_parameter_event`, `wait_for_service`, `service_is_ready`) | `RbROS2::AsyncParametersClient` — identyczne nazwy | ⬜ |
+| `SyncParametersClient` (j.w. + `has_parameter`, `get_parameter`) | `RbROS2::SyncParametersClient` — identyczne nazwy | ⬜ |
+| `ParameterEventHandler::add_parameter_callback` / `remove_parameter_callback` | `ParameterEventHandler#add_parameter_callback(name, node_name = '') { }` / `#remove_parameter_callback(h)` | ⬜ |
+| `ParameterEventHandler::add_parameter_event_callback` / `remove_parameter_event_callback` | `ParameterEventHandler#add_parameter_event_callback { }` / `#remove_parameter_event_callback(h)` | ⬜ |
+| `ParameterEventHandler::get_parameter_from_event` / `get_parameters_from_event` | `ParameterEventHandler.get_parameter_from_event` / `.get_parameters_from_event` | ⬜ |
+| `ParameterEventsFilter::get_events()` | `ParameterEventsFilter#events` | ⬜ |
+| `ParameterService` | `RbROS2::ParameterService.new(node)` | ⬜ |
+| `rclcpp::parameter_map_from_yaml_file` / `parameters_from_map` / `parameter_value_from` | `RbROS2.parameter_map_from_yaml_file(path)` / `.parameters_from_map` / `.parameter_value_from` | ⬜ |
+
+### 0.5.0 — Executors & Graph
+
+| rclcpp (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `executors::SingleThreadedExecutor` / `MultiThreadedExecutor(opts, threads)` / `StaticSingleThreadedExecutor` / `experimental::EventsExecutor` | `RbROS2::Executors::SingleThreaded` / `MultiThreaded.new(threads)` / `StaticSingleThreaded` / `Events` | ⬜ |
+| `ExecutorOptions` | `RbROS2::ExecutorOptions` | ⬜ |
+| `Executor::add_node` / `remove_node` | `Executor#add_node(node)` / `#remove_node(node)` | ⬜ |
+| `Executor::add_callback_group` / `remove_callback_group` | `Executor#add_callback_group(group, node)` / `#remove_callback_group(group)` | ⬜ |
+| `Executor::get_all_callback_groups` / `get_manually_added_callback_groups` / `get_automatically_added_callback_groups_from_nodes` | `Executor#all_callback_groups` / `#manually_added_callback_groups` / `#automatically_added_callback_groups_from_nodes` | ⬜ |
+| `Executor::spin` / `spin_some` / `spin_all` / `spin_once` | identyczne nazwy | ⬜ |
+| `Executor::spin_node_once` / `spin_node_some` / `spin_node_all` | identyczne nazwy | ⬜ |
+| `Executor::spin_until_future_complete(future, timeout)` | identyczna nazwa | ⬜ |
+| `Executor::cancel()` / `is_spinning()` | `Executor#cancel` / `#spinning?` | ⬜ |
+| `MultiThreadedExecutor::get_number_of_threads()` | `#number_of_threads` | ⬜ |
+| `Node::create_callback_group(type, auto_add)` | `Node#create_callback_group(type, automatically_add_to_executor_with_node: true)` | ⬜ |
+| `Node::for_each_callback_group(fn)` | `Node#for_each_callback_group { \|group\| }` | ⬜ |
+| `CallbackGroup::type()` / `can_be_taken_from()` / `automatically_add_to_executor_with_node()` / `size()` | `CallbackGroup#type` / `#can_be_taken_from?` / `#automatically_add_to_executor_with_node?` / `#size` | ⬜ |
+| `CallbackGroupType` | `:mutually_exclusive`, `:reentrant` | ⬜ |
+| `rclcpp::on_shutdown`, `Context` callbacki shutdown (z 0.1) | jak w tabeli 0.1 | ⬜ |
+| `Node::get_node_names()` | `Node#node_names` | ⬜ |
+| `Node::get_topic_names_and_types()` / `get_service_names_and_types()` | `Node#topic_names_and_types` / `#service_names_and_types` | ⬜ |
+| `Node::get_service_names_and_types_by_node(name, ns)` | `Node#get_service_names_and_types_by_node(name, ns)` | ⬜ |
+| `NodeGraph::get_client_names_and_types_by_node` / `get_publisher_names_and_types_by_node` / `get_subscriber_names_and_types_by_node` | identyczne nazwy w `Node` | ⬜ |
+| `NodeGraph::get_node_names_and_namespaces()` / `get_node_names_with_enclaves()` | `Node#node_names_and_namespaces` / `#node_names_with_enclaves` | ⬜ |
+| `Node::count_publishers` / `count_subscribers` / `count_clients` / `count_services` | identyczne nazwy | ⬜ |
+| `Node::get_publishers_info_by_topic` / `get_subscriptions_info_by_topic` | identyczne nazwy → `TopicEndpointInfo` | ⬜ |
+| `TopicEndpointInfo` (node_name, node_namespace, topic_type, endpoint_type, endpoint_gid, qos_profile, topic_type_hash) | atrybuty o tych nazwach | ⬜ |
+| `Node::get_graph_event()` / `wait_for_graph_change(event, timeout)` | `Node#graph_event` / `#wait_for_graph_change(event, timeout)` | ⬜ |
+
+### 0.6.0 — Low level
+
+| rclcpp (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `WaitSet` / `StaticWaitSet` / `ThreadSafeWaitSet` | `RbROS2::WaitSet` / `StaticWaitSet` / `ThreadSafeWaitSet` | ⬜ |
+| `WaitSet::add_/remove_subscription/guard_condition/timer/client/service/waitable` | identyczne nazwy | ⬜ |
+| `WaitSet::prune_deleted_entities()` / `wait(timeout)` | identyczne nazwy | ⬜ |
+| `WaitResult::kind()` / `get_wait_set()` / `next_ready_*` | `WaitResult#kind` / `#wait_set` / `#next_ready_*` | ⬜ |
+| `GuardCondition::trigger()` / `get_context()` / `set_on_trigger_callback()` | `GuardCondition#trigger` / `#context` / `#on_trigger { }` | ⬜ |
+| `Event::check_and_clear()` / `set()` / `check()` | `Event#check_and_clear` / `#set` / `#check` | ⬜ |
+| `PublisherEventCallbacks` / `SubscriptionEventCallbacks` (deadline, liveliness, incompatible_qos, incompatible_type, matched, message_lost) | `PublisherOptions#event_callbacks` / `SubscriptionOptions#event_callbacks` (Hash bloków) | ⬜ |
+| `PublisherBase::set_on_new_qos_event_callback` / `clear_on_new_qos_event_callback` | `Publisher#on_new_qos_event(type) { }` / `#clear_on_new_qos_event_callback(type)` | ⬜ |
+| `SubscriptionBase::set_on_new_message_callback` / `clear_on_new_message_callback` | `Subscription#on_new_message { }` / `#clear_on_new_message_callback` | ⬜ |
+| `SubscriptionBase::set_on_new_qos_event_callback` / `clear_on_new_qos_event_callback` | `Subscription#on_new_qos_event(type) { }` / `#clear_on_new_qos_event_callback(type)` | ⬜ |
+| `MessageInfo::get_rmw_message_info()` | `MessageInfo` (atrybuty: `source_timestamp`, `received_timestamp`, `publisher_gid`, …) | ⬜ |
+| `Publisher::can_loan_messages()` / `borrow_loaned_message()` | `Publisher#can_loan_messages?` / `#borrow_loaned_message` | ⬜ |
+| `LoanedMessage::get()` / `is_valid()` / `release()` | `LoanedMessage#get` / `#valid?` / `#release` | ⬜ |
+| `Subscription::can_loan_messages()` | `Subscription#can_loan_messages?` | ⬜ |
+| `SerializedMessage` (`size`, `capacity`, `reserve`, `release`, `get_rcl_serialized_message`) | `SerializedMessage#size` / `#capacity` / `#reserve` / `#release` / `#to_s` | ⬜ |
+| `Serialization<T>::serialize_message` / `deserialize_message` | `RbROS2::Serialization.new(type).serialize_message(msg)` / `#deserialize_message(data)` | ⬜ |
+| `Subscription::take_serialized()` / `Publisher::publish(SerializedMessage)` | `Subscription#take_serialized` / `Publisher#publish(serialized)` | ⬜ |
+| `Node::create_generic_publisher` / `GenericPublisher::publish` / `publish_as_loaned_msg` | `Node#create_generic_publisher(topic, type, qos)` / `#publish` / `#publish_as_loaned_msg` | ⬜ |
+| `Node::create_generic_subscription` / `GenericSubscription` | `Node#create_generic_subscription(topic, type, qos) { \|serialized\| }` | ⬜ |
+| `Node::create_generic_client` / `GenericClient::async_send_request` | `Node#create_generic_client(name, type)` / `#async_send_request` | ⬜ |
+| `Waitable` (`is_ready`, `execute`, `take_data`, `add_to_wait_set`, `get_number_of_ready_*`) | `RbROS2::Waitable` (metody o tych nazwach) | ⬜ |
+| `TypeAdapter` / `adapt_type<>` | n/d — mechanizm szablonów C++ | n/d |
+
+### 0.7.0 — Time & introspection
+
+| rclcpp (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `TimeSource::attachNode` / `detachNode` | `TimeSource#attach_node(node)` / `#detach_node` | ⬜ |
+| `TimeSource::attachClock` / `detachClock` | `TimeSource#attach_clock(clock)` / `#detach_clock(clock)` | ⬜ |
+| `TimeSource::get_use_sim_time()` | `TimeSource#use_sim_time?` | ⬜ |
+| `Clock::create_jump_callback` / `JumpHandler` / `JumpThreshold` | `Clock#create_jump_callback(threshold, pre:, post:)` / `JumpHandler` / `JumpThreshold` | ⬜ |
+| `SubscriptionOptions::topic_stats_options` / `topic_statistics::SubscriptionTopicStatistics` | `SubscriptionOptions#topic_stats_options` | ⬜ |
+| `Subscription::set_content_filter(expr, params)` / `get_content_filter()` / `is_cft_enabled()` | `Subscription#set_content_filter(expr, params = [])` / `#content_filter` / `#cft_enabled?` | ⬜ |
+| `Publisher/Subscription::get_network_flow_endpoints()` / `NetworkFlowEndpoint` | `#network_flow_endpoints` / `NetworkFlowEndpoint` (atrybuty) | ⬜ |
+| `Service/Client::configure_introspection(clock, qos, state)` | `#configure_introspection(clock, qos, state)` (`:off`, `:metadata`, `:contents`) | ⬜ |
+| `NodeOptions::enable_logger_service` — serwisy `get/set_logger_levels` | (z 0.1) + test integracyjny | ⬜ |
+| `node_interfaces::NodeTypeDescriptions` (serwis `~/get_type_description`) | `Node#node_type_descriptions_interface` | ⬜ |
+
+### 0.8.0 — Completeness
+
+| rclcpp (C++) | RbROS2 (Ruby) | Status |
+| --- | --- | --- |
+| `Node::get_node_base_interface()` (+ `get_context`, `get_rcl_node_handle`, `get_default_callback_group`, `callback_group_in_node`, `get_associated_with_executor_atomic`, `get_notify_guard_condition`, `get_use_intra_process_default`, `resolve_topic_or_service_name`) | `Node#node_base_interface` (+ metody bez `get_`) | ⬜ |
+| `Node::get_node_clock_interface()` / `get_node_graph_interface()` / `get_node_logging_interface()` / `get_node_timers_interface()` / `get_node_topics_interface()` / `get_node_services_interface()` / `get_node_parameters_interface()` / `get_node_time_source_interface()` / `get_node_waitables_interface()` / `get_node_type_descriptions_interface()` | `Node#node_clock_interface` … `#node_type_descriptions_interface` | ⬜ |
+| `NodeLoggingInterface::get_logger_name()` | `#logger_name` | ⬜ |
+| `RCLCPP_<LEVEL>_ONCE(logger, ...)` | `Logger#<level>_once(message)` | ⬜ |
+| `RCLCPP_<LEVEL>_EXPRESSION(logger, expr, ...)` | `Logger#<level>_expression(expression, message)` | ⬜ |
+| `RCLCPP_<LEVEL>_FUNCTION(logger, fn, ...)` | `Logger#<level>_function(callable, message)` | ⬜ |
+| `RCLCPP_<LEVEL>_SKIPFIRST(logger, ...)` | `Logger#<level>_skipfirst(message)` | ⬜ |
+| `RCLCPP_<LEVEL>_THROTTLE(logger, clock, ms, ...)` | `Logger#<level>_throttle(clock, duration_ms, message)` | ⬜ |
+| `RCLCPP_<LEVEL>_SKIPFIRST_THROTTLE(logger, clock, ms, ...)` | `Logger#<level>_skipfirst_throttle(clock, duration_ms, message)` | ⬜ |
+| `RCLCPP_<LEVEL>_STREAM*` (wszystkie warianty) | n/d — w Ruby interpolacja `String`; odpowiada wariantowi bez `_STREAM` | n/d |
+| `exceptions::RCLError`, `RCLBadAlloc`, `RCLInvalidArgument`, `RCLInvalidROSArgsError`, `UnknownROSArgsError` | `RbROS2::RCLError` i podklasy o tych nazwach | ⬜ |
+| `exceptions::InvalidNodeNameError`, `InvalidNamespaceError`, `InvalidTopicNameError`, `InvalidServiceNameError`, `NameValidationError` | klasy o tych nazwach | ⬜ |
+| `exceptions::ParameterNotDeclaredException`, `ParameterAlreadyDeclaredException`, `InvalidParameterValueException`, `InvalidParameterTypeException`, `ParameterUninitializedException`, `ParameterModifiedInCallbackException`, `ParameterImmutableException` | klasy o tych nazwach | ⬜ |
+| `exceptions::InvalidEventError`, `EventNotRegisteredError`, `InvalidParametersException`, `InvalidQosOverridesException`, `UnsupportedEventTypeException`, `QoSCheckCompatibleException` | klasy o tych nazwach | ⬜ |
+| `QosOverridingOptions` / `QosPolicyKind` | `RbROS2::QosOverridingOptions` / symbole | ⬜ |
+| `rclcpp::ok`, `rclcpp::shutdown` z wieloma kontekstami (testy) | — | ⬜ |
+
+### 0.9.0 / 1.0.0
+
+| Zadanie | Status |
+| --- | --- |
+| Zamrożenie API, przegląd nazw względem `KNOWLEDGE.md` | ⬜ |
+| 100% rdoc, przykłady w `examples/` | ⬜ |
+| Testy integracyjne pub/sub/serwis między procesami | ⬜ |
+| Publikacja gemu 1.0.0 (wszystkie wiersze `✅` / `n/d`) | ⬜ |

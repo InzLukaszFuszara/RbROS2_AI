@@ -1,0 +1,20 @@
+plugins:
+  - rubocop-minitest
+  - rubocop-rake
+
+AllCops:
+  TargetRubyVersion: 3.1
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - 'tmp/**/*'
+    - 'vendor/**/*'
+    - 'doc/**/*'
+
+Style/GlobalVars:
+  Exclude:
+    - 'ext/**/extconf.rb'
+
+# Classes defined natively are reopened only to carry rdoc comments.
+Lint/EmptyClass:
+  AllowComments: true
