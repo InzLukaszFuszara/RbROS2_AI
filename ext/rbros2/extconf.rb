@@ -23,8 +23,16 @@ $CXXFLAGS << if msvc
                ' -std=c++17 -Wall -Wextra -Wno-unused-parameter'
              end
 
-%w[rclcpp rcl rcutils rcpputils rosidl_runtime_c statistics_msgs__rosidl_typesupport_cpp].each do |lib|
+%w[rclcpp rclcpp_action rcl rcl_action rcutils rcpputils rosidl_runtime_c
+   statistics_msgs__rosidl_typesupport_cpp].each do |lib|
   abort "missing ROS 2 library: #{lib} (source the ROS 2 setup script first)" unless have_library(lib)
 end
+
+# rclcpp_action::GenericClient was backported to Jazzy in rclcpp_action 28.1.18.
+generic_client = 'rclcpp_action/rclcpp_action/create_generic_client.hpp'
+found = ENV.fetch('AMENT_PREFIX_PATH', default_prefix).split(File::PATH_SEPARATOR).any? do |prefix|
+  File.exist?(File.join(prefix.tr('\\', '/'), 'include', generic_client))
+end
+abort 'rclcpp_action >= 28.1.18 required (missing create_generic_client.hpp): update ROS 2 Jazzy' unless found
 
 create_makefile('rbros2/rbros2')

@@ -117,13 +117,24 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   każdej liczby polityk (`index_sequence`).
 - Serwis z odroczoną odpowiedzią: callback Ruby zwraca `nil`, a natywna klasa
   `Service` wtedy nie wysyła odpowiedzi (`create_service(..., defer_response: true)`).
-- Plan dla 1.x (do potwierdzenia przy implementacji):
-  - Akcje: Jazzy nie ma generycznego klienta/serwera akcji, a
-    `rclcpp_action::Client<ActionT>` / `Server<ActionT>` wymagają typu w czasie
-    kompilacji. Jak w serwisach: podklasy `rclcpp_action::ClientBase` /
-    `ServerBase` (chronione konstruktory przyjmują
-    `rosidl_action_type_support_t`, ładowany z biblioteki typesupport) i własny
-    uchwyt celu na `ServerGoalHandleBase`.
+- Akcje (1.1, `action*.cpp`): typ akcji ładowany w czasie działania
+  (`ActionType`: symbol `rosidl_typesupport_cpp__get_action_type_support_handle__*`
+  z biblioteki typesupport i klasy `Message` dla `Goal`/`Result`/`Feedback` oraz
+  wiadomości protokołu `*_SendGoal_*`, `*_GetResult_*`, `*_FeedbackMessage`;
+  przesunięcia pól liczone raz). Serwer: podklasa `rclcpp_action::ServerBase`
+  robiąca to co `Server<ActionT>` na buforach introspekcji; uchwyt celu:
+  podklasa `ServerGoalHandleBase` (jak `ServerGoalHandle<ActionT>`, destruktor
+  anuluje cel bez stanu końcowego — w Ruby przy GC). Klienci: `Client` i
+  `GenericClient` w Ruby to oba `rclcpp_action::GenericClient` (Jazzy ≥ 28.1.18,
+  `create_generic_client`); różnią się tylko sposobem podania typu.
+  Callbacki Ruby dostają tablice (`[goal_id, goal]`), warstwa Ruby zamienia je
+  na klasy `Message`. Uwaga: `GenericClient` wywołuje callback feedbacku pod
+  własnym mutexem; przy `MultiThreadedExecutor` callback działa w wątku
+  dispatchera, więc wywołanie z niego metod tego samego klienta (np.
+  `async_cancel_goal`) zakleszczy się — w executorze jednowątkowym działa.
+  Serwer i klienci są `Waitable` (`to_waitable` w `lowlevel.cpp` przyjmuje też
+  je); wynik `take_data` to nieprzezroczysty `Action::WaitableData`.
+- Plan dla 1.2–1.3 (do potwierdzenia przy implementacji):
   - Lifecycle: `LifecyclePublisher<MessageT>` jest szablonem, więc gem ma
     własny wydawcę (generyczny wydawca + `SimpleManagedEntity`); natywna
     podklasa `LifecycleNode` przekazuje wirtualne `on_*` do metod Ruby.

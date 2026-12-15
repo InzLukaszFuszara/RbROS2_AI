@@ -5,6 +5,53 @@ All notable changes to the `rbros2` gem. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). API coverage per
 release: [ROADMAP.md](ROADMAP.md).
 
+## [1.1.0] - 2026-12-15 — Actions
+
+Public API of `rclcpp_action` (ROS 2 Jazzy): every row of the 1.1.0 table in
+`ROADMAP.md` is implemented (`✅`) or marked as not applicable (`n/d`). No
+changes to the 1.0 API.
+
+### Added
+
+- `RbROS2::ActionDefinition.load('pkg/action/Name')`: action types loaded at
+  runtime, with `Goal`, `Result` and `Feedback` message classes.
+- `RbROS2::Action.create_server` (node or node interfaces) with
+  `handle_goal:`, `handle_cancel:` and `handle_accepted:` callbacks;
+  `Action::Server` and `Action::ServerGoalHandle` (`publish_feedback`,
+  `succeed`, `abort`, `canceled`, `execute`, `goal`, `goal_id`, `canceling?`,
+  `active?`, `executing?`; a goal handle dropped without a terminal state is
+  canceled when garbage collected, as in `rclcpp_action`).
+- `RbROS2::Action.create_client` and `RbROS2::Action.create_generic_client`;
+  `Action::Client` / `Action::GenericClient` (`async_send_goal`,
+  `async_get_result`, `async_cancel_goal`, `async_cancel_all_goals`,
+  `async_cancel_goals_before`, `stop_callbacks`, `wait_for_action_server`,
+  `action_server_is_ready?`), `Action::SendGoalOptions`,
+  `Action::ClientGoalHandle` with `WrappedResult`.
+- Waitable API of servers and clients (`number_of_ready_*`, `take_data`,
+  `take_data_by_entity_id`, `execute`, `on_ready`); servers and clients can be
+  added to a `WaitSet`.
+- `Action::ServerOptions`, `Action::ClientOptions`, `Action::DefaultActionStatusQoS`,
+  `Action::GoalStatus` (with `STATUS_*`), `Action::GoalInfo`,
+  `Action.to_string(goal_id)`, `Action::Exceptions::UnknownGoalHandleError` and
+  `UnawareGoalHandleError`.
+- Examples `examples/action_server.rb` and `examples/action_client.rb`;
+  integration tests between processes and with `ros2 action send_goal`.
+
+### Changed
+
+- The native extension links `rclcpp_action` and `rcl_action` and requires
+  `rclcpp_action` 28.1.18 or newer (current ROS 2 Jazzy;
+  `rclcpp_action::GenericClient`).
+
+### Fixed
+
+- Crash at exit when an `RbROS2::Future` of a `GenericClient` (service) was
+  freed after its client: `rclcpp::GenericClient` responses use the client in
+  their deleter, so the future now keeps the client alive.
+- `[BUG] object allocation during garbage collection phase` when a destructor
+  run by the GC fired a Ruby callback (e.g. a time jump callback while a node
+  with `use_sim_time` was freed): such callbacks are skipped.
+
 ## [1.0.0] - 2026-12-15
 
 First stable release: every row of the `rclcpp` → Ruby table in
@@ -120,6 +167,7 @@ Versioning: breaking changes only in a new major version.
 - `init` / `shutdown`, `Context`, `InitOptions`, `NodeOptions`, `Node`,
   `Logger`, `Duration`, `Time`, `Clock`.
 
+[1.1.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/205e13b...v1.0.0
 [0.9.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/pull/8
 [0.8.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/pull/7

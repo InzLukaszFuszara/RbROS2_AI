@@ -19,6 +19,7 @@ require_relative 'rbros2/node_interfaces'
 require_relative 'rbros2/executor'
 require_relative 'rbros2/graph'
 require_relative 'rbros2/lowlevel'
+require_relative 'rbros2/action'
 
 # Ruby bindings for the ROS 2 C++ client library +rclcpp+.
 #

@@ -3,8 +3,9 @@
 Ruby bindings (gem `rbros2`) for the ROS 2 C++ client library
 [rclcpp](https://github.com/ros2/rclcpp). Reference distribution: ROS 2 Jazzy.
 
-Version 1.0 covers the whole public `rclcpp` API: every row of the mapping
-table in [ROADMAP.md](ROADMAP.md) is implemented or marked as not applicable
+Version 1.0 covers the whole public `rclcpp` API and version 1.1 adds
+`rclcpp_action` (action servers and clients): every row of the mapping
+tables in [ROADMAP.md](ROADMAP.md) is implemented or marked as not applicable
 to Ruby. Changes between releases: [CHANGELOG.md](CHANGELOG.md).
 
 ## Installation
@@ -17,7 +18,7 @@ source /opt/ros/jazzy/setup.bash
 gem install rbros2
 ```
 
-With Bundler: `gem 'rbros2', '~> 1.0'`. Detailed guides (including building
+With Bundler: `gem 'rbros2', '~> 1.1'`. Detailed guides (including building
 from source) are listed under [Build and installation](#build-and-installation).
 
 ## Usage
@@ -41,6 +42,19 @@ RbROS2.spin(node) # Ctrl-C to stop
 RbROS2.shutdown
 ```
 
+Actions (`rclcpp_action`):
+
+```ruby
+Fibonacci = RbROS2::ActionDefinition.load('example_interfaces/action/Fibonacci')
+client = RbROS2::Action.create_client(node, Fibonacci, 'fibonacci')
+client.wait_for_action_server
+goal = client.async_send_goal(Fibonacci::Goal.new(order: 5))
+RbROS2.spin_until_future_complete(node, goal)
+result = client.async_get_result(goal.get)
+RbROS2.spin_until_future_complete(node, result)
+result.get.result.sequence # => [0, 1, 1, 2, 3, 5]
+```
+
 ## Examples
 
 Runnable scripts in [examples/](examples) (after `source /opt/ros/jazzy/setup.bash`):
@@ -49,6 +63,7 @@ Runnable scripts in [examples/](examples) (after `source /opt/ros/jazzy/setup.ba
 | --- | --- |
 | `talker.rb` / `listener.rb` | publisher and subscription on `chatter` |
 | `add_two_ints_server.rb` / `add_two_ints_client.rb` | service server and client (`example_interfaces`) |
+| `action_server.rb` / `action_client.rb` | Fibonacci action server and client with feedback (`example_interfaces`) |
 | `parameters.rb` | declared parameter, validation callback, timer |
 | `benchmark.rb` | message conversion, pub/sub and service round-trip rates |
 

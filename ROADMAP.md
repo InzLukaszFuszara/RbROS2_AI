@@ -19,7 +19,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 0.8.0 | **Completeness** ✅ | interfejsy węzła (`node_interfaces`), warianty makr logowania, wyjątki, `QosOverridingOptions`, odroczona odpowiedź serwisu, wiele kontekstów | ~98% |
 | 0.9.0 | **API freeze** ✅ | zamrożenie API (nazwy zgodne z konwencjami Ruby), pełne rdoc, `examples/`, testy integracyjne między procesami, benchmark | 100% (beta) |
 | 1.0.0 | **Stable** | 100% API `rclcpp`, stabilne API gemu | 100% |
-| 1.1.0 | **Actions** | `rclcpp_action`: serwer i klient akcji, uchwyty celów, typy akcji ładowane w czasie działania | 100% `rclcpp` + `rclcpp_action` |
+| 1.1.0 | **Actions** ✅ | `rclcpp_action`: serwer i klient akcji, uchwyty celów, typy akcji ładowane w czasie działania | 100% `rclcpp` + `rclcpp_action` |
 | 1.2.0 | **Lifecycle** | `rclcpp_lifecycle`: `LifecycleNode`, stany i przejścia, `LifecyclePublisher`, encje zarządzane | + `rclcpp_lifecycle` |
 | 1.3.0 | **Components** | `rclcpp_components`: `ComponentManager`, `ComponentManagerIsolated`, `NodeFactory`, komponenty C++ i Ruby | + `rclcpp_components` |
 
@@ -480,64 +480,71 @@ sekcji `✅` lub `n/d`.
 
 | rclcpp_action (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| typesupport akcji (`rosidl_typesupport_cpp::get_action_type_support_handle<ActionT>()`) | wewnętrznie w `RbROS2::ActionDefinition.load` (symbol z biblioteki typesupport, jak `MessageType`) | ⬜ |
-| Typy akcji (`ActionT::Goal` / `Result` / `Feedback`) | `RbROS2::ActionDefinition.load('pkg/action/Name')` → klasa z `::Goal`, `::Result`, `::Feedback` (klasy `Message`) | ⬜ |
+| typesupport akcji (`rosidl_typesupport_cpp::get_action_type_support_handle<ActionT>()`) | wewnętrznie w `RbROS2::ActionDefinition.load` (symbol z biblioteki typesupport, jak `MessageType`) | ✅ |
+| Typy akcji (`ActionT::Goal` / `Result` / `Feedback`) | `RbROS2::ActionDefinition.load('pkg/action/Name')` → klasa z `::Goal`, `::Result`, `::Feedback` (klasy `Message`) | ✅ |
 | `ActionT::Impl::*` (`SendGoalService`, `GetResultService`, `CancelGoalService`, `FeedbackMessage`, `GoalStatusMessage`) | n/d — typy wewnętrzne protokołu akcji, obsługiwane natywnie przez `Client` / `Server` | n/d |
-| `rclcpp_action::create_server<ActionT>(node, name, handle_goal, handle_cancel, handle_accepted, options, group)` | `RbROS2::Action.create_server(node, action_type, name, handle_goal:, handle_cancel:, handle_accepted:, options: nil, group: nil)` → `Server` (callbacki: `Proc` / `lambda`) | ⬜ |
-| `create_server<ActionT>(node_base, node_clock, node_logging, node_waitables, name, ...)` | `RbROS2::Action.create_server(node_base_interface, node_clock_interface, node_logging_interface, node_waitables_interface, action_type, name, ...)` (`Node*Interface` z 0.8) | ⬜ |
-| `rcl_action_server_options_t` (`goal_service_qos`, `cancel_service_qos`, `result_service_qos`, `feedback_topic_qos`, `status_topic_qos`, `result_timeout`) | `RbROS2::Action::ServerOptions.new` — atrybuty o tych nazwach (`QoS`, `Duration`) | ⬜ |
+| `rclcpp_action::create_server<ActionT>(node, name, handle_goal, handle_cancel, handle_accepted, options, group)` | `RbROS2::Action.create_server(node, action_type, name, handle_goal:, handle_cancel:, handle_accepted:, options: nil, group: nil)` → `Server` (callbacki: `Proc` / `lambda`) | ✅ |
+| `create_server<ActionT>(node_base, node_clock, node_logging, node_waitables, name, ...)` | `RbROS2::Action.create_server(node_base_interface, node_clock_interface, node_logging_interface, node_waitables_interface, action_type, name, ...)` (`Node*Interface` z 0.8) | ✅ |
+| `rcl_action_server_options_t` (`goal_service_qos`, `cancel_service_qos`, `result_service_qos`, `feedback_topic_qos`, `status_topic_qos`, `result_timeout`) | `RbROS2::Action::ServerOptions.new` — atrybuty o tych nazwach (`QoS`, `Duration`) | ✅ |
 | `rcl_action_server_options_t::allocator` / `rcl_action_client_options_t::allocator` | n/d — alokator C | n/d |
-| `Server::GoalCallback(uuid, goal)` | `handle_goal: ->(goal_id, goal) { :accept_and_execute }` | ⬜ |
-| `Server::CancelCallback(goal_handle)` | `handle_cancel: ->(goal_handle) { :accept }` | ⬜ |
-| `Server::AcceptedCallback(goal_handle)` | `handle_accepted: ->(goal_handle) { }` | ⬜ |
-| `GoalResponse` (`REJECT`, `ACCEPT_AND_EXECUTE`, `ACCEPT_AND_DEFER`) | `:reject`, `:accept_and_execute`, `:accept_and_defer` | ⬜ |
-| `CancelResponse` (`REJECT`, `ACCEPT`) | `:reject`, `:accept` | ⬜ |
+| `Server::GoalCallback(uuid, goal)` | `handle_goal: ->(goal_id, goal) { :accept_and_execute }` | ✅ |
+| `Server::CancelCallback(goal_handle)` | `handle_cancel: ->(goal_handle) { :accept }` | ✅ |
+| `Server::AcceptedCallback(goal_handle)` | `handle_accepted: ->(goal_handle) { }` | ✅ |
+| `GoalResponse` (`REJECT`, `ACCEPT_AND_EXECUTE`, `ACCEPT_AND_DEFER`) | `:reject`, `:accept_and_execute`, `:accept_and_defer` | ✅ |
+| `CancelResponse` (`REJECT`, `ACCEPT`) | `:reject`, `:accept` | ✅ |
 | `Server::Server(...)` (konstruktor publiczny, „użyj `create_server`”) | n/d — tylko przez `RbROS2::Action.create_server` (wymaga interfejsów węzła C++) | n/d |
-| `ServerBase::EntityType` (`GoalService`, `ResultService`, `CancelService`, `Expired`) | `:goal_service`, `:result_service`, `:cancel_service`, `:expired` | ⬜ |
-| `ServerBase` / `ClientBase` jako `Waitable`: `get_number_of_ready_subscriptions/timers/clients/services/guard_conditions()` | `Server#number_of_ready_subscriptions` … `#number_of_ready_guard_conditions` (tak samo `Client`) | ⬜ |
-| `ServerBase` / `ClientBase::take_data()` / `take_data_by_entity_id(id)` / `execute(data)` | `#take_data` / `#take_data_by_entity_id(entity_type)` / `#execute(data)`; `WaitSet#add_waitable(server)` (0.6) | ⬜ |
+| `ServerBase::EntityType` (`GoalService`, `ResultService`, `CancelService`, `Expired`) | `:goal_service`, `:result_service`, `:cancel_service`, `:expired` | ✅ |
+| `ServerBase` / `ClientBase` jako `Waitable`: `get_number_of_ready_subscriptions/timers/clients/services/guard_conditions()` | `Server#number_of_ready_subscriptions` … `#number_of_ready_guard_conditions` (tak samo `Client`) | ✅ |
+| `ServerBase` / `ClientBase::take_data()` / `take_data_by_entity_id(id)` / `execute(data)` | `#take_data` / `#take_data_by_entity_id(entity_type)` → `RbROS2::Action::WaitableData` (nieprzezroczyste) / `#execute(data)`; `WaitSet#add_waitable(server)` (0.6) | ✅ |
 | `ServerBase` / `ClientBase::add_to_wait_set(rcl_wait_set_t&)` / `is_ready(rcl_wait_set_t&)` | n/d — struktura rcl; użyj `WaitSet` / executora | n/d |
-| `ServerBase` / `ClientBase::set_on_ready_callback(cb)` / `clear_on_ready_callback()` | `#on_ready { \|count, entity_type\| }` / `#clear_on_ready_callback` (kolejkowane do dispatchera jak `on_new_message`) | ⬜ |
+| `ServerBase` / `ClientBase::set_on_ready_callback(cb)` / `clear_on_ready_callback()` | `#on_ready { \|count, entity_type\| }` / `#clear_on_ready_callback` (kolejkowane do dispatchera jak `on_new_message`) | ✅ |
 | `ServerBase` chronione (`call_handle_goal_callback`, `call_handle_cancel_callback`, `create_goal_request`, `publish_status`, `publish_result`, `publish_feedback`, `notify_goal_terminal_state`, …) | n/d — szczegóły implementacji `Server<ActionT>`; „nie do użycia bezpośrednio” | n/d |
-| `ServerGoalHandleBase::is_canceling()` / `is_active()` / `is_executing()` | `ServerGoalHandle#canceling?` / `#active?` / `#executing?` | ⬜ |
-| `ServerGoalHandle::publish_feedback(feedback)` | `ServerGoalHandle#publish_feedback(feedback)` | ⬜ |
-| `ServerGoalHandle::succeed(result)` / `abort(result)` / `canceled(result)` | `#succeed(result)` / `#abort(result)` / `#canceled(result)` | ⬜ |
-| `ServerGoalHandle::execute()` (po `ACCEPT_AND_DEFER`) | `#execute` | ⬜ |
-| `ServerGoalHandle::get_goal()` / `get_goal_id()` | `#goal` / `#goal_id` | ⬜ |
-| `~ServerGoalHandle` (anuluje cel bez stanu końcowego) | to samo przy zwolnieniu uchwytu przez GC | ⬜ |
+| `ServerGoalHandleBase::is_canceling()` / `is_active()` / `is_executing()` | `ServerGoalHandle#canceling?` / `#active?` / `#executing?` | ✅ |
+| `ServerGoalHandle::publish_feedback(feedback)` | `ServerGoalHandle#publish_feedback(feedback)` | ✅ |
+| `ServerGoalHandle::succeed(result)` / `abort(result)` / `canceled(result)` | `#succeed(result)` / `#abort(result)` / `#canceled(result)` | ✅ |
+| `ServerGoalHandle::execute()` (po `ACCEPT_AND_DEFER`) | `#execute` | ✅ |
+| `ServerGoalHandle::get_goal()` / `get_goal_id()` | `#goal` / `#goal_id` | ✅ |
+| `~ServerGoalHandle` (anuluje cel bez stanu końcowego) | to samo przy zwolnieniu uchwytu przez GC | ✅ |
 | `ServerGoalHandleBase` chronione (`_abort`, `_succeed`, `_cancel_goal`, `_canceled`, `_execute`, `try_canceling`) | n/d — wewnętrzne | n/d |
-| `rclcpp_action::create_client<ActionT>(node, name, group, options)` | `RbROS2::Action.create_client(node, action_type, name, group: nil, options: nil)` → `Client` | ⬜ |
-| `create_client<ActionT>(node_base, node_graph, node_logging, node_waitables, name, group, options)` | `RbROS2::Action.create_client(node_base_interface, node_graph_interface, node_logging_interface, node_waitables_interface, action_type, name, ...)` | ⬜ |
-| `rcl_action_client_options_t` (`goal_service_qos`, `result_service_qos`, `cancel_service_qos`, `feedback_topic_qos`, `status_topic_qos`) | `RbROS2::Action::ClientOptions.new` — atrybuty o tych nazwach | ⬜ |
-| `ClientBase::action_server_is_ready()` | `Client#action_server_is_ready?` | ⬜ |
-| `ClientBase::wait_for_action_server(timeout)` | `Client#wait_for_action_server(timeout = nil)` (przerywalne, bez GVL) | ⬜ |
-| `ClientBase::EntityType` (`GoalClient`, `ResultClient`, `CancelClient`, `FeedbackSubscription`, `StatusSubscription`) | `:goal_client`, `:result_client`, `:cancel_client`, `:feedback_subscription`, `:status_subscription` | ⬜ |
-| `Client::SendGoalOptions` (`goal_response_callback`, `feedback_callback`, `result_callback`) | `RbROS2::Action::Client::SendGoalOptions.new` — atrybuty o tych nazwach (`Proc`) | ⬜ |
-| `Client::async_send_goal(goal, options)` | `Client#async_send_goal(goal, options = nil)` → `Future` (`ClientGoalHandle` lub `nil`, gdy cel odrzucony) | ⬜ |
-| `Client::async_get_result(goal_handle, result_callback)` | `Client#async_get_result(goal_handle) { \|wrapped_result\| }` → `Future` | ⬜ |
-| `Client::async_cancel_goal(goal_handle, cancel_callback)` | `Client#async_cancel_goal(goal_handle) { \|response\| }` → `Future` (`action_msgs/srv/CancelGoal` Response) | ⬜ |
-| `Client::async_cancel_all_goals(cancel_callback)` | `Client#async_cancel_all_goals { \|response\| }` → `Future` | ⬜ |
-| `Client::async_cancel_goals_before(stamp, cancel_callback)` | `Client#async_cancel_goals_before(time) { \|response\| }` → `Future` | ⬜ |
-| `Client::stop_callbacks(goal_handle)` / `stop_callbacks(goal_id)` | `Client#stop_callbacks(goal_handle_or_goal_id)` | ⬜ |
+| `rclcpp_action::create_client<ActionT>(node, name, group, options)` | `RbROS2::Action.create_client(node, action_type, name, group: nil, options: nil)` → `Client` | ✅ |
+| `create_client<ActionT>(node_base, node_graph, node_logging, node_waitables, name, group, options)` | `RbROS2::Action.create_client(node_base_interface, node_graph_interface, node_logging_interface, node_waitables_interface, action_type, name, ...)` | ✅ |
+| `rcl_action_client_options_t` (`goal_service_qos`, `result_service_qos`, `cancel_service_qos`, `feedback_topic_qos`, `status_topic_qos`) | `RbROS2::Action::ClientOptions.new` — atrybuty o tych nazwach | ✅ |
+| `ClientBase::action_server_is_ready()` | `Client#action_server_is_ready?` | ✅ |
+| `ClientBase::wait_for_action_server(timeout)` | `Client#wait_for_action_server(timeout = nil)` (przerywalne, bez GVL) | ✅ |
+| `ClientBase::EntityType` (`GoalClient`, `ResultClient`, `CancelClient`, `FeedbackSubscription`, `StatusSubscription`) | `:goal_client`, `:result_client`, `:cancel_client`, `:feedback_subscription`, `:status_subscription` | ✅ |
+| `Client::SendGoalOptions` (`goal_response_callback`, `feedback_callback`, `result_callback`) | `RbROS2::Action::Client::SendGoalOptions.new` (= `RbROS2::Action::SendGoalOptions`) — atrybuty o tych nazwach (`Proc`) | ✅ |
+| `Client::async_send_goal(goal, options)` | `Client#async_send_goal(goal, options = nil)` → `Future` (`ClientGoalHandle` lub `nil`, gdy cel odrzucony) | ✅ |
+| `Client::async_get_result(goal_handle, result_callback)` | `Client#async_get_result(goal_handle) { \|wrapped_result\| }` → `Future` | ✅ |
+| `Client::async_cancel_goal(goal_handle, cancel_callback)` | `Client#async_cancel_goal(goal_handle) { \|response\| }` → `Future` (`action_msgs/srv/CancelGoal` Response) | ✅ |
+| `Client::async_cancel_all_goals(cancel_callback)` | `Client#async_cancel_all_goals { \|response\| }` → `Future` | ✅ |
+| `Client::async_cancel_goals_before(stamp, cancel_callback)` | `Client#async_cancel_goals_before(time) { \|response\| }` → `Future` | ✅ |
+| `Client::stop_callbacks(goal_handle)` / `stop_callbacks(goal_id)` | `Client#stop_callbacks(goal_handle_or_goal_id)` | ✅ |
 | `ClientBase` chronione (`generate_goal_id`, `send_goal_request`, `send_result_request`, `send_cancel_request`, `handle_*`, `create_*`, `get_logger`) | n/d — szczegóły implementacji `Client<ActionT>` | n/d |
-| `ClientGoalHandle::get_goal_id()` / `get_goal_stamp()` / `get_status()` | `ClientGoalHandle#goal_id` / `#goal_stamp` (`Time`) / `#status` (`Integer`, stałe `action_msgs/msg/GoalStatus`) | ⬜ |
-| `ClientGoalHandle::is_feedback_aware()` / `is_result_aware()` | `#feedback_aware?` / `#result_aware?` | ⬜ |
+| `ClientGoalHandle::get_goal_id()` / `get_goal_stamp()` / `get_status()` | `ClientGoalHandle#goal_id` / `#goal_stamp` (`Time`) / `#status` (`Integer`, stałe `action_msgs/msg/GoalStatus`) | ✅ |
+| `ClientGoalHandle::is_feedback_aware()` / `is_result_aware()` | `#feedback_aware?` / `#result_aware?` | ✅ |
 | `ClientGoalHandle` prywatne (`set_feedback_callback`, `set_result_callback`, `async_get_result`, `invalidate`, …; `friend Client`) | n/d — prywatne | n/d |
-| `ClientGoalHandle::WrappedResult` (`goal_id`, `code`, `result`) | `RbROS2::Action::ClientGoalHandle::WrappedResult#goal_id` / `#code` / `#result` | ⬜ |
-| `ResultCode` (`UNKNOWN`, `SUCCEEDED`, `CANCELED`, `ABORTED`) | `:unknown`, `:succeeded`, `:canceled`, `:aborted` | ⬜ |
-| `GoalUUID` (`std::array<uint8_t, 16>`) | `Array` 16 bajtów (jak `Publisher#gid`) | ⬜ |
-| `rclcpp_action::to_string(goal_id)` | `RbROS2::Action.to_string(goal_id)` (format szesnastkowy jak w C++) | ⬜ |
+| `ClientGoalHandle::WrappedResult` (`goal_id`, `code`, `result`) | `RbROS2::Action::ClientGoalHandle::WrappedResult#goal_id` / `#code` / `#result` | ✅ |
+| `ResultCode` (`UNKNOWN`, `SUCCEEDED`, `CANCELED`, `ABORTED`) | `:unknown`, `:succeeded`, `:canceled`, `:aborted` | ✅ |
+| `GoalUUID` (`std::array<uint8_t, 16>`) | `Array` 16 bajtów (jak `Publisher#gid`) | ✅ |
+| `rclcpp_action::to_string(goal_id)` | `RbROS2::Action.to_string(goal_id)` (format szesnastkowy jak w C++) | ✅ |
 | `std::less<GoalUUID>` / `std::hash<GoalUUID>` | n/d — `Array#<=>` / `Array#hash` | n/d |
 | `rclcpp_action::convert(GoalUUID, rcl_action_goal_info_t*)` / `convert(rcl_action_goal_info_t, GoalUUID*)` | n/d — struktury rcl | n/d |
-| `GoalStatus` / `GoalInfo` (aliasy `action_msgs/msg/*`) | `RbROS2::Action::GoalStatus` / `GoalInfo` (klasy `Message`) | ⬜ |
-| `DefaultActionStatusQoS` | `RbROS2::Action::DefaultActionStatusQoS.new` | ⬜ |
-| `exceptions::UnknownGoalHandleError` / `UnawareGoalHandleError` | `RbROS2::Action::Exceptions::UnknownGoalHandleError` / `UnawareGoalHandleError` (pochodne `RbROS2::Error`) | ⬜ |
+| `GoalStatus` / `GoalInfo` (aliasy `action_msgs/msg/*`) | `RbROS2::Action::GoalStatus` / `GoalInfo` (klasy `Message`) | ✅ |
+| `DefaultActionStatusQoS` | `RbROS2::Action::DefaultActionStatusQoS.new` | ✅ |
+| `exceptions::UnknownGoalHandleError` / `UnawareGoalHandleError` | `RbROS2::Action::Exceptions::UnknownGoalHandleError` / `UnawareGoalHandleError` (pochodne `RbROS2::Error`) | ✅ |
+| `rclcpp_action::create_generic_client(node, name, type, group, options)` (Jazzy ≥ 28.1.18) | `RbROS2::Action.create_generic_client(node, name, type, group: nil, options: nil)` → `GenericClient` | ✅ |
+| `create_generic_client(node_base, node_graph, node_logging, node_waitables, name, type, ...)` | `RbROS2::Action.create_generic_client(node_base_interface, node_graph_interface, node_logging_interface, node_waitables_interface, name, type, ...)` | ✅ |
+| `GenericClient` (`async_send_goal`, `async_get_result`, `async_cancel_*`, `stop_callbacks`, API `ClientBase`) | `RbROS2::Action::GenericClient` — te same metody co `Client` (cele i wyniki jako klasy `Message` typu akcji) | ✅ |
+| `GenericClient::async_send_goal(goal, goal_size, options)` | `GenericClient#async_send_goal(goal, options = nil)` (`goal_size` n/d — rozmiar struktury C++) | ✅ |
+| `GenericClient::async_send_goal(goal_request, options)` (żądanie z własnym id celu) | `GenericClient#async_send_goal(send_goal_request, options = nil)` — wiadomość `pkg/action/Name_SendGoal_Request` | ✅ |
+| `GenericClient::SendGoalOptions` | `RbROS2::Action::GenericClient::SendGoalOptions` (= `RbROS2::Action::SendGoalOptions`) | ✅ |
+| `GenericClientGoalHandle` (`get_goal_id`, `get_goal_stamp`, `get_status`, `is_feedback_aware`, `is_result_aware`, `WrappedResult`, `ResultCode`) | `RbROS2::Action::ClientGoalHandle` (wspólny dla obu klientów) | ✅ |
 | `*_SharedPtr`, `RCLCPP_SMART_PTR_DEFINITIONS`, aliasy szablonowe (`Goal`, `Feedback`, `GoalHandle`, `*Callback`) | n/d — typy C++ | n/d |
 
 | Zadanie | Status |
 | --- | --- |
-| Testy jednostkowe (`test/test_action_*.rb`) i integracyjne między procesami (klient/serwer, zgodność z `ros2 action send_goal`) | ⬜ |
-| `examples/action_server.rb`, `examples/action_client.rb`, rdoc, `CHANGELOG.md`, wydanie 1.1.0 | ⬜ |
+| Testy jednostkowe (`test/test_action_*.rb`) i integracyjne między procesami (klient/serwer, zgodność z `ros2 action send_goal`) | ✅ |
+| `examples/action_server.rb`, `examples/action_client.rb`, rdoc, `CHANGELOG.md`, wydanie 1.1.0 | ✅ |
 
 ### 1.2.0 — Lifecycle (`rclcpp_lifecycle`)
 

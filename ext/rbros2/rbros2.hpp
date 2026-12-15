@@ -396,6 +396,9 @@ struct FutureHandle
   // Converts the ready value to Ruby (GVL held; may throw the stored exception).
   virtual VALUE value() const = 0;
   int64_t request_id = -1;
+  // Destroyed after the derived future: keeps alive the object that the
+  // future's value needs on destruction (rclcpp::GenericClient responses).
+  std::shared_ptr<void> keep_alive;
 };
 
 template<class T>
@@ -446,8 +449,11 @@ rclcpp::SerializedMessage to_serialized_message(VALUE bytes_or_message);
 rclcpp::CallbackGroup::SharedPtr to_callback_group(VALUE group);
 rclcpp::CallbackGroupType to_callback_group_type(VALUE type);
 
-// RbROS2::Waitable (lowlevel.cpp).
+// RbROS2::Waitable or an action server / client (lowlevel.cpp).
 rclcpp::Waitable::SharedPtr to_waitable(VALUE waitable);
+// Action server / client behind a Ruby object, or nullptr (action_*.cpp).
+rclcpp::Waitable::SharedPtr action_server_waitable(VALUE object);
+rclcpp::Waitable::SharedPtr action_client_waitable(VALUE object);
 
 // Node interfaces (node_interfaces.cpp): the interface of a Ruby Node or
 // RbROS2::Node*Interface object (shared bindings of both classes).
@@ -479,5 +485,6 @@ void init_node_interfaces();
 void init_node();
 void init_logger();
 void init_time();
+void init_action();
 
 }  // namespace rbros2

@@ -11,14 +11,15 @@ Gem::Specification.new do |spec|
     Native Ruby bindings for rclcpp, the ROS 2 C++ client library (reference
     distribution: ROS 2 Jazzy). Covers nodes, topics, services, parameters,
     executors, the ROS graph, wait sets, serialization, time sources and the
-    other public rclcpp APIs, with runtime message type support. The C++17
+    other public rclcpp APIs, plus action servers and clients (rclcpp_action),
+    with runtime message and action type support. The C++17
     extension is compiled at install time against the ROS 2 installation
     found through AMENT_PREFIX_PATH.
   DESC
   spec.homepage = 'https://github.com/InzLukaszFuszara/RbROS2_AI'
   spec.licenses = ['GPL-3.0-only', 'CC-BY-SA-4.0']
   spec.required_ruby_version = '>= 3.1'
-  spec.requirements = ['ROS 2 Jazzy (rclcpp) with its setup script sourced', 'C++17 compiler']
+  spec.requirements = ['ROS 2 Jazzy (rclcpp, rclcpp_action >= 28.1.18) with its setup script sourced', 'C++17 compiler']
   spec.files = Dir['lib/**/*.rb', 'ext/**/*.{rb,cpp,hpp}', '*.md', 'LICENSE*']
   spec.extensions = ['ext/rbros2/extconf.rb']
   spec.require_paths = ['lib']

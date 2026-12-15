@@ -4,6 +4,7 @@
 
 #include <rclcpp/event_handler.hpp>
 #include <rclcpp/graph_listener.hpp>
+#include <rclcpp_action/exceptions.hpp>
 
 namespace rbros2
 {
@@ -71,6 +72,8 @@ VALUE cNameValidationError = Qnil;
 VALUE cUnknownROSArgsError = Qnil;
 VALUE cUnsupportedEventTypeException = Qnil;
 VALUE cParameterTypeException = Qnil;
+VALUE cUnknownGoalHandleError = Qnil;
+VALUE cUnawareGoalHandleError = Qnil;
 
 void set_rcl(ErrorInfo & info, const ex::RCLErrorBase & e)
 {
@@ -132,8 +135,21 @@ ErrorInfo describe_current_exception()
   catch (const rclcpp::ParameterTypeException & e) {
     info.klass = cParameterTypeException;
     info.what = e.what();
+  } catch (const rclcpp_action::exceptions::UnknownGoalHandleError & e) {
+    info.klass = cUnknownGoalHandleError;
+    info.what = e.what();
+  } catch (const rclcpp_action::exceptions::UnawareGoalHandleError & e) {
+    info.klass = cUnawareGoalHandleError;
+    info.what = e.what();
   } catch (const std::exception & e) {
     info.what = e.what();
+  } catch (const std::exception_ptr & e) {
+    // Thrown as is by rclcpp_action::GenericClient::async_get_result.
+    try {
+      std::rethrow_exception(e);
+    } catch (...) {
+      info = describe_current_exception();
+    }
   } catch (...) {
     info.what = "unknown C++ exception";
   }
@@ -185,6 +201,10 @@ void init_exceptions()
   VALUE graph_listener = rb_define_module_under(mRbROS2, "GraphListener");
 #define RBROS2_DEFINE_GL(type, var, name) var = define_error(graph_listener, name, eError);
   RBROS2_GRAPH_LISTENER_ERRORS(RBROS2_DEFINE_GL)
+
+  VALUE action = rb_define_module_under(rb_define_module_under(mRbROS2, "Action"), "Exceptions");
+  cUnknownGoalHandleError = define_error(action, "UnknownGoalHandleError", eError);
+  cUnawareGoalHandleError = define_error(action, "UnawareGoalHandleError", eError);
 }
 
 }  // namespace rbros2
