@@ -249,6 +249,13 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
 
 - Wymagane: ROS 2 Jazzy (`/opt/ros/jazzy` lub `AMENT_PREFIX_PATH`), Ruby ≥ 3.1.
 - Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`.
+- Windows (MSVC) wymaga, by każda biblioteka, której symbole rozszerzenie
+  używa bezpośrednio, była na liście `have_library` w `extconf.rb` (linker
+  MSVC nie szuka ich w zależnościach innych DLL). Na Linuksie sprawdza to
+  linkowanie z `-Wl,-z,defs` (dopisane do polecenia linkera z `make -n V=1`).
+  Lista katalogów `include\<pakiet>` w `extconf.rb` też jest jawna.
+- Na mswin `ruby.h` dołącza pełne `<windows.h>`: makra typu `ERROR` kolidują
+  z identyfikatorami ROS; `rbros2.hpp` je usuwa (`#undef`).
 - Testy: `rake test`, lint: `rake rubocop`, dokumentacja: `rake rdoc`.
 
 ## Wydania

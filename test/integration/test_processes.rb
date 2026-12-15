@@ -51,7 +51,8 @@ class TestProcesses < Minitest::Test
     def stop
       return unless @thread.alive?
 
-      Process.kill(:INT, @pid)
+      # Windows has no SIGINT for a single child process.
+      Process.kill(Gem.win_platform? ? :KILL : :INT, @pid)
       Process.kill(:KILL, @pid) unless @thread.join(5)
       @thread.join
       @reader.join(1)

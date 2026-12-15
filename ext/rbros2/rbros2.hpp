@@ -5,6 +5,12 @@
 #include <ruby/encoding.h>
 #include <ruby/thread.h>
 
+#ifdef _WIN32
+// On mswin ruby.h includes <windows.h>, whose ERROR macro (wingdi.h) breaks
+// rclcpp_lifecycle's CallbackReturn::ERROR.
+#undef ERROR
+#endif
+
 #include <exception>
 #include <functional>
 #include <future>
