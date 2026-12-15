@@ -74,11 +74,44 @@ module RbROS2
       native_create_wall_timer(period, autostart, callback)
     end
 
+    # Creates a service server for +service_type+ (ServiceDefinition class or
+    # type name). The block receives <tt>(request, response)</tt> or
+    # <tt>(request_id, request, response)</tt> and fills +response+, which is
+    # then sent (<tt>Node::create_service</tt>).
+    def create_service(service_type, service_name, qos: ServicesQoS.new, &callback)
+      raise ArgumentError, 'block required' unless callback
+
+      type = ServiceDefinition.resolve(service_type)
+      service = native_create_service(type.native_type, service_name, qos, service_callback(type, callback))
+      service.instance_variable_set(:@service_type, type)
+      service
+    end
+
+    # Creates a service client for +service_type+ (<tt>Node::create_client</tt>).
+    def create_client(service_type, service_name, qos: ServicesQoS.new)
+      type = ServiceDefinition.resolve(service_type)
+      client = native_create_client(type.native_type, service_name, qos)
+      client.instance_variable_set(:@service_type, type)
+      client
+    end
+
     # Creates a timer on the node clock (<tt>Node::create_timer</tt>).
     def create_timer(period, &callback)
       raise ArgumentError, 'block required' unless callback
 
       native_create_timer(period, callback)
+    end
+
+    private
+
+    def service_callback(type, callback)
+      lambda do |(header, request_values)|
+        request = type::Request.new(**request_values)
+        response = type::Response.new
+        args = callback.arity == 3 ? [RequestId.new(*header), request, response] : [request, response]
+        callback.call(*args)
+        response.to_h
+      end
     end
   end
 end

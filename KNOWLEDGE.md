@@ -35,6 +35,15 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   `rclcpp::get_typesupport_library` + `rosidl_typesupport_introspection_cpp`;
   publikacja/subskrypcja przez `GenericPublisher`/`GenericSubscription` w
   postaci CDR (`rclcpp::SerializationBase`). Brak generowania kodu.
+- Serwisy: Jazzy nie ma `GenericService`, a `GenericClient` nie obsługuje
+  callbacku, więc `service.cpp` zawiera podklasy `rclcpp::ServiceBase` i
+  `rclcpp::ClientBase` (inicjalizacja rcl jak w `rclcpp::Service`/`Client`),
+  działające na buforach introspekcji. Request/Response to zwykłe klasy
+  `Message` (`pkg/srv/Name_Request`).
+- Oczekiwanie bez GVL: `rb_thread_call_without_gvl2`; jeśli czeka przerwanie
+  Ruby, `without_gvl` rzuca `Interrupted`, a `guard` po zwinięciu ramek C++
+  oddaje sterowanie Ruby (`rb_thread_check_ints`). Długie oczekiwania (future,
+  `wait_for_service`) dzielone są na krótkie odcinki, by dało się je przerwać.
 - `spin*` uruchamiają `SingleThreadedExecutor` jak `rclcpp`, bez GVL;
   przerwanie Ruby (Ctrl-C, `Thread#kill`) wywołuje `Executor::cancel`.
 - `lib/rbros2/*.rb` — cienka warstwa Ruby: wartości domyślne argumentów,

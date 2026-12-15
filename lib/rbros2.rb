@@ -11,6 +11,7 @@ require_relative 'rbros2/message'
 require_relative 'rbros2/qos'
 require_relative 'rbros2/topics'
 require_relative 'rbros2/timer'
+require_relative 'rbros2/service'
 
 # Ruby bindings for the ROS 2 C++ client library +rclcpp+.
 #

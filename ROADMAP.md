@@ -10,7 +10,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | --- | --- | --- | --- |
 | 0.1.0 | **Core** ✅ | init/shutdown, Context, InitOptions, NodeOptions, Node (podstawy), Logger i logowanie, Duration, Time, Clock | ~15% |
 | 0.2.0 | **Topics** ✅ | wiadomości (dynamiczny typesupport introspection), Publisher, Subscription, QoS, spin, Timer, Rate | ~35% |
-| 0.3.0 | **Services** | Service, Client, Future, `spin_until_future_complete` | ~45% |
+| 0.3.0 | **Services** ✅ | Service, Client, Future, `spin_until_future_complete` | ~45% |
 | 0.4.0 | **Parameters** | Parameter, ParameterValue, parametry węzła, callbacki, klienci parametrów, ParameterEventHandler | ~60% |
 | 0.5.0 | **Executors & Graph** | Executory, CallbackGroup, API grafu ROS | ~72% |
 | 0.6.0 | **Low level** | WaitSet, GuardCondition, zdarzenia QoS, MessageInfo, LoanedMessage, serializacja, Generic* | ~85% |
@@ -170,8 +170,8 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `rclcpp::spin(node)` | `RbROS2.spin(node)` | ✅ |
 | `rclcpp::spin_some(node)` | `RbROS2.spin_some(node)` | ✅ |
 | `rclcpp::spin_all(node, max_duration)` | `RbROS2.spin_all(node, max_duration)` | ✅ |
-| `rclcpp::spin_until_future_complete(node, future, timeout)` | `RbROS2.spin_until_future_complete(node, future, timeout = nil)` | ⬜ 0.3 (z `Future`) |
-| `rclcpp::FutureReturnCode` | `:success`, `:interrupted`, `:timeout` | ⬜ 0.3 |
+| `rclcpp::spin_until_future_complete(node, future, timeout)` | `RbROS2.spin_until_future_complete(node, future, timeout = nil)` | ✅ (0.3) |
+| `rclcpp::FutureReturnCode` | `:success`, `:interrupted`, `:timeout` | ✅ (0.3) |
 | `TimerBase::cancel()` / `reset()` | `Timer#cancel` / `#reset` | ✅ |
 | `TimerBase::is_canceled()` / `is_ready()` / `is_steady()` | `Timer#canceled?` / `#ready?` / `#steady?` | ✅ |
 | `TimerBase::time_until_trigger()` | `Timer#time_until_trigger` | ✅ |
@@ -192,24 +192,36 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 
 | rclcpp (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| `Node::create_service<SrvT>(name, callback, qos, group)` | `Node#create_service(srv_type, name, qos: nil, group: nil) { \|req, res\| }` | ⬜ |
-| `Node::create_client<SrvT>(name, qos, group)` | `Node#create_client(srv_type, name, qos: nil, group: nil)` | ⬜ |
-| `ServiceBase::get_service_name()` | `Service#service_name` | ⬜ |
-| `Service::send_response(header, response)` | `Service#send_response(header, response)` | ⬜ |
-| `Service::take_request(request, header)` | `Service#take_request` | ⬜ |
-| `ServiceBase::get_request_subscription_actual_qos()` / `get_response_publisher_actual_qos()` | `Service#request_subscription_actual_qos` / `#response_publisher_actual_qos` | ⬜ |
-| `ServiceBase::set_on_new_request_callback()` / `clear_on_new_request_callback()` | `Service#on_new_request { }` / `#clear_on_new_request_callback` | ⬜ |
-| `ClientBase::wait_for_service(timeout)` | `Client#wait_for_service(timeout = nil)` | ⬜ |
-| `ClientBase::service_is_ready()` | `Client#service_is_ready?` | ⬜ |
-| `ClientBase::get_service_name()` | `Client#service_name` | ⬜ |
-| `Client::async_send_request(request, callback)` | `Client#async_send_request(request) { \|future\| }` → `Future` | ⬜ |
-| `Client::remove_pending_request(id)` | `Client#remove_pending_request(id)` | ⬜ |
-| `Client::prune_pending_requests()` / `prune_requests_older_than(time)` | `Client#prune_pending_requests` / `#prune_requests_older_than(time)` | ⬜ |
-| `Client::take_response(response, header)` | `Client#take_response` | ⬜ |
-| `ClientBase::get_request_publisher_actual_qos()` / `get_response_subscription_actual_qos()` | `Client#request_publisher_actual_qos` / `#response_subscription_actual_qos` | ⬜ |
-| `ClientBase::set_on_new_response_callback()` / `clear_on_new_response_callback()` | `Client#on_new_response { }` / `#clear_on_new_response_callback` | ⬜ |
-| `std::shared_future` (`FutureAndRequestId`) | `RbROS2::Future` (`#get`, `#wait_for`, `#valid?`, `#request_id`) | ⬜ |
-| `Service::get_service_handle()` / `Client::get_client_handle()` | n/d — wskaźniki rcl | n/d |
+| `rclcpp::get_service_typesupport_handle(type, typesupport_identifier, library)` | wewnętrznie w `RbROS2::ServiceType.new` | ✅ |
+| Typy serwisów (`rosidl`, `ServiceT::Request` / `ServiceT::Response`) | `RbROS2::ServiceDefinition.load('pkg/srv/Name')` → klasa z `::Request` i `::Response` | ✅ |
+| `Node::create_service<SrvT>(name, callback, qos, group)` | `Node#create_service(srv_type, name, qos: ServicesQoS.new) { \|req, res\| }` (`group:` w 0.5) | ✅ |
+| callback `(request, response)` / `(request_header, request, response)` | blok z 2 lub 3 argumentami | ✅ |
+| callback z odroczoną odpowiedzią `(request_header, request)` | `Node#create_service(...) { \|id, req\| }` + `Service#send_response` | ⬜ 0.8 |
+| `Node::create_client<SrvT>(name, qos, group)` | `Node#create_client(srv_type, name, qos: ServicesQoS.new)` (`group:` w 0.5) | ✅ |
+| `Node::create_generic_client(name, type, qos, group)` / `GenericClient` | `Node#create_generic_client` | ⬜ 0.6 |
+| `ServiceBase::get_service_name()` | `Service#service_name` | ✅ |
+| `Service::take_request(request, header)` | `Service#take_request` → `[request, request_id]` lub `nil` | ✅ |
+| `Service::send_response(header, response)` | `Service#send_response(request_id, response)` | ✅ |
+| `ServiceBase::get_request_subscription_actual_qos()` / `get_response_publisher_actual_qos()` | `Service#request_subscription_actual_qos` / `#response_publisher_actual_qos` | ✅ |
+| `ServiceBase::set_on_new_request_callback()` / `clear_on_new_request_callback()` | `Service#on_new_request { }` / `#clear_on_new_request_callback` | ⬜ 0.6 (callbacki z wątków rmw) |
+| `ClientBase::wait_for_service(timeout)` | `Client#wait_for_service(timeout = nil)` | ✅ |
+| `ClientBase::service_is_ready()` | `Client#service_is_ready?` | ✅ |
+| `ClientBase::get_service_name()` | `Client#service_name` | ✅ |
+| `Client::async_send_request(request)` | `Client#async_send_request(request)` → `Future` | ✅ |
+| `Client::async_send_request(request, callback)` | `Client#async_send_request(request) { \|future\| }` | ✅ |
+| `Client::remove_pending_request(id)` | `Client#remove_pending_request(id)` | ✅ |
+| `Client::prune_pending_requests()` | `Client#prune_pending_requests` | ✅ |
+| `Client::prune_requests_older_than(time, pruned)` | `Client#prune_requests_older_than(time, pruned_requests = nil)` | ✅ |
+| `Client::take_response(response, header)` | `Client#take_response` → `[response, request_id]` lub `nil` | ✅ |
+| `ClientBase::get_request_publisher_actual_qos()` / `get_response_subscription_actual_qos()` | `Client#request_publisher_actual_qos` / `#response_subscription_actual_qos` | ✅ |
+| `ClientBase::set_on_new_response_callback()` / `clear_on_new_response_callback()` | `Client#on_new_response { }` / `#clear_on_new_response_callback` | ⬜ 0.6 (callbacki z wątków rmw) |
+| `FutureAndRequestId` (`get`, `wait`, `wait_for`, `wait_until`, `valid`, `request_id`) | `RbROS2::Future#get` / `#wait` / `#wait_for` / `#wait_until` / `#valid?` / `#request_id` | ✅ |
+| `Client::async_send_request` z `SharedFuture` / `SharedFutureWithRequest` (wariant callbacku z żądaniem) | `Client#async_send_request(request) { \|future\| }` | n/d — żądanie dostępne w domknięciu bloku |
+| `rmw_request_id_t` | `RbROS2::RequestId` (`writer_guid`, `sequence_number`) | ✅ |
+| `rclcpp::spin_until_future_complete(node, future, timeout)` | `RbROS2.spin_until_future_complete(node, future, timeout = nil)` | ✅ |
+| `rclcpp::FutureReturnCode` | `:success`, `:interrupted`, `:timeout` | ✅ |
+| `Service::get_service_handle()` / `Client::get_client_handle()` / `get_rcl_node_handle()` | n/d — wskaźniki rcl | n/d |
+| `ServiceBase/ClientBase::exchange_in_use_by_wait_set_state()` | n/d — stan wewnętrzny executora | n/d |
 
 ### 0.4.0 — Parameters
 
@@ -293,7 +305,6 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Subscription::take_serialized()` / `Publisher::publish(SerializedMessage)` | `Subscription#take_serialized` / `Publisher#publish(serialized)` | ⬜ |
 | `Node::create_generic_publisher` / `GenericPublisher::publish` / `publish_as_loaned_msg` | `Node#create_generic_publisher(topic, type, qos)` / `#publish` / `#publish_as_loaned_msg` | ⬜ |
 | `Node::create_generic_subscription` / `GenericSubscription` | `Node#create_generic_subscription(topic, type, qos) { \|serialized\| }` | ⬜ |
-| `Node::create_generic_client` / `GenericClient::async_send_request` | `Node#create_generic_client(name, type)` / `#async_send_request` | ⬜ |
 | `Waitable` (`is_ready`, `execute`, `take_data`, `add_to_wait_set`, `get_number_of_ready_*`) | `RbROS2::Waitable` (metody o tych nazwach) | ⬜ |
 | `TypeAdapter` / `adapt_type<>` | n/d — mechanizm szablonów C++ | n/d |
 

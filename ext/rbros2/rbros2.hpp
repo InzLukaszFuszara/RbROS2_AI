@@ -12,6 +12,8 @@
 #include <vector>
 
 #include <rclcpp/rclcpp.hpp>
+#include <rclcpp/serialization.hpp>
+#include <rosidl_typesupport_introspection_cpp/message_introspection.hpp>
 
 namespace rbros2
 {
@@ -72,6 +74,10 @@ struct RubyError
   int state;
 };
 
+// Thrown when a GVL-free wait ended because of a pending Ruby interrupt
+// (Ctrl-C, Thread#raise/kill); guard() then lets Ruby handle the interrupt.
+struct Interrupted {};
+
 // True while the current thread runs C++ code with the GVL released.
 inline thread_local bool gvl_released = false;
 
@@ -80,22 +86,37 @@ inline thread_local bool gvl_released = false;
 template<class F>
 auto guard(F && f) -> decltype(f())
 {
+  using R = decltype(f());
   std::string msg;
   int jump = 0;
+  bool interrupted = false;
   try {
     return f();
   } catch (const RubyError & e) {
     jump = e.state;
+  } catch (const Interrupted &) {
+    interrupted = true;
   } catch (const std::exception & e) {
     msg = e.what();
   } catch (...) {
     msg = "unknown C++ exception";
   }
   if (jump) {rb_jump_tag(jump);}
+  if (interrupted) {
+    rb_thread_check_ints();
+    if constexpr (std::is_void_v<R>) {
+      return;
+    } else if constexpr (std::is_default_constructible_v<R>) {
+      return R{};
+    } else {
+      rb_raise(eError, "interrupted");
+    }
+  }
   rb_raise(eError, "%s", msg.c_str());
 }
 
 // Runs f without the GVL; ubf interrupts it (e.g. on Thread#raise / Ctrl-C).
+// Throws Interrupted if a Ruby interrupt is pending afterwards. Use in guard().
 template<class F>
 auto without_gvl(F && f, rb_unblock_function_t * ubf, void * ubf_arg) -> decltype(f())
 {
@@ -106,7 +127,7 @@ auto without_gvl(F && f, rb_unblock_function_t * ubf, void * ubf_arg) -> decltyp
     R result{};
     std::exception_ptr error;
   } call{&f, {}, {}};
-  rb_thread_call_without_gvl(
+  rb_thread_call_without_gvl2(
     [](void * data) -> void * {
       auto * c = static_cast<Call *>(data);
       bool previous = gvl_released;
@@ -120,6 +141,7 @@ auto without_gvl(F && f, rb_unblock_function_t * ubf, void * ubf_arg) -> decltyp
       return nullptr;
     }, &call, ubf, ubf_arg);
   if (call.error) {std::rethrow_exception(call.error);}
+  if (rb_thread_interrupted(rb_thread_current())) {throw Interrupted{};}
   return call.result;
 }
 
@@ -137,22 +159,34 @@ public:
   template<class F>
   void operator()(F && make_arg) const
   {
-    Invocation<F> call{proc_, &make_arg};
-    run(&Invocation<F>::invoke, &call);
+    (*this)(make_arg, [](VALUE) {});
+  }
+
+  // As above; on_result receives the proc's return value (with the GVL held,
+  // inside the protected region, so it may raise).
+  template<class F, class G>
+  void operator()(F && make_arg, G && on_result) const
+  {
+    using I = Invocation<std::remove_reference_t<F>, std::remove_reference_t<G>>;
+    I call{proc_, &make_arg, &on_result};
+    run(&I::invoke, &call);
   }
 
 private:
-  template<class F>
+  template<class F, class G>
   struct Invocation
   {
     VALUE proc;
     F * make_arg;
+    G * on_result;
     static VALUE invoke(VALUE data)
     {
       auto * c = reinterpret_cast<Invocation *>(data);
       VALUE arg = (*c->make_arg)();
-      return arg == Qundef ? rb_proc_call_with_block(c->proc, 0, nullptr, Qnil) :
-             rb_proc_call_with_block(c->proc, 1, &arg, Qnil);
+      VALUE result = arg == Qundef ? rb_proc_call_with_block(c->proc, 0, nullptr, Qnil) :
+        rb_proc_call_with_block(c->proc, 1, &arg, Qnil);
+      (*c->on_result)(result);
+      return Qnil;
     }
   };
 
@@ -212,6 +246,26 @@ inline std::chrono::nanoseconds to_nanoseconds(VALUE duration)
   return Wrap<rclcpp::Duration>::ref(duration).to_chrono<std::chrono::nanoseconds>();
 }
 
+// Message type support (message.cpp).
+using MessageMembers = rosidl_typesupport_introspection_cpp::MessageMembers;
+
+struct MessageType
+{
+  std::string name;
+  std::shared_ptr<rcpputils::SharedLibrary> cpp_library;
+  std::shared_ptr<rcpputils::SharedLibrary> introspection_library;
+  const rosidl_message_type_support_t * type_support{};
+  const MessageMembers * members{};
+  std::unique_ptr<rclcpp::SerializationBase> serialization;
+};
+
+// Allocates an initialized message owned by a hidden Ruby object (GC frees it).
+VALUE new_message_buffer(const MessageMembers * members, void ** data);
+// Allocates an initialized message owned by C++.
+std::shared_ptr<void> make_message(const MessageMembers * members);
+VALUE message_to_hash(const MessageMembers * members, const void * message);
+void message_from_hash(const MessageMembers * members, void * message, VALUE hash);
+
 void init_callback();
 void init_context();
 void init_message();
@@ -219,6 +273,7 @@ void init_qos();
 void init_topics();
 void init_timer();
 void init_spin();
+void init_service();
 void init_node();
 void init_logger();
 void init_time();
