@@ -70,9 +70,17 @@ bundle exec rake rdoc      # dokumentacja w doc/
 
 ## 5. Instalacja gema
 
+Z RubyGems:
+
+```bash
+gem install rbros2
+```
+
+Albo z lokalnego źródła:
+
 ```bash
 gem build rbros2.gemspec
-gem install ./rbros2-0.8.0.gem
+gem install ./rbros2-1.0.0.gem
 ```
 
 Podczas `gem install` rozszerzenie jest kompilowane, więc środowisko ROS 2
@@ -80,7 +88,7 @@ musi być aktywne (krok 3). Instalacja w projekcie przez Bundler:
 
 ```ruby
 # Gemfile
-gem 'rbros2', git: 'https://github.com/InzLukaszFuszara/RbROS2_AI.git'
+gem 'rbros2', '~> 1.0'
 ```
 
 ## 6. Sprawdzenie

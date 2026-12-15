@@ -72,9 +72,17 @@ bundle exec rake rdoc
 
 ## 6. Instalacja gema
 
+Z RubyGems:
+
+```bat
+gem install rbros2
+```
+
+Albo z lokalnego źródła:
+
 ```bat
 gem build rbros2.gemspec
-gem install rbros2-0.8.0.gem
+gem install rbros2-1.0.0.gem
 ```
 
 Kompilacja odbywa się przy instalacji, więc wykonuj ją w tym samym

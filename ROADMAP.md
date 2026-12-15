@@ -447,4 +447,9 @@ Zmiany nazw w 0.9.0 (bez aliasów):
 
 | Zadanie | Status |
 | --- | --- |
-| Publikacja gemu 1.0.0 (wszystkie wiersze `✅` / `n/d`) | ⬜ |
+| Weryfikacja: wszystkie wiersze tabeli `✅` / `n/d`; każda klasa i metoda z kolumny Ruby wierszy `✅` istnieje w zbudowanym gemie | ✅ |
+| Przygotowanie wydania: wersja 1.0.0, `CHANGELOG.md`, metadane `rbros2.gemspec`, instalacja z RubyGems w `README.md` i `BUILDING_*.md` | ✅ |
+| Publikacja gemu 1.0.0 na RubyGems, tag `v1.0.0`, GitHub release (kroki: `KNOWLEDGE.md`, „Wydania”) | ⬜ |
+
+Od 1.0.0 publiczne API podlega [Semantic Versioning](https://semver.org/):
+zmiany łamiące tylko w nowej wersji głównej.
