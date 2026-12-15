@@ -31,3 +31,7 @@ Metrics/MethodLength:
 # Method names mirror rclcpp (get_parameter, set_parameters, ...).
 Naming/AccessorMethodName:
   Enabled: false
+
+Metrics/ClassLength:
+  Exclude:
+    - 'test/**/*'

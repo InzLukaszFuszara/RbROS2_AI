@@ -13,7 +13,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 0.3.0 | **Services** ✅ | Service, Client, Future, `spin_until_future_complete` | ~45% |
 | 0.4.0 | **Parameters** ✅ | Parameter, ParameterValue, parametry węzła, callbacki, klienci parametrów, ParameterEventHandler | ~60% |
 | 0.5.0 | **Executors & Graph** ✅ | Executory, CallbackGroup, API grafu ROS | ~72% |
-| 0.6.0 | **Low level** | WaitSet, GuardCondition, zdarzenia QoS, MessageInfo, LoanedMessage, serializacja, Generic* | ~85% |
+| 0.6.0 | **Low level** ✅ | WaitSet, GuardCondition, zdarzenia QoS, MessageInfo, LoanedMessage, serializacja, Generic* | ~85% |
 | 0.7.0 | **Time & introspection** | TimeSource, jump callbacks, statystyki topiców, content filter, network flow, introspekcja serwisów | ~93% |
 | 0.8.0 | **Completeness** | interfejsy węzła (`node_interfaces`), sub-node, warianty makr logowania, wyjątki | ~98% |
 | 0.9.0 | **API freeze** | zamrożenie API, pełne rdoc, testy integracyjne, wydajność | 100% (beta) |
@@ -145,7 +145,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `PublisherOptions::use_default_callbacks` / `use_intra_process_comm` | `PublisherOptions#use_default_callbacks?` / `=`, `#use_intra_process_comm` / `=` | ✅ |
 | `SubscriptionOptions::use_default_callbacks` / `use_intra_process_comm` / `ignore_local_publications` | `SubscriptionOptions#…?` / `=` (te same nazwy) | ✅ |
 | `*Options::callback_group` | `#callback_group` / `=` | ✅ |
-| `*Options::event_callbacks` | `#event_callbacks` | ⬜ 0.6 |
+| `*Options::event_callbacks` | `#event_callbacks` / `=` | ✅ (0.6) |
 | `*Options::require_unique_network_flow_endpoints` | `#require_unique_network_flow_endpoints` / `=` | ⬜ 0.7 |
 | `SubscriptionOptions::topic_stats_options` / `content_filter_options` | `#topic_stats_options` / `#content_filter_options` | ⬜ 0.7 |
 | `*Options::qos_overriding_options` | `#qos_overriding_options` | ⬜ 0.8 |
@@ -153,8 +153,8 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Subscription::get_topic_name()` | `Subscription#topic_name` | ✅ |
 | `Subscription::get_actual_qos()` | `Subscription#actual_qos` | ✅ |
 | `Subscription::get_publisher_count()` | `Subscription#publisher_count` | ✅ |
-| `Subscription::take(msg, info)` | `Subscription#take` → `[msg, message_info]` lub `nil` | ⬜ 0.6 (z `MessageInfo`) |
-| `Subscription::is_serialized()` | `Subscription#serialized?` | ⬜ 0.6 (z serializacją) |
+| `Subscription::take(msg, info)` | `Subscription#take` → `[msg, message_info]` lub `nil` | ✅ (0.6) |
+| `Subscription::is_serialized()` | `Subscription#serialized?` | ✅ (0.6) |
 | `Subscription::get_subscription_handle()` | n/d — wskaźnik rcl | n/d |
 | `QoS::QoS(depth)` / `QoS(QoSInitialization)` | `RbROS2::QoS.new(depth)` / `QoS.new(RbROS2::KeepLast.new(n))` / `QoS.new(RbROS2::KeepAll.new)` | ✅ |
 | `KeepLast(depth)` / `KeepAll()` | `RbROS2::KeepLast.new(depth)` / `RbROS2::KeepAll.new` | ✅ |
@@ -175,7 +175,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `TimerBase::time_until_trigger()` | `Timer#time_until_trigger` | ✅ |
 | `TimerBase::get_clock()` | `Timer#clock` | ✅ |
 | `TimerBase::set_on_reset_callback()` / `clear_on_reset_callback()` | `Timer#on_reset { \|count\| }` / `#clear_on_reset_callback` | ✅ |
-| `TimerBase::call()` / `execute_callback(data)` | `Timer#call` / `#execute_callback` | ⬜ 0.6 (WaitSet) |
+| `TimerBase::call()` / `execute_callback(data)` | `Timer#call` / `#execute_callback` | ✅ (0.6) |
 | `TimerBase::get_timer_handle()` / `exchange_in_use_by_wait_set_state()` | n/d — wskaźnik rcl / stan wewnętrzny | n/d |
 | `Rate::Rate(rate, clock)` / `Rate(period, clock)` / `WallRate(rate)` | `RbROS2::Rate.new(rate_or_period, clock = nil)` / `WallRate.new(rate_or_period)` | ✅ |
 | `Rate::sleep()` / `reset()` / `period()` / `get_type()` | `Rate#sleep` / `#reset` / `#period` / `#type` | ✅ |
@@ -196,12 +196,12 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | callback `(request, response)` / `(request_header, request, response)` | blok z 2 lub 3 argumentami | ✅ |
 | callback z odroczoną odpowiedzią `(request_header, request)` | `Node#create_service(...) { \|id, req\| }` + `Service#send_response` | ⬜ 0.8 |
 | `Node::create_client<SrvT>(name, qos, group)` | `Node#create_client(srv_type, name, qos: ServicesQoS.new)` (`group:`) | ✅ |
-| `Node::create_generic_client(name, type, qos, group)` / `GenericClient` | `Node#create_generic_client` | ⬜ 0.6 |
+| `Node::create_generic_client(name, type, qos, group)` / `GenericClient` | `Node#create_generic_client` | ✅ (0.6) |
 | `ServiceBase::get_service_name()` | `Service#service_name` | ✅ |
 | `Service::take_request(request, header)` | `Service#take_request` → `[request, request_id]` lub `nil` | ✅ |
 | `Service::send_response(header, response)` | `Service#send_response(request_id, response)` | ✅ |
 | `ServiceBase::get_request_subscription_actual_qos()` / `get_response_publisher_actual_qos()` | `Service#request_subscription_actual_qos` / `#response_publisher_actual_qos` | ✅ |
-| `ServiceBase::set_on_new_request_callback()` / `clear_on_new_request_callback()` | `Service#on_new_request { }` / `#clear_on_new_request_callback` | ⬜ 0.6 (callbacki z wątków rmw) |
+| `ServiceBase::set_on_new_request_callback()` / `clear_on_new_request_callback()` | `Service#on_new_request { }` / `#clear_on_new_request_callback` | ✅ (0.6) |
 | `ClientBase::wait_for_service(timeout)` | `Client#wait_for_service(timeout = nil)` | ✅ |
 | `ClientBase::service_is_ready()` | `Client#service_is_ready?` | ✅ |
 | `ClientBase::get_service_name()` | `Client#service_name` | ✅ |
@@ -212,7 +212,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Client::prune_requests_older_than(time, pruned)` | `Client#prune_requests_older_than(time, pruned_requests = nil)` | ✅ |
 | `Client::take_response(response, header)` | `Client#take_response` → `[response, request_id]` lub `nil` | ✅ |
 | `ClientBase::get_request_publisher_actual_qos()` / `get_response_subscription_actual_qos()` | `Client#request_publisher_actual_qos` / `#response_subscription_actual_qos` | ✅ |
-| `ClientBase::set_on_new_response_callback()` / `clear_on_new_response_callback()` | `Client#on_new_response { }` / `#clear_on_new_response_callback` | ⬜ 0.6 (callbacki z wątków rmw) |
+| `ClientBase::set_on_new_response_callback()` / `clear_on_new_response_callback()` | `Client#on_new_response { }` / `#clear_on_new_response_callback` | ✅ (0.6) |
 | `FutureAndRequestId` (`get`, `wait`, `wait_for`, `wait_until`, `valid`, `request_id`) | `RbROS2::Future#get` / `#wait` / `#wait_for` / `#wait_until` / `#valid?` / `#request_id` | ✅ |
 | `Client::async_send_request` z `SharedFuture` / `SharedFutureWithRequest` (wariant callbacku z żądaniem) | `Client#async_send_request(request) { \|future\| }` | n/d — żądanie dostępne w domknięciu bloku |
 | `rmw_request_id_t` | `RbROS2::RequestId` (`writer_guid`, `sequence_number`) | ✅ |
@@ -288,7 +288,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `executors::StaticSingleThreadedExecutor(options)` | `RbROS2::Executors::StaticSingleThreaded.new(options = nil)` | ✅ |
 | `experimental::executors::EventsExecutor(events_queue, execute_timers_separate_thread, options)` | `RbROS2::Executors::Events.new(options = nil, execute_timers_separate_thread: false)` (domyślna kolejka `SimpleEventsQueue`) | ✅ |
 | `ExecutorOptions` (`context`, `max_conditions`) | `RbROS2::ExecutorOptions#context` / `=`, `#max_conditions` / `=` | ✅ |
-| `ExecutorOptions::memory_strategy` | `#memory_strategy` | ⬜ 0.6 |
+| `ExecutorOptions::memory_strategy` | `#memory_strategy` / `=` | ✅ (0.6) |
 | `Executor::add_node(node, notify)` / `remove_node(node, notify)` | `Executor#add_node(node, notify = true)` / `#remove_node(node, notify = true)` | ✅ |
 | `Executor::add_callback_group(group, node_base, notify)` / `remove_callback_group(group, notify)` | `Executor#add_callback_group(group, node, notify = true)` / `#remove_callback_group(group, notify = true)` | ✅ |
 | `Executor::get_all_callback_groups` / `get_manually_added_callback_groups` / `get_automatically_added_callback_groups_from_nodes` | `Executor#all_callback_groups` / `#manually_added_callback_groups` / `#automatically_added_callback_groups_from_nodes` | ✅ |
@@ -319,27 +319,36 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 
 | rclcpp (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| `WaitSet` / `StaticWaitSet` / `ThreadSafeWaitSet` | `RbROS2::WaitSet` / `StaticWaitSet` / `ThreadSafeWaitSet` | ⬜ |
-| `WaitSet::add_/remove_subscription/guard_condition/timer/client/service/waitable` | identyczne nazwy | ⬜ |
-| `WaitSet::prune_deleted_entities()` / `wait(timeout)` | identyczne nazwy | ⬜ |
-| `WaitResult::kind()` / `get_wait_set()` / `next_ready_*` | `WaitResult#kind` / `#wait_set` / `#next_ready_*` | ⬜ |
-| `ExecutorOptions::memory_strategy`, `memory_strategies::create_default_strategy()` | `ExecutorOptions#memory_strategy` / `=` | ⬜ |
-| `GuardCondition::trigger()` / `get_context()` / `set_on_trigger_callback()` | `GuardCondition#trigger` / `#context` / `#on_trigger { }` | ⬜ |
+| `WaitSet` / `ThreadSafeWaitSet` (konstruktor z listami encji i kontekstem) | `RbROS2::WaitSet.new(subscriptions: [], guard_conditions: [], timers: [], clients: [], services: [], waitables: [], context: nil)` / `ThreadSafeWaitSet.new(...)` | ✅ |
+| `StaticWaitSet<N...>` | n/d — rozmiary są parametrami szablonu C++ (użyj `WaitSet`) | n/d |
+| `WaitSet::add_/remove_subscription/guard_condition/timer/client/service/waitable` | identyczne nazwy (`add_subscription(sub)` …) | ✅ |
+| `WaitSet::prune_deleted_entities()` / `wait(timeout)` | `#prune_deleted_entities` / `#wait(timeout = nil)` (+ wariant z blokiem) → `WaitResult` | ✅ |
+| `WaitResult::kind()` / `get_wait_set()` | `WaitResult#kind` (`:ready`, `:timeout`, `:empty`, `:invalid`) / `#wait_set` | ✅ |
+| `WaitResult::next_ready_subscription/service/client/waitable()` | identyczne nazwy → obiekt Ruby lub `nil` | ✅ |
+| `WaitResult::peek_next_ready_timer(start)` / `clear_timer_with_index(index)` | `#peek_next_ready_timer(start_index = 0)` → `[timer, index]` / `#clear_timer_with_index(index)` | ✅ |
+| `ExecutorOptions::memory_strategy`, `memory_strategies::create_default_strategy()` | `ExecutorOptions#memory_strategy` / `=`, `RbROS2::MemoryStrategies.create_default_strategy` → `MemoryStrategy` | ✅ |
+| `GuardCondition(context)` / `trigger()` / `set_on_trigger_callback()` | `RbROS2::GuardCondition.new(context = nil)` / `#trigger` / `#on_trigger { \|count\| }` (bez bloku: wyczyszczenie) | ✅ |
+| `GuardCondition::get_context()` | n/d — brak w Jazzy | n/d |
 | `Event::check_and_clear()` / `set()` / `check()` | `Event#check_and_clear` / `#set` / `#check` | ✅ (0.5) |
-| `PublisherEventCallbacks` / `SubscriptionEventCallbacks` (deadline, liveliness, incompatible_qos, incompatible_type, matched, message_lost) | `PublisherOptions#event_callbacks` / `SubscriptionOptions#event_callbacks` (Hash bloków) | ⬜ |
-| `PublisherBase::set_on_new_qos_event_callback` / `clear_on_new_qos_event_callback` | `Publisher#on_new_qos_event(type) { }` / `#clear_on_new_qos_event_callback(type)` | ⬜ |
-| `SubscriptionBase::set_on_new_message_callback` / `clear_on_new_message_callback` | `Subscription#on_new_message { }` / `#clear_on_new_message_callback` | ⬜ |
-| `SubscriptionBase::set_on_new_qos_event_callback` / `clear_on_new_qos_event_callback` | `Subscription#on_new_qos_event(type) { }` / `#clear_on_new_qos_event_callback(type)` | ⬜ |
-| `MessageInfo::get_rmw_message_info()` | `MessageInfo` (atrybuty: `source_timestamp`, `received_timestamp`, `publisher_gid`, …) | ⬜ |
-| `Publisher::can_loan_messages()` / `borrow_loaned_message()` | `Publisher#can_loan_messages?` / `#borrow_loaned_message` | ⬜ |
-| `LoanedMessage::get()` / `is_valid()` / `release()` | `LoanedMessage#get` / `#valid?` / `#release` | ⬜ |
-| `Subscription::can_loan_messages()` | `Subscription#can_loan_messages?` | ⬜ |
-| `SerializedMessage` (`size`, `capacity`, `reserve`, `release`, `get_rcl_serialized_message`) | `SerializedMessage#size` / `#capacity` / `#reserve` / `#release` / `#to_s` | ⬜ |
-| `Serialization<T>::serialize_message` / `deserialize_message` | `RbROS2::Serialization.new(type).serialize_message(msg)` / `#deserialize_message(data)` | ⬜ |
-| `Subscription::take_serialized()` / `Publisher::publish(SerializedMessage)` | `Subscription#take_serialized` / `Publisher#publish(serialized)` | ⬜ |
-| `Node::create_generic_publisher` / `GenericPublisher::publish` / `publish_as_loaned_msg` | `Node#create_generic_publisher(topic, type, qos)` / `#publish` / `#publish_as_loaned_msg` | ⬜ |
-| `Node::create_generic_subscription` / `GenericSubscription` | `Node#create_generic_subscription(topic, type, qos) { \|serialized\| }` | ⬜ |
-| `Waitable` (`is_ready`, `execute`, `take_data`, `add_to_wait_set`, `get_number_of_ready_*`) | `RbROS2::Waitable` (metody o tych nazwach) | ⬜ |
+| `PublisherEventCallbacks` / `SubscriptionEventCallbacks` (deadline, liveliness, incompatible_qos, incompatible_type, matched, message_lost) | `PublisherOptions#event_callbacks` / `SubscriptionOptions#event_callbacks` (`Hash` klucz → `Proc`, status jako `Hash`) | ✅ |
+| `PublisherBase::set_on_new_qos_event_callback` / `clear_on_new_qos_event_callback` | `Publisher#on_new_qos_event(type) { \|count\| }` / `#clear_on_new_qos_event_callback(type)` | ✅ |
+| `SubscriptionBase::set_on_new_message_callback` / `clear_on_new_message_callback` | `Subscription#on_new_message { \|count\| }` / `#clear_on_new_message_callback` | ✅ |
+| `SubscriptionBase::set_on_new_qos_event_callback` / `clear_on_new_qos_event_callback` | `Subscription#on_new_qos_event(type) { }` / `#clear_on_new_qos_event_callback(type)` | ✅ |
+| `MessageInfo::get_rmw_message_info()` | `MessageInfo#source_timestamp`, `#received_timestamp`, `#publication_sequence_number`, `#reception_sequence_number`, `#publisher_gid`, `#from_intra_process?` | ✅ |
+| callback subskrypcji z `MessageInfo` | `Node#create_subscription(...) { \|msg, info\| }` | ✅ |
+| `Publisher::can_loan_messages()` / `borrow_loaned_message()` | `Publisher#can_loan_messages?` / `#borrow_loaned_message` → `LoanedMessage` | ✅ |
+| `LoanedMessage::get()` / `is_valid()` / `release()`, `Publisher::publish(LoanedMessage&&)` | `LoanedMessage#get` / `#valid?` / `#release`, `Publisher#publish(loaned)` | ✅ |
+| `Subscription::can_loan_messages()` | `Subscription#can_loan_messages?` | ✅ |
+| `SerializedMessage` (`size`, `capacity`, `reserve`, `release_rcl_serialized_message`) | `RbROS2::SerializedMessage.new(data_or_capacity = nil)`, `#size` / `#capacity` / `#reserve` / `#release` (bajty) / `#to_s` | ✅ |
+| `Serialization<T>::serialize_message` / `deserialize_message` | `RbROS2::Serialization.new(type).serialize_message(msg)` / `#deserialize_message(serialized)` | ✅ |
+| `SubscriptionBase::take_serialized()` / `Publisher::publish(SerializedMessage)` | `Subscription#take_serialized` → `[serialized, info]` / `Publisher#publish(serialized)` | ✅ |
+| `Node::create_generic_publisher` / `GenericPublisher::publish` / `publish_as_loaned_msg` | `Node#create_generic_publisher(topic, type, qos, options: nil)` → `GenericPublisher#publish` / `#publish_as_loaned_msg` | ✅ |
+| `Node::create_generic_subscription` / `GenericSubscription` | `Node#create_generic_subscription(topic, type, qos, options: nil) { \|serialized(, info)\| }` | ✅ |
+| `Node::create_generic_client(name, type, qos, group)` / `GenericClient` (`async_send_request`, `take_response`, `remove_pending_request`, `prune_*`, `wait_for_service`, `service_is_ready`) | `Node#create_generic_client(name, type, qos:, group:)` → `GenericClient` (te same nazwy) | ✅ |
+| `ServiceBase::set_on_new_request_callback()` / `clear_on_new_request_callback()` | `Service#on_new_request { \|count\| }` / `#clear_on_new_request_callback` | ✅ |
+| `ClientBase::set_on_new_response_callback()` / `clear_on_new_response_callback()` | `Client#on_new_response { \|count\| }` / `#clear_on_new_response_callback` | ✅ |
+| `TimerBase::call()` / `execute_callback(data)` | `Timer#call` → `TimerCallData` lub `nil` / `#execute_callback(data)` | ✅ |
+| `Waitable` (`is_ready`, `execute`, `take_data`, `add_to_wait_set`, `get_number_of_ready_*`, `set_on_ready_callback`) | `RbROS2::Waitable` — podklasa Ruby nadpisuje `#take_data` / `#execute(data)`; gotowość przez `#trigger` (wewnętrzny `GuardCondition`), `#number_of_ready_guard_conditions` | ✅ |
 | `TypeAdapter` / `adapt_type<>` | n/d — mechanizm szablonów C++ | n/d |
 
 ### 0.7.0 — Time & introspection

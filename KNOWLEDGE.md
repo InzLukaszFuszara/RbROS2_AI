@@ -60,6 +60,19 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   Ruby, `without_gvl` rzuca `Interrupted`, a `guard` po zwinięciu ramek C++
   oddaje sterowanie Ruby (`rb_thread_check_ints`). Długie oczekiwania (future,
   `wait_for_service`) dzielone są na krótkie odcinki, by dało się je przerwać.
+- Callbacki „listener” rmw (`on_new_message`, `on_new_qos_event`,
+  `on_new_request`, `on_new_response`, `GuardCondition#on_trigger`) nie mogą
+  blokować wątków middleware: `async_count_callback` kolejkuje je do
+  dispatchera (`post_to_ruby`) i wraca od razu.
+- `WaitSet`: `rclcpp` pozwala na jeden `WaitResult` naraz, więc wynik żyje do
+  następnego `wait`, zmiany zestawu albo końca bloku `wait { }`; starsze wyniki
+  mają `kind == :invalid`. Encje mapowane są z adresów natywnych na obiekty
+  Ruby (`ObjectSpace::WeakMap`).
+- `Waitable` w Ruby: gotowość przez wewnętrzny `GuardCondition` (`#trigger`),
+  `take_data`/`execute` wywoływane jak callbacki; obiekt żyje do końca procesu
+  (rejestr callbacków trzyma jego metody).
+- Wiadomości wypożyczane: bez obsługi w middleware `LoanedMessage` używa
+  zwykłej wiadomości i publikuje ją serializowaną (jak `rclcpp`).
 - `spin*` (`RbROS2.spin*` i `Executor#spin*`) działają bez GVL przez
   `spin_executor`; przerwanie Ruby (Ctrl-C, `Thread#kill`) wywołuje
   `Executor::cancel`. Executory trzymają węzły słabo — jak w `rclcpp`, węzeł

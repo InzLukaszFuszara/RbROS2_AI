@@ -36,11 +36,13 @@ struct Run
   int state;
 };
 
-// A callback requested by a non-Ruby thread, run by the dispatcher thread.
+// Work for the dispatcher thread: a synchronous callback (run, the caller
+// waits for done) or an asynchronous function (owned by the queue).
 struct Job
 {
   Run * run;
   bool done;
+  std::function<void()> async;
 };
 
 std::mutex dispatch_mutex;
@@ -88,7 +90,13 @@ void complete_all_jobs()
 {
   std::lock_guard<std::mutex> lock(dispatch_mutex);
   dispatcher_closed = true;
-  for (auto * job : jobs) {job->done = true;}
+  for (auto * job : jobs) {
+    if (job->async) {
+      delete job;
+    } else {
+      job->done = true;
+    }
+  }
   jobs.clear();
   jobs_done.notify_all();
 }
@@ -120,6 +128,16 @@ VALUE dispatch_loop(VALUE)
         if (jobs.empty()) {break;}
         job = jobs.front();
         jobs.pop_front();
+      }
+      if (job->async) {
+        try {
+          job->async();
+        } catch (const RubyError & e) {
+          record_error(e.state);
+        } catch (...) {
+        }
+        delete job;
+        continue;
       }
       run_with_gvl(job->run);
       if (job->run->state) {record_error(job->run->state);}
@@ -155,7 +173,7 @@ void ensure_dispatcher()
 // waits for it; dropped when the dispatcher is gone.
 void dispatch(Run * run)
 {
-  Job job{run, false};
+  Job job{run, false, nullptr};
   std::unique_lock<std::mutex> lock(dispatch_mutex);
   if (dispatcher_closed || !dispatcher_started) {
     std::fprintf(stderr, "[RbROS2] callback dropped: Ruby dispatcher is not running\n");
@@ -231,6 +249,14 @@ SpinScope::~SpinScope()
   defer_errors = previous_defer_;
   std::lock_guard<std::mutex> lock(spinning_mutex);
   spinning.erase(spinning.find(executor_));
+}
+
+void post_to_ruby(std::function<void()> fn)
+{
+  std::lock_guard<std::mutex> lock(dispatch_mutex);
+  if (dispatcher_closed || !dispatcher_started || !ruby_alive) {return;}
+  jobs.push_back(new Job{nullptr, false, std::move(fn)});
+  jobs_ready.notify_all();
 }
 
 void raise_callback_error()

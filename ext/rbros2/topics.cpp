@@ -63,6 +63,128 @@ VALUE so_set_ignore_local_publications(VALUE self, VALUE value)
   return value;
 }
 
+// Event callbacks (PublisherEventCallbacks / SubscriptionEventCallbacks);
+// statuses are passed to Ruby as Hashes.
+
+VALUE sym(const char * name) {return ID2SYM(rb_intern(name));}
+
+VALUE counts(size_t n, std::initializer_list<std::pair<const char *, int64_t>> fields)
+{
+  VALUE hash = rb_hash_new();
+  for (const auto & [name, value] : fields) {rb_hash_aset(hash, sym(name), LL2NUM(value));}
+  (void)n;
+  return hash;
+}
+
+const EnumName<rmw_qos_policy_kind_t> kPolicyKinds[] = {
+  {"invalid", RMW_QOS_POLICY_INVALID}, {"durability", RMW_QOS_POLICY_DURABILITY},
+  {"deadline", RMW_QOS_POLICY_DEADLINE}, {"liveliness", RMW_QOS_POLICY_LIVELINESS},
+  {"reliability", RMW_QOS_POLICY_RELIABILITY}, {"history", RMW_QOS_POLICY_HISTORY},
+  {"lifespan", RMW_QOS_POLICY_LIFESPAN}, {"depth", RMW_QOS_POLICY_DEPTH},
+  {"liveliness_lease_duration", RMW_QOS_POLICY_LIVELINESS_LEASE_DURATION},
+  {"avoid_ros_namespace_conventions", RMW_QOS_POLICY_AVOID_ROS_NAMESPACE_CONVENTIONS}};
+
+VALUE status_to_rb(const rmw_requested_deadline_missed_status_t & s)
+{
+  return counts(2, {{"total_count", s.total_count}, {"total_count_change", s.total_count_change}});
+}
+
+VALUE status_to_rb(const rmw_offered_deadline_missed_status_t & s)
+{
+  return counts(2, {{"total_count", s.total_count}, {"total_count_change", s.total_count_change}});
+}
+
+VALUE status_to_rb(const rmw_liveliness_lost_status_t & s)
+{
+  return counts(2, {{"total_count", s.total_count}, {"total_count_change", s.total_count_change}});
+}
+
+VALUE status_to_rb(const rmw_message_lost_status_t & s)
+{
+  return counts(2, {{"total_count", static_cast<int64_t>(s.total_count)},
+      {"total_count_change", static_cast<int64_t>(s.total_count_change)}});
+}
+
+VALUE status_to_rb(const rmw_incompatible_type_status_t & s)
+{
+  return counts(2, {{"total_count", s.total_count}, {"total_count_change", s.total_count_change}});
+}
+
+VALUE status_to_rb(const rmw_liveliness_changed_status_t & s)
+{
+  return counts(4, {{"alive_count", s.alive_count}, {"not_alive_count", s.not_alive_count},
+      {"alive_count_change", s.alive_count_change}, {"not_alive_count_change", s.not_alive_count_change}});
+}
+
+VALUE status_to_rb(const rmw_matched_status_t & s)
+{
+  return counts(4, {{"total_count", static_cast<int64_t>(s.total_count)},
+      {"total_count_change", static_cast<int64_t>(s.total_count_change)},
+      {"current_count", static_cast<int64_t>(s.current_count)},
+      {"current_count_change", s.current_count_change}});
+}
+
+VALUE status_to_rb(const rmw_qos_incompatible_event_status_t & s)
+{
+  VALUE hash = counts(2, {{"total_count", s.total_count}, {"total_count_change", s.total_count_change}});
+  rb_hash_aset(hash, sym("last_policy_kind"), to_sym(kPolicyKinds, s.last_policy_kind));
+  return hash;
+}
+
+template<class Info>
+struct EventFn
+{
+  CallbackPtr callback;
+  void operator()(Info & info) const {(*callback)([&] {return status_to_rb(info);});}
+};
+
+template<class Info>
+void set_event(std::function<void(Info &)> & field, VALUE hash, const char * key)
+{
+  VALUE proc = rb_hash_lookup(hash, sym(key));
+  field = NIL_P(proc) ? nullptr : std::function<void(Info &)>(EventFn<Info>{make_callback(proc)});
+}
+
+template<class Info>
+void get_event(const std::function<void(Info &)> & field, VALUE hash, const char * key)
+{
+  if (const auto * f = field.template target<EventFn<Info>>()) {
+    rb_hash_aset(hash, sym(key), f->callback->proc());
+  }
+}
+
+template<class E>
+void event_fields(E & e, VALUE hash, bool set)
+{
+  auto each = [&](auto & field, const char * key) {
+      set ? set_event(field, hash, key) : get_event(field, hash, key);
+    };
+  each(e.deadline_callback, "deadline");
+  each(e.liveliness_callback, "liveliness");
+  each(e.incompatible_qos_callback, "incompatible_qos");
+  each(e.incompatible_type_callback, "incompatible_type");
+  each(e.matched_callback, "matched");
+  if constexpr (std::is_same_v<E, rclcpp::SubscriptionEventCallbacks>) {
+    each(e.message_lost_callback, "message_lost");
+  }
+}
+
+template<class W>
+VALUE opt_event_callbacks(VALUE self)
+{
+  VALUE hash = rb_hash_new();
+  event_fields(W::ref(self).event_callbacks, hash, false);
+  return hash;
+}
+
+template<class W>
+VALUE opt_set_event_callbacks(VALUE self, VALUE hash)
+{
+  Check_Type(hash, T_HASH);
+  event_fields(W::ref(self).event_callbacks, hash, true);
+  return hash;
+}
+
 template<class W>
 VALUE opt_callback_group(VALUE self)
 {
@@ -80,6 +202,8 @@ VALUE opt_set_callback_group(VALUE self, VALUE group)
 template<class W>
 void define_options(VALUE klass)
 {
+  rb_define_method(klass, "event_callbacks", RUBY_METHOD_FUNC(opt_event_callbacks<W>), 0);
+  rb_define_method(klass, "event_callbacks=", RUBY_METHOD_FUNC(opt_set_event_callbacks<W>), 1);
   rb_define_method(klass, "callback_group", RUBY_METHOD_FUNC(opt_callback_group<W>), 0);
   rb_define_method(klass, "callback_group=", RUBY_METHOD_FUNC(opt_set_callback_group<W>), 1);
   rb_define_method(klass, "initialize", RUBY_METHOD_FUNC(opt_initialize<W>), 0);
@@ -105,8 +229,10 @@ VALUE n_create_publisher(VALUE self, VALUE msg_class, VALUE type, VALUE topic, V
   return publisher;
 }
 
-VALUE n_create_subscription(
-  VALUE self, VALUE msg_class, VALUE type, VALUE topic, VALUE qos, VALUE options, VALUE callback)
+// Generic subscription delivering [bytes or SerializedMessage, MessageInfo or nil].
+rclcpp::SubscriptionBase::SharedPtr create_subscription(
+  VALUE self, VALUE type, VALUE topic, VALUE qos, VALUE options, VALUE callback, bool serialized,
+  bool with_info)
 {
   auto & node = N::ref(self);
   auto t = to_str(type);
@@ -114,19 +240,56 @@ VALUE n_create_subscription(
   const auto & q = Q::ref(qos);
   auto o = NIL_P(options) ? rclcpp::SubscriptionOptions() : SO::ref(options);
   auto cb = make_callback(callback);
-  auto on_message = [cb](std::shared_ptr<const rclcpp::SerializedMessage> message) {
-      (*cb)([&] {
-          const auto & raw = message->get_rcl_serialized_message();
-          return rb_str_new(reinterpret_cast<const char *>(raw.buffer),
-                            static_cast<long>(raw.buffer_length));
-        });
+  auto convert = [serialized](const rclcpp::SerializedMessage & m) {
+      return serialized ? to_rb(m) : bytes_to_rb(m);
     };
-  VALUE subscription = S::wrap(guard([&] {
-      return std::static_pointer_cast<rclcpp::SubscriptionBase>(
-        node.create_generic_subscription(name, t, q, on_message, o));
-    }));
+  return guard([&]() -> rclcpp::SubscriptionBase::SharedPtr {
+      if (with_info) {
+        return node.create_generic_subscription(
+          name, t, q, [cb, convert](std::shared_ptr<const rclcpp::SerializedMessage> m,
+          const rclcpp::MessageInfo & info) {
+            (*cb)([&] {return rb_assoc_new(convert(*m), to_rb(info));});
+          }, o);
+      }
+      return node.create_generic_subscription(
+        name, t, q, [cb, convert](std::shared_ptr<const rclcpp::SerializedMessage> m) {
+          (*cb)([&] {return rb_assoc_new(convert(*m), Qnil);});
+        }, o);
+    });
+}
+
+VALUE n_create_subscription_with(
+  VALUE self, VALUE msg_class, VALUE type, VALUE topic, VALUE qos, VALUE options, VALUE callback,
+  VALUE with_info)
+{
+  VALUE subscription = S::wrap(
+    create_subscription(self, type, topic, qos, options, callback, false, RTEST(with_info)));
   rb_ivar_set(subscription, rb_intern("@message_type"), msg_class);
   return subscription;
+}
+
+VALUE n_create_generic_subscription(
+  VALUE self, VALUE klass, VALUE topic, VALUE type, VALUE qos, VALUE options, VALUE callback,
+  VALUE with_info)
+{
+  auto sub = create_subscription(self, type, topic, qos, options, callback, true, RTEST(with_info));
+  VALUE v = S::alloc(klass);
+  S::ptr(v) = sub;
+  return v;
+}
+
+VALUE n_create_generic_publisher(
+  VALUE self, VALUE klass, VALUE topic, VALUE type, VALUE qos, VALUE options)
+{
+  auto & node = N::ref(self);
+  auto t = to_str(type);
+  auto name = to_str(topic);
+  const auto & q = Q::ref(qos);
+  auto o = NIL_P(options) ? rclcpp::PublisherOptions() : PO::ref(options);
+  auto p = guard([&] {return node.create_generic_publisher(name, t, q, o);});
+  VALUE v = P::alloc(klass);
+  P::ptr(v) = p;
+  return v;
 }
 
 // Publisher
@@ -134,15 +297,123 @@ VALUE n_create_subscription(
 VALUE p_publish(VALUE self, VALUE bytes)
 {
   auto & p = P::ref(self);
-  StringValue(bytes);
-  auto length = static_cast<size_t>(RSTRING_LEN(bytes));
+  auto message = to_serialized_message(bytes);
+  guard([&] {p.publish(message);});
+  return Qnil;
+}
+
+VALUE p_publish_as_loaned_msg(VALUE self, VALUE bytes)
+{
+  auto & p = P::ref(self);
+  auto message = to_serialized_message(bytes);
+  guard([&] {p.publish_as_loaned_msg(message);});
+  return Qnil;
+}
+
+VALUE p_can_loan_messages(VALUE self) {return to_rb(P::ref(self).can_loan_messages());}
+
+// A message loaned by the middleware (rcl_borrow_loaned_message); returned
+// to the publisher unless published.
+struct Loan
+{
+  std::shared_ptr<rclcpp::GenericPublisher> publisher;
+  std::shared_ptr<MessageType> type;
+  void * message = nullptr;
+
+  ~Loan()
+  {
+    if (message) {
+      (void)rcl_return_loaned_message_from_publisher(publisher->get_publisher_handle().get(), message);
+    }
+  }
+};
+
+using L = Wrap<Loan>;
+
+VALUE p_borrow_loaned_message(VALUE self, VALUE message_type)
+{
+  auto p = P::ptr(self);
+  auto t = Wrap<MessageType>::ptr(message_type);
+  return L::wrap(guard([&] {
+      auto loan = std::make_shared<Loan>();
+      loan->publisher = p;
+      loan->type = t;
+      if (rcl_borrow_loaned_message(
+          p->get_publisher_handle().get(), t->type_support, &loan->message) != RCL_RET_OK)
+      {
+        rcl_reset_error();
+        throw std::runtime_error("failed to borrow loaned message");
+      }
+      return loan;
+    }));
+}
+
+VALUE l_publish(VALUE self, VALUE values)
+{
+  auto & loan = L::ref(self);
+  if (!loan.message) {rb_raise(eError, "loaned message is no longer valid");}
+  message_from_hash(loan.type->members, loan.message, values);
   guard([&] {
-      rclcpp::SerializedMessage message(length);
-      auto & raw = message.get_rcl_serialized_message();
-      std::memcpy(raw.buffer, RSTRING_PTR(bytes), length);
-      raw.buffer_length = length;
-      p.publish(message);
+      void * message = loan.message;
+      loan.message = nullptr;
+      if (rcl_publish_loaned_message(loan.publisher->get_publisher_handle().get(), message, nullptr) !=
+      RCL_RET_OK)
+      {
+        rcl_reset_error();
+        throw std::runtime_error("failed to publish loaned message");
+      }
     });
+  return Qnil;
+}
+
+VALUE l_to_h(VALUE self)
+{
+  auto & loan = L::ref(self);
+  if (!loan.message) {rb_raise(eError, "loaned message is no longer valid");}
+  return message_to_hash(loan.type->members, loan.message);
+}
+
+VALUE l_return(VALUE self)
+{
+  auto & loan = L::ref(self);
+  void * message = loan.message;
+  loan.message = nullptr;
+  if (message) {
+    guard([&] {
+        (void)rcl_return_loaned_message_from_publisher(
+          loan.publisher->get_publisher_handle().get(), message);
+      });
+  }
+  return Qnil;
+}
+
+// QoS event "on new" callbacks (rmw listener callbacks, run asynchronously).
+
+const EnumName<rcl_publisher_event_type_t> kPublisherEvents[] = {
+  {"deadline", RCL_PUBLISHER_OFFERED_DEADLINE_MISSED},
+  {"liveliness", RCL_PUBLISHER_LIVELINESS_LOST},
+  {"incompatible_qos", RCL_PUBLISHER_OFFERED_INCOMPATIBLE_QOS},
+  {"incompatible_type", RCL_PUBLISHER_INCOMPATIBLE_TYPE},
+  {"matched", RCL_PUBLISHER_MATCHED}};
+
+const EnumName<rcl_subscription_event_type_t> kSubscriptionEvents[] = {
+  {"deadline", RCL_SUBSCRIPTION_REQUESTED_DEADLINE_MISSED},
+  {"liveliness", RCL_SUBSCRIPTION_LIVELINESS_CHANGED},
+  {"incompatible_qos", RCL_SUBSCRIPTION_REQUESTED_INCOMPATIBLE_QOS},
+  {"message_lost", RCL_SUBSCRIPTION_MESSAGE_LOST},
+  {"incompatible_type", RCL_SUBSCRIPTION_INCOMPATIBLE_TYPE},
+  {"matched", RCL_SUBSCRIPTION_MATCHED}};
+
+VALUE p_on_new_qos_event(VALUE self, VALUE type, VALUE callback)
+{
+  auto & p = P::ref(self);
+  auto t = to_enum(kPublisherEvents, type, "publisher event type");
+  if (NIL_P(callback)) {
+    guard([&] {p.clear_on_new_qos_event_callback(t);});
+  } else {
+    auto cb = async_count_callback(callback);
+    guard([&] {p.set_on_new_qos_event_callback(cb, t);});
+  }
   return Qnil;
 }
 
@@ -207,6 +478,45 @@ VALUE s_actual_qos(VALUE self)
   return Q::wrap(guard([&] {return s.get_actual_qos();}));
 }
 
+VALUE s_on_new_qos_event(VALUE self, VALUE type, VALUE callback)
+{
+  auto & s = S::ref(self);
+  auto t = to_enum(kSubscriptionEvents, type, "subscription event type");
+  if (NIL_P(callback)) {
+    guard([&] {s.clear_on_new_qos_event_callback(t);});
+  } else {
+    auto cb = async_count_callback(callback);
+    guard([&] {s.set_on_new_qos_event_callback(cb, t);});
+  }
+  return Qnil;
+}
+
+VALUE s_on_new_message(VALUE self, VALUE callback)
+{
+  auto & s = S::ref(self);
+  if (NIL_P(callback)) {
+    guard([&] {s.clear_on_new_message_callback();});
+  } else {
+    auto cb = async_count_callback(callback);
+    guard([&] {s.set_on_new_message_callback(cb);});
+  }
+  return Qnil;
+}
+
+// Takes a message: [SerializedMessage or bytes, MessageInfo] or nil.
+template<bool Serialized>
+VALUE s_take(VALUE self)
+{
+  auto & s = S::ref(self);
+  rclcpp::SerializedMessage message;
+  rclcpp::MessageInfo info;
+  if (!guard([&] {return s.take_serialized(message, info);})) {return Qnil;}
+  return rb_assoc_new(Serialized ? to_rb(message) : bytes_to_rb(message), to_rb(info));
+}
+
+VALUE s_serialized(VALUE self) {return to_rb(S::ref(self).is_serialized());}
+VALUE s_can_loan_messages(VALUE self) {return to_rb(S::ref(self).can_loan_messages());}
+
 VALUE s_publisher_count(VALUE self)
 {
   auto & s = S::ref(self);
@@ -229,11 +539,19 @@ void init_topics()
   VALUE n = N::klass;
   rb_define_private_method(n, "native_create_publisher", RUBY_METHOD_FUNC(n_create_publisher), 5);
   rb_define_private_method(n, "native_create_subscription",
-                           RUBY_METHOD_FUNC(n_create_subscription), 6);
+                           RUBY_METHOD_FUNC(n_create_subscription_with), 7);
+  rb_define_private_method(n, "native_create_generic_publisher",
+                           RUBY_METHOD_FUNC(n_create_generic_publisher), 5);
+  rb_define_private_method(n, "native_create_generic_subscription",
+                           RUBY_METHOD_FUNC(n_create_generic_subscription), 7);
 
   VALUE p = P::define("Publisher");
   rb_undef_alloc_func(p);
   rb_define_private_method(p, "native_publish", RUBY_METHOD_FUNC(p_publish), 1);
+  rb_define_private_method(p, "native_publish_as_loaned_msg", RUBY_METHOD_FUNC(p_publish_as_loaned_msg), 1);
+  rb_define_method(p, "can_loan_messages?", RUBY_METHOD_FUNC(p_can_loan_messages), 0);
+  rb_define_private_method(p, "native_borrow_loaned_message", RUBY_METHOD_FUNC(p_borrow_loaned_message), 1);
+  rb_define_private_method(p, "native_on_new_qos_event", RUBY_METHOD_FUNC(p_on_new_qos_event), 2);
   rb_define_method(p, "topic_name", RUBY_METHOD_FUNC(p_topic_name), 0);
   rb_define_method(p, "subscription_count", RUBY_METHOD_FUNC(p_subscription_count), 0);
   rb_define_method(p, "intra_process_subscription_count",
@@ -250,6 +568,18 @@ void init_topics()
   rb_define_method(s, "topic_name", RUBY_METHOD_FUNC(s_topic_name), 0);
   rb_define_method(s, "actual_qos", RUBY_METHOD_FUNC(s_actual_qos), 0);
   rb_define_method(s, "publisher_count", RUBY_METHOD_FUNC(s_publisher_count), 0);
+  rb_define_private_method(s, "native_on_new_qos_event", RUBY_METHOD_FUNC(s_on_new_qos_event), 2);
+  rb_define_private_method(s, "native_on_new_message", RUBY_METHOD_FUNC(s_on_new_message), 1);
+  rb_define_private_method(s, "native_take", RUBY_METHOD_FUNC(s_take<false>), 0);
+  rb_define_private_method(s, "native_take_serialized", RUBY_METHOD_FUNC(s_take<true>), 0);
+  rb_define_method(s, "serialized?", RUBY_METHOD_FUNC(s_serialized), 0);
+  rb_define_method(s, "can_loan_messages?", RUBY_METHOD_FUNC(s_can_loan_messages), 0);
+
+  VALUE l = L::define("LoanedMessageHandle");
+  rb_undef_alloc_func(l);
+  rb_define_method(l, "publish", RUBY_METHOD_FUNC(l_publish), 1);
+  rb_define_method(l, "to_h", RUBY_METHOD_FUNC(l_to_h), 0);
+  rb_define_method(l, "return_loan", RUBY_METHOD_FUNC(l_return), 0);
 }
 
 }  // namespace rbros2

@@ -398,9 +398,11 @@ VALUE c_service_is_ready(VALUE self)
   return to_rb(guard([&] {return c.service_is_ready();}));
 }
 
-VALUE c_wait_for_service(VALUE self, VALUE timeout)
+// ClientBase::wait_for_service in slices, interruptible and ending on shutdown.
+VALUE wait_for_service(
+  const std::shared_ptr<rclcpp::ClientBase> & c, const std::function<bool()> & context_valid,
+  VALUE timeout)
 {
-  auto c = C::ptr(self);
   auto limit = NIL_P(timeout) ? std::chrono::nanoseconds(-1) : to_nanoseconds(timeout);
   return to_rb(guard([&] {
       std::atomic<bool> stop{false};
@@ -412,7 +414,7 @@ VALUE c_wait_for_service(VALUE self, VALUE timeout)
                  bool forever = limit.count() < 0;
                  auto step = forever ? slice : std::min<std::chrono::nanoseconds>(slice, left);
                  if (c->wait_for_service(std::max(step, std::chrono::nanoseconds(0)))) {return true;}
-                 if (!c->context_valid() ||
+                 if (!context_valid() ||
                  (!forever && std::chrono::steady_clock::now() >= deadline))
                  {
                    return false;
@@ -422,6 +424,12 @@ VALUE c_wait_for_service(VALUE self, VALUE timeout)
              },
              [](void * flag) {*static_cast<std::atomic<bool> *>(flag) = true;}, &stop);
     }));
+}
+
+VALUE c_wait_for_service(VALUE self, VALUE timeout)
+{
+  auto c = C::ptr(self);
+  return wait_for_service(c, [c] {return c->context_valid();}, timeout);
 }
 
 VALUE c_async_send_request(VALUE self, VALUE request, VALUE callback)
@@ -532,6 +540,136 @@ VALUE m_spin_until_future_complete(VALUE, VALUE node, VALUE future, VALUE timeou
   return to_rb(code);
 }
 
+// GenericClient (rclcpp::GenericClient with the runtime service type).
+struct GenericClientHandle
+{
+  std::shared_ptr<rclcpp::GenericClient> client;
+  std::shared_ptr<ServiceType> type;
+  rclcpp::Context::SharedPtr context;
+};
+
+using GCH = Wrap<GenericClientHandle>;
+
+}  // namespace
+
+rclcpp::ClientBase::SharedPtr to_client_base(VALUE client)
+{
+  if (rb_typeddata_is_kind_of(client, &GCH::type)) {return GCH::ref(client).client;}
+  return C::ptr(client);
+}
+
+rclcpp::ServiceBase::SharedPtr to_service_base(VALUE service) {return S::ptr(service);}
+
+namespace
+{
+
+VALUE n_create_generic_client(VALUE self, VALUE name, VALUE type, VALUE qos, VALUE group)
+{
+  auto & node = N::ref(self);
+  auto n = to_str(name);
+  auto t = ST::ptr(type);
+  const auto & q = Q::ref(qos);
+  auto g = to_callback_group(group);
+  return GCH::wrap(guard([&] {
+      auto h = std::make_shared<GenericClientHandle>();
+      h->client = node.create_generic_client(n, t->name, q, g);
+      h->type = t;
+      h->context = node.get_node_base_interface()->get_context();
+      return h;
+    }));
+}
+
+VALUE gc_service_name(VALUE self) {return rb_utf8_str_new_cstr(GCH::ref(self).client->get_service_name());}
+
+VALUE gc_service_is_ready(VALUE self)
+{
+  auto c = GCH::ref(self).client;
+  return to_rb(guard([&] {return c->service_is_ready();}));
+}
+
+VALUE gc_wait_for_service(VALUE self, VALUE timeout)
+{
+  auto & h = GCH::ref(self);
+  auto ctx = h.context;
+  return wait_for_service(h.client, [ctx] {return ctx->is_valid();}, timeout);
+}
+
+VALUE gc_async_send_request(VALUE self, VALUE request)
+{
+  auto & h = GCH::ref(self);
+  void * data;
+  VALUE holder = new_message_buffer(h.type->request->members, &data);
+  message_from_hash(h.type->request->members, data, request);
+  auto future = guard([&] {
+      auto f = h.client->async_send_request(data);
+      return response_future(f.future.share(), f.request_id, h.type);
+    });
+  RB_GC_GUARD(holder);
+  return F::wrap(future);
+}
+
+VALUE gc_take_response(VALUE self)
+{
+  auto & h = GCH::ref(self);
+  void * data;
+  VALUE holder = new_message_buffer(h.type->response->members, &data);
+  rmw_request_id_t header{};
+  if (!guard([&] {return h.client->take_response(data, header);})) {return Qnil;}
+  VALUE out = rb_ary_new_from_args(
+    2, header_to_rb(header), message_to_hash(h.type->response->members, data));
+  RB_GC_GUARD(holder);
+  return out;
+}
+
+VALUE gc_remove_pending_request(VALUE self, VALUE id)
+{
+  auto c = GCH::ref(self).client;
+  auto i = NUM2LL(id);
+  return to_rb(guard([&] {return c->remove_pending_request(i);}));
+}
+
+VALUE gc_prune_pending_requests(VALUE self)
+{
+  auto c = GCH::ref(self).client;
+  return SIZET2NUM(guard([&] {return c->prune_pending_requests();}));
+}
+
+VALUE gc_prune_requests_older_than(VALUE self, VALUE time, VALUE pruned)
+{
+  auto c = GCH::ref(self).client;
+  auto t = to_time_point(time);
+  std::vector<int64_t> ids;
+  auto count = guard([&] {return c->prune_requests_older_than(t, NIL_P(pruned) ? nullptr : &ids);});
+  for (auto id : ids) {rb_ary_push(pruned, LL2NUM(id));}
+  return SIZET2NUM(count);
+}
+
+// on_new_request / on_new_response (rmw listener callbacks, run asynchronously)
+
+VALUE on_new_response(VALUE self, VALUE callback)
+{
+  auto c = to_client_base(self);
+  if (NIL_P(callback)) {
+    guard([&] {c->clear_on_new_response_callback();});
+  } else {
+    auto cb = async_count_callback(callback);
+    guard([&] {c->set_on_new_response_callback(cb);});
+  }
+  return Qnil;
+}
+
+VALUE on_new_request(VALUE self, VALUE callback)
+{
+  auto & s = S::ref(self);
+  if (NIL_P(callback)) {
+    guard([&] {s.clear_on_new_request_callback();});
+  } else {
+    auto cb = async_count_callback(callback);
+    guard([&] {s.set_on_new_request_callback(cb);});
+  }
+  return Qnil;
+}
+
 }  // namespace
 
 FutureRef to_future_ref(VALUE future) {return FutureRef{F::ptr(future)};}
@@ -584,6 +722,23 @@ void init_service()
   rb_define_method(f, "wait_until", RUBY_METHOD_FUNC(f_wait_until), 1);
   rb_define_method(f, "valid?", RUBY_METHOD_FUNC(f_valid), 0);
   rb_define_method(f, "request_id", RUBY_METHOD_FUNC(f_request_id), 0);
+
+  rb_define_private_method(s, "native_on_new_request", RUBY_METHOD_FUNC(on_new_request), 1);
+  rb_define_private_method(c, "native_on_new_response", RUBY_METHOD_FUNC(on_new_response), 1);
+  rb_define_private_method(n, "native_create_generic_client", RUBY_METHOD_FUNC(n_create_generic_client), 4);
+
+  VALUE g = GCH::define("GenericClient");
+  rb_undef_alloc_func(g);
+  rb_define_method(g, "service_name", RUBY_METHOD_FUNC(gc_service_name), 0);
+  rb_define_method(g, "service_is_ready?", RUBY_METHOD_FUNC(gc_service_is_ready), 0);
+  rb_define_private_method(g, "native_wait_for_service", RUBY_METHOD_FUNC(gc_wait_for_service), 1);
+  rb_define_private_method(g, "native_async_send_request", RUBY_METHOD_FUNC(gc_async_send_request), 1);
+  rb_define_private_method(g, "native_take_response", RUBY_METHOD_FUNC(gc_take_response), 0);
+  rb_define_method(g, "remove_pending_request", RUBY_METHOD_FUNC(gc_remove_pending_request), 1);
+  rb_define_method(g, "prune_pending_requests", RUBY_METHOD_FUNC(gc_prune_pending_requests), 0);
+  rb_define_private_method(g, "native_prune_requests_older_than",
+                           RUBY_METHOD_FUNC(gc_prune_requests_older_than), 2);
+  rb_define_private_method(g, "native_on_new_response", RUBY_METHOD_FUNC(on_new_response), 1);
 
   rb_define_module_function(mRbROS2, "native_spin_until_future_complete",
                             RUBY_METHOD_FUNC(m_spin_until_future_complete), 3);

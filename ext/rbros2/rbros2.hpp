@@ -234,6 +234,20 @@ private:
 // Raises the error recorded by a callback run outside a Ruby frame, if any.
 void raise_callback_error();
 
+// Queues fn for the dispatcher thread (GVL held) and returns at once; used
+// for rmw listener callbacks, which must not block. Errors are recorded as
+// for other callbacks run outside a Ruby frame.
+void post_to_ruby(std::function<void()> fn);
+
+// rmw-style callback (size_t count) running the proc asynchronously.
+inline std::function<void(size_t)> async_count_callback(VALUE proc)
+{
+  auto cb = make_callback(proc);
+  return [cb](size_t count) {
+           post_to_ruby([cb, count] {(*cb)([count] {return SIZET2NUM(count);});});
+         };
+}
+
 // Spins op(executor) without the GVL, cancelling the executor on Ruby
 // interrupts; re-raises recorded callback errors.
 template<class F>
@@ -381,6 +395,16 @@ struct FutureRef
 FutureRef to_future_ref(VALUE future);
 VALUE to_rb(rclcpp::FutureReturnCode code);
 
+// Clients and services of both RbROS2 kinds (service.cpp).
+rclcpp::ClientBase::SharedPtr to_client_base(VALUE client);
+rclcpp::ServiceBase::SharedPtr to_service_base(VALUE service);
+
+// SerializedMessage and MessageInfo (lowlevel.cpp).
+VALUE to_rb(const rclcpp::SerializedMessage & message);
+VALUE to_rb(const rclcpp::MessageInfo & info);
+VALUE bytes_to_rb(const rclcpp::SerializedMessage & message);
+rclcpp::SerializedMessage to_serialized_message(VALUE bytes_or_message);
+
 // nil -> nullptr (default callback group).
 rclcpp::CallbackGroup::SharedPtr to_callback_group(VALUE group);
 
@@ -401,6 +425,7 @@ void init_service();
 void init_parameters();
 void init_executor();
 void init_graph();
+void init_lowlevel();
 void init_node();
 void init_logger();
 void init_time();
