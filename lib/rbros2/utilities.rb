@@ -43,7 +43,27 @@ module RbROS2
       native_install_signal_handlers(options)
     end
 
-    private :native_init, :native_init_and_remove_ros_arguments, :native_shutdown,
+    # Expands a topic or service name (<tt>rclcpp::expand_topic_or_service_name</tt>).
+    def expand_topic_or_service_name(name, node_name, namespace, service: false)
+      native_expand_topic_or_service_name(name, node_name, namespace, service)
+    end
+
+    # Checks whether publisher and subscription QoS are compatible
+    # (<tt>rclcpp::qos_check_compatible</tt>).
+    def qos_check_compatible(publisher_qos, subscription_qos)
+      QoSCheckCompatibleResult.new(*native_qos_check_compatible(publisher_qos, subscription_qos))
+    end
+
+    # Creates a timer on +clock+ calling the block every +period+
+    # (RbROS2::Duration) while +node+ spins (<tt>rclcpp::create_timer</tt>).
+    def create_timer(node, clock, period, autostart: true, &callback)
+      raise ArgumentError, 'block required' unless callback
+
+      native_create_timer(node, clock, period, autostart, callback)
+    end
+
+    private :native_expand_topic_or_service_name, :native_qos_check_compatible, :native_create_timer,
+            :native_init, :native_init_and_remove_ros_arguments, :native_shutdown,
             :native_ok, :native_sleep_for, :native_install_signal_handlers
   end
 end

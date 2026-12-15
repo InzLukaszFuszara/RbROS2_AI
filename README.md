@@ -8,7 +8,17 @@ require 'rbros2'
 
 RbROS2.init([$PROGRAM_NAME, *ARGV])
 node = RbROS2::Node.new('talker')
-node.logger.info("Hello from #{node.fully_qualified_name}")
+StringMsg = RbROS2::Message.load('std_msgs/msg/String')
+
+publisher = node.create_publisher(StringMsg, 'chatter', 10)
+subscription = node.create_subscription(StringMsg, 'chatter', 10) do |msg|
+  node.logger.info("I heard: #{msg.data}")
+end
+timer = node.create_wall_timer(RbROS2::Duration.new(1)) do
+  publisher.publish(StringMsg.new(data: 'Hello'))
+end
+
+RbROS2.spin(node) # Ctrl-C to stop
 RbROS2.shutdown
 ```
 

@@ -66,3 +66,14 @@ class TestNode < Minitest::Test
     assert_raises(RbROS2::Error) { RbROS2::Node.new('bad name') }
   end
 end
+
+class TestNodeOptionsQoS < Minitest::Test
+  def test_qos_options
+    options = RbROS2::NodeOptions.new
+    options.rosout_qos = RbROS2::QoS.new(7)
+
+    assert_equal 7, options.rosout_qos.depth
+    assert_equal 1, options.clock_qos.depth
+    assert_kind_of RbROS2::QoS, options.parameter_event_qos
+  end
+end

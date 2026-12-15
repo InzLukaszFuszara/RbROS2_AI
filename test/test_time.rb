@@ -62,3 +62,19 @@ class TestClock < Minitest::Test
     assert @clock.wait_until_started(RbROS2::Duration.new(1))
   end
 end
+
+class TestTimeMessages < Minitest::Test
+  def test_duration_msg
+    duration = RbROS2::Duration.new(3, 4)
+
+    assert_equal 3, duration.to_msg.sec
+    assert_equal duration, RbROS2::Duration.from_msg(duration.to_msg)
+  end
+
+  def test_time_msg
+    time = RbROS2::Time.new(5, 6, :ros_time)
+
+    assert_equal 6, time.to_msg.nanosec
+    assert_equal time, RbROS2::Time.from_msg(time.to_msg)
+  end
+end

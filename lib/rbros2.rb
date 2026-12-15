@@ -7,6 +7,10 @@ require_relative 'rbros2/context'
 require_relative 'rbros2/node'
 require_relative 'rbros2/logger'
 require_relative 'rbros2/time'
+require_relative 'rbros2/message'
+require_relative 'rbros2/qos'
+require_relative 'rbros2/topics'
+require_relative 'rbros2/timer'
 
 # Ruby bindings for the ROS 2 C++ client library +rclcpp+.
 #
@@ -53,4 +57,24 @@ module RbROS2
   # :call-seq: logging_directory -> String
   #
   # Directory used for ROS log files (<tt>rclcpp::get_logging_directory</tt>).
+
+  ##
+  # :singleton-method: spin
+  # :call-seq: spin(node) -> nil
+  #
+  # Executes callbacks of +node+ until shutdown (<tt>rclcpp::spin</tt>).
+  # Ruby exceptions raised in callbacks stop spinning and propagate.
+
+  ##
+  # :singleton-method: spin_some
+  # :call-seq: spin_some(node) -> nil
+  #
+  # Executes ready callbacks of +node+ (<tt>rclcpp::spin_some</tt>).
+
+  ##
+  # :singleton-method: spin_all
+  # :call-seq: spin_all(node, max_duration) -> nil
+  #
+  # Executes callbacks until none are ready or +max_duration+ passes
+  # (<tt>rclcpp::spin_all</tt>).
 end

@@ -59,6 +59,18 @@ VALUE no_set_clock_type(VALUE self, VALUE type)
 
 RBROS2_BOOL_OPTIONS(RBROS2_BOOL_OPTION)
 
+#define RBROS2_QOS_OPTION(opt) \
+  VALUE no_ ## opt(VALUE self) {return Wrap<rclcpp::QoS>::wrap(NO::ref(self).opt());} \
+  VALUE no_set_ ## opt(VALUE self, VALUE qos) \
+  { \
+    NO::ref(self).opt(Wrap<rclcpp::QoS>::ref(qos)); \
+    return qos; \
+  }
+
+RBROS2_QOS_OPTION(clock_qos)
+RBROS2_QOS_OPTION(parameter_event_qos)
+RBROS2_QOS_OPTION(rosout_qos)
+
 // Node
 
 VALUE n_initialize(VALUE self, VALUE name, VALUE ns, VALUE options)
@@ -114,6 +126,12 @@ void init_node()
   rb_define_method(no, #opt "?", RUBY_METHOD_FUNC(no_ ## opt), 0); \
   rb_define_method(no, #opt "=", RUBY_METHOD_FUNC(no_set_ ## opt), 1);
   RBROS2_BOOL_OPTIONS(RBROS2_DEFINE_BOOL)
+#define RBROS2_DEFINE_QOS(opt) \
+  rb_define_method(no, #opt, RUBY_METHOD_FUNC(no_ ## opt), 0); \
+  rb_define_method(no, #opt "=", RUBY_METHOD_FUNC(no_set_ ## opt), 1);
+  RBROS2_DEFINE_QOS(clock_qos)
+  RBROS2_DEFINE_QOS(parameter_event_qos)
+  RBROS2_DEFINE_QOS(rosout_qos)
 
   VALUE n = N::define("Node");
   rb_define_private_method(n, "native_initialize", RUBY_METHOD_FUNC(n_initialize), 3);

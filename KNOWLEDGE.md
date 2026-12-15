@@ -26,7 +26,17 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   makrze `RBROS2_GUARD`. Wyjątek C++ nigdy nie może przejść przez ramkę Ruby.
 - Operacje blokujące (`sleep_for`, `spin`, czekanie) zwalniają GVL
   (`rb_thread_call_without_gvl`).
-- Callbacki Ruby nie mogą być wywoływane z wątków C++ bez GVL.
+- Callbacki Ruby (`RbROS2::Callback`, `callback.cpp`): Proc jest chroniony
+  przed GC w rejestrze; wywołanie przejmuje GVL (`rb_thread_call_with_gvl`),
+  gdy kod C++ działa bez GVL. Wyjątek Ruby z callbacku przerywa `spin` jako
+  `RubyError` i jest ponownie zgłaszany w Ruby przez `guard`. Wywołanie z
+  wątku spoza Ruby jest pomijane (wielowątkowe executory: 0.5).
+- Wiadomości: typy ładowane w czasie działania (`Message.load`) przez
+  `rclcpp::get_typesupport_library` + `rosidl_typesupport_introspection_cpp`;
+  publikacja/subskrypcja przez `GenericPublisher`/`GenericSubscription` w
+  postaci CDR (`rclcpp::SerializationBase`). Brak generowania kodu.
+- `spin*` uruchamiają `SingleThreadedExecutor` jak `rclcpp`, bez GVL;
+  przerwanie Ruby (Ctrl-C, `Thread#kill`) wywołuje `Executor::cancel`.
 - `lib/rbros2/*.rb` — cienka warstwa Ruby: wartości domyślne argumentów,
   rdoc, konwersje symboli. Bez logiki biznesowej.
 
@@ -42,6 +52,10 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 | nazwy metod | `snake_case` | bez zmian |
 | `std::chrono` / `Duration` | `std::chrono::nanoseconds` | `RbROS2::Duration` |
 | `argc/argv` | `int, char**` | `Array<String>` |
+| callback w argumencie | `create_x(..., callback)` | blok: `create_x(...) { }` |
+| `set_on_x_callback(cb)` | `set_on_reset_callback` | `on_reset { }` |
+| parametry opcjonalne po callbacku | `group`, `autostart` | argumenty słownikowe |
+| getter/setter przeciążony | `qos.history()` / `qos.history(p)` | jak w C++: `history` / `history(p)` |
 | `nullptr` (domyślny kontekst) | `nullptr` | `nil` |
 
 ## Jakość kodu

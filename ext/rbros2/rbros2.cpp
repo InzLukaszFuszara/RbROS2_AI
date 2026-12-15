@@ -157,6 +157,17 @@ VALUE m_current_signal_handler_options(VALUE)
   return Qnil;
 }
 
+VALUE m_expand_topic_or_service_name(VALUE, VALUE name, VALUE node_name, VALUE ns, VALUE service)
+{
+  auto n = to_str(name);
+  auto node = to_str(node_name);
+  auto space = to_str(ns);
+  auto is_service = RTEST(service);
+  return to_rb(guard([&] {
+      return rclcpp::expand_topic_or_service_name(n, node, space, is_service);
+    }));
+}
+
 }  // namespace
 }  // namespace rbros2
 
@@ -178,9 +189,16 @@ extern "C" void Init_rbros2()
   fn("uninstall_signal_handlers", m_uninstall_signal_handlers, 0);
   fn("signal_handlers_installed?", m_signal_handlers_installed, 0);
   fn("current_signal_handler_options", m_current_signal_handler_options, 0);
+  fn("native_expand_topic_or_service_name", m_expand_topic_or_service_name, 4);
 
+  init_callback();
   init_time();
   init_context();
+  init_qos();
   init_node();
   init_logger();
+  init_message();
+  init_topics();
+  init_timer();
+  init_spin();
 }
