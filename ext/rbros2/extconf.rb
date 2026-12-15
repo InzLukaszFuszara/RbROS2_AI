@@ -8,7 +8,8 @@ default_prefix = msvc ? 'C:/dev/ros2_jazzy' : '/opt/ros/jazzy'
 ENV.fetch('AMENT_PREFIX_PATH', default_prefix).split(File::PATH_SEPARATOR).each do |prefix|
   prefix = prefix.tr('\\', '/')
   Dir.glob(File.join(prefix, 'include', '*')).select { |d| File.directory?(d) }.each do |dir|
-    $INCFLAGS << " -I\"#{dir}\""
+    # ROS headers are system headers: their warnings are not ours.
+    $INCFLAGS << (msvc ? " -I\"#{dir}\"" : " -isystem \"#{dir}\"")
   end
   lib = File.join(prefix, 'lib')
   next unless File.directory?(lib)

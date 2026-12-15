@@ -15,7 +15,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 0.5.0 | **Executors & Graph** ✅ | Executory, CallbackGroup, API grafu ROS | ~72% |
 | 0.6.0 | **Low level** ✅ | WaitSet, GuardCondition, zdarzenia QoS, MessageInfo, LoanedMessage, serializacja, Generic* | ~85% |
 | 0.7.0 | **Time & introspection** ✅ | TimeSource, jump callbacks, statystyki topiców, content filter, network flow, introspekcja serwisów | ~93% |
-| 0.8.0 | **Completeness** | interfejsy węzła (`node_interfaces`), sub-node, warianty makr logowania, wyjątki | ~98% |
+| 0.8.0 | **Completeness** ✅ | interfejsy węzła (`node_interfaces`), warianty makr logowania, wyjątki, `QosOverridingOptions`, odroczona odpowiedź serwisu, wiele kontekstów | ~98% |
 | 0.9.0 | **API freeze** | zamrożenie API, pełne rdoc, testy integracyjne, wydajność | 100% (beta) |
 | 1.0.0 | **Stable** | 100% API `rclcpp`, stabilne API gemu | 100% |
 
@@ -148,7 +148,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `*Options::event_callbacks` | `#event_callbacks` / `=` | ✅ (0.6) |
 | `*Options::require_unique_network_flow_endpoints` | `#require_unique_network_flow_endpoints` / `=` | ✅ (0.7) |
 | `SubscriptionOptions::topic_stats_options` / `content_filter_options` | `#topic_stats_options` / `#content_filter_options` | ✅ (0.7) |
-| `*Options::qos_overriding_options` | `#qos_overriding_options` | ⬜ 0.8 |
+| `*Options::qos_overriding_options` | `#qos_overriding_options` / `=` | ✅ (0.8) |
 | `*Options::intra_process_buffer_type` / `rmw_implementation_payload` / `allocator` | n/d — szczegóły C++/alokatory | n/d |
 | `Subscription::get_topic_name()` | `Subscription#topic_name` | ✅ |
 | `Subscription::get_actual_qos()` | `Subscription#actual_qos` | ✅ |
@@ -194,7 +194,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | Typy serwisów (`rosidl`, `ServiceT::Request` / `ServiceT::Response`) | `RbROS2::ServiceDefinition.load('pkg/srv/Name')` → klasa z `::Request` i `::Response` | ✅ |
 | `Node::create_service<SrvT>(name, callback, qos, group)` | `Node#create_service(srv_type, name, qos: ServicesQoS.new) { \|req, res\| }` (`group:`) | ✅ |
 | callback `(request, response)` / `(request_header, request, response)` | blok z 2 lub 3 argumentami | ✅ |
-| callback z odroczoną odpowiedzią `(request_header, request)` | `Node#create_service(...) { \|id, req\| }` + `Service#send_response` | ⬜ 0.8 |
+| callback z odroczoną odpowiedzią `(request_header, request)` / `(service, request_header, request)` | `Node#create_service(..., defer_response: true) { \|id, req\| }` lub `{ \|service, id, req\| }` + `Service#send_response` | ✅ (0.8) |
 | `Node::create_client<SrvT>(name, qos, group)` | `Node#create_client(srv_type, name, qos: ServicesQoS.new)` (`group:`) | ✅ |
 | `Node::create_generic_client(name, type, qos, group)` / `GenericClient` | `Node#create_generic_client` | ✅ (0.6) |
 | `ServiceBase::get_service_name()` | `Service#service_name` | ✅ |
@@ -257,7 +257,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `ParameterValue::get_type()` / `get<T>()` / `operator==` | `ParameterValue#type` / `#get` / `#==` | ✅ |
 | `rclcpp::ParameterType`, `to_string(ParameterType)` | symbole `:not_set`, `:bool`, `:integer`, … / n/d (`Symbol#to_s`) | ✅ |
 | `rclcpp::to_string(ParameterValue)` / `to_string(Parameter)` / `to_string(vector<Parameter>)` | `ParameterValue#to_s` / `Parameter#to_s` / n/d (`Array#map(&:to_s)`) | ✅ |
-| `ParameterTypeException` / pozostałe wyjątki parametrów | `RbROS2::Error` (klasy szczegółowe w 0.8) | ✅ |
+| `ParameterTypeException` / pozostałe wyjątki parametrów | `RbROS2::ParameterTypeException`, `RbROS2::Exceptions::*` (0.8) | ✅ |
 | `AsyncParametersClient(node, remote_node_name, qos, group)` | `RbROS2::AsyncParametersClient.new(node, remote_node_name = '', qos: ParametersQoS.new, group: nil)` | ✅ |
 | `AsyncParametersClient::get_parameters/describe_parameters/get_parameter_types/set_parameters/set_parameters_atomically/list_parameters` (z callbackiem) | identyczne nazwy → `Future`, opcjonalny blok | ✅ |
 | `AsyncParametersClient::delete_parameters` / `load_parameters(yaml)` / `load_parameters(parameter_map)` | `#delete_parameters(names)` / `#load_parameters(path_or_map)` | ✅ |
@@ -375,22 +375,46 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 
 | rclcpp (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| `Node::get_node_base_interface()` (+ `get_context`, `get_rcl_node_handle`, `get_default_callback_group`, `callback_group_in_node`, `get_associated_with_executor_atomic`, `get_notify_guard_condition`, `get_use_intra_process_default`, `resolve_topic_or_service_name`) | `Node#node_base_interface` (+ metody bez `get_`) | ⬜ |
-| `Node::get_node_clock_interface()` / `get_node_graph_interface()` / `get_node_logging_interface()` / `get_node_timers_interface()` / `get_node_topics_interface()` / `get_node_services_interface()` / `get_node_parameters_interface()` / `get_node_time_source_interface()` / `get_node_waitables_interface()` / `get_node_type_descriptions_interface()` | `Node#node_clock_interface` … `#node_type_descriptions_interface` | ⬜ |
-| `NodeLoggingInterface::get_logger_name()` | `#logger_name` | ⬜ |
-| `RCLCPP_<LEVEL>_ONCE(logger, ...)` | `Logger#<level>_once(message)` | ⬜ |
-| `RCLCPP_<LEVEL>_EXPRESSION(logger, expr, ...)` | `Logger#<level>_expression(expression, message)` | ⬜ |
-| `RCLCPP_<LEVEL>_FUNCTION(logger, fn, ...)` | `Logger#<level>_function(callable, message)` | ⬜ |
-| `RCLCPP_<LEVEL>_SKIPFIRST(logger, ...)` | `Logger#<level>_skipfirst(message)` | ⬜ |
-| `RCLCPP_<LEVEL>_THROTTLE(logger, clock, ms, ...)` | `Logger#<level>_throttle(clock, duration_ms, message)` | ⬜ |
-| `RCLCPP_<LEVEL>_SKIPFIRST_THROTTLE(logger, clock, ms, ...)` | `Logger#<level>_skipfirst_throttle(clock, duration_ms, message)` | ⬜ |
+| `Node::get_node_base_interface()` … `get_node_waitables_interface()` (10 interfejsów) | `Node#node_base_interface`, `#node_clock_interface`, `#node_graph_interface`, `#node_logging_interface`, `#node_timers_interface`, `#node_topics_interface`, `#node_services_interface`, `#node_parameters_interface`, `#node_time_source_interface`, `#node_waitables_interface` → `RbROS2::Node*Interface` (obiekt utrzymuje węzeł przy życiu) | ✅ |
+| `NodeBaseInterface::get_name/get_namespace/get_fully_qualified_name/get_context` | `#name` / `#namespace` / `#fully_qualified_name` / `#context` | ✅ |
+| `NodeBaseInterface::create_callback_group(type, automatically_add)` / `get_default_callback_group` / `callback_group_in_node` / `for_each_callback_group` | `#create_callback_group(type, automatically_add_to_executor_with_node: true)` / `#default_callback_group` / `#callback_group_in_node?(group)` / `#for_each_callback_group { \|g\| }` | ✅ |
+| `NodeBaseInterface::get_associated_with_executor_atomic()` | `#associated_with_executor_atomic` (bieżąca wartość `bool`) | ✅ |
+| `NodeBaseInterface::get_notify_guard_condition()` / `get_shared_notify_guard_condition()` / `trigger_notify_guard_condition()` | `#shared_notify_guard_condition` → `GuardCondition` / `#trigger_notify_guard_condition` | ✅ |
+| `NodeBaseInterface::get_use_intra_process_default()` / `get_enable_topic_statistics_default()` | `#use_intra_process_default?` / `#enable_topic_statistics_default?` | ✅ |
+| `NodeBaseInterface::resolve_topic_or_service_name(name, is_service, only_expand)` | `#resolve_topic_or_service_name(name, is_service, only_expand: false)` | ✅ |
+| `NodeBaseInterface::get_rcl_node_handle()` / `get_shared_rcl_node_handle()` | n/d — wskaźniki rcl | n/d |
+| `NodeClockInterface::get_clock()` | `NodeClockInterface#clock` | ✅ |
+| `NodeGraphInterface::get_*_names_and_types*`, `get_node_names*`, `count_*`, `get_graph_event`, `wait_for_graph_change`, `get_*_info_by_topic` | te same metody co `Node` (0.5) | ✅ |
+| `NodeGraphInterface::notify_graph_change()` / `notify_shutdown()` / `count_graph_users()` | `#notify_graph_change` / `#notify_shutdown` / `#count_graph_users` | ✅ |
+| `NodeGraphInterface::get_graph_guard_condition()` | n/d — wskaźnik rcl | n/d |
+| `NodeLoggingInterface::get_logger()` / `get_logger_name()` / `create_logger_services(node_services)` | `#logger` / `#logger_name` / `#create_logger_services(node_services_interface)` | ✅ |
+| `NodeTimersInterface::add_timer(timer, group)` | `#add_timer(timer, callback_group = nil)` | ✅ |
+| `NodeTopicsInterface::add_publisher` / `add_subscription` / `resolve_topic_name` / `get_node_base_interface` / `get_node_timers_interface` | `#add_publisher(pub, group = nil)` / `#add_subscription(sub, group = nil)` / `#resolve_topic_name(name, only_expand: false)` / `#node_base_interface` / `#node_timers_interface` | ✅ |
+| `NodeTopicsInterface::create_publisher` / `create_subscription` (`PublisherFactory`, `SubscriptionFactory`) | n/d — fabryki szablonowe C++; użyj `Node#create_publisher` / `#create_subscription` | n/d |
+| `NodeServicesInterface::add_client` / `add_service` / `resolve_service_name` | `#add_client(client, group = nil)` / `#add_service(service, group = nil)` / `#resolve_service_name(name, only_expand: false)` | ✅ |
+| `NodeParametersInterface` (`declare_parameter`, `undeclare_parameter`, `has_parameter`, `set_parameters`, `set_parameters_atomically`, `get_parameter(s)`, `describe_parameters`, `get_parameter_types`, `list_parameters`, `add_/remove_*_set_parameters_callback`) | te same metody co `Node` (0.4) | ✅ |
+| `NodeParametersInterface::get_parameters_by_prefix(prefix, map)` / `get_parameter_overrides()` | `#get_parameters_by_prefix(prefix)` → `Hash<String, Parameter>` lub `nil` / `#parameter_overrides` | ✅ |
+| `NodeParametersInterface::get_parameter(name, out)` | n/d — `#get_parameter(name)` | n/d |
+| `NodeTimeSourceInterface` / `NodeTypeDescriptionsInterface` | `RbROS2::NodeTimeSourceInterface` / `NodeTypeDescriptionsInterface` (brak metod) | ✅ |
+| `NodeWaitablesInterface::add_waitable` / `remove_waitable` | `#add_waitable(waitable, group = nil)` / `#remove_waitable(waitable, group = nil)` | ✅ |
+| `RCLCPP_<LEVEL>_ONCE(logger, ...)` | `Logger#<level>_once(message)` | ✅ |
+| `RCLCPP_<LEVEL>_EXPRESSION(logger, expr, ...)` | `Logger#<level>_expression(expression, message)` | ✅ |
+| `RCLCPP_<LEVEL>_FUNCTION(logger, fn, ...)` | `Logger#<level>_function(callable, message)` | ✅ |
+| `RCLCPP_<LEVEL>_SKIPFIRST(logger, ...)` | `Logger#<level>_skipfirst(message)` | ✅ |
+| `RCLCPP_<LEVEL>_THROTTLE(logger, clock, ms, ...)` | `Logger#<level>_throttle(clock, duration_ms, message)` | ✅ |
+| `RCLCPP_<LEVEL>_SKIPFIRST_THROTTLE(logger, clock, ms, ...)` | `Logger#<level>_skipfirst_throttle(clock, duration_ms, message)` | ✅ |
 | `RCLCPP_<LEVEL>_STREAM*` (wszystkie warianty) | n/d — w Ruby interpolacja `String`; odpowiada wariantowi bez `_STREAM` | n/d |
-| `exceptions::RCLError`, `RCLBadAlloc`, `RCLInvalidArgument`, `RCLInvalidROSArgsError`, `UnknownROSArgsError` | `RbROS2::RCLError` i podklasy o tych nazwach | ⬜ |
-| `exceptions::InvalidNodeNameError`, `InvalidNamespaceError`, `InvalidTopicNameError`, `InvalidServiceNameError`, `NameValidationError` | klasy o tych nazwach | ⬜ |
-| `exceptions::ParameterNotDeclaredException`, `ParameterAlreadyDeclaredException`, `InvalidParameterValueException`, `InvalidParameterTypeException`, `ParameterUninitializedException`, `ParameterModifiedInCallbackException`, `ParameterImmutableException` | klasy o tych nazwach | ⬜ |
-| `exceptions::InvalidEventError`, `EventNotRegisteredError`, `InvalidParametersException`, `InvalidQosOverridesException`, `UnsupportedEventTypeException`, `QoSCheckCompatibleException` | klasy o tych nazwach | ⬜ |
-| `QosOverridingOptions` / `QosPolicyKind` | `RbROS2::QosOverridingOptions` / symbole | ⬜ |
-| `rclcpp::ok`, `rclcpp::shutdown` z wieloma kontekstami (testy) | — | ⬜ |
+| `exceptions::RCLErrorBase` (`ret`, `message`, `file`, `line`, `formatted_message`) | moduł `RbROS2::Exceptions::RCLErrorBase` (`#ret`, `#rcl_message`, `#file`, `#line`, `#formatted_message`) | ✅ |
+| `exceptions::RCLError`, `RCLBadAlloc`, `RCLInvalidArgument`, `RCLInvalidROSArgsError`, `UnknownROSArgsError` (`unknown_ros_args`) | `RbROS2::Exceptions::*` o tych nazwach | ✅ |
+| `exceptions::NameValidationError` (`name_type`, `name`, `error_msg`, `invalid_index`), `InvalidNodeNameError`, `InvalidNamespaceError`, `InvalidTopicNameError`, `InvalidServiceNameError` | `RbROS2::Exceptions::*` o tych nazwach | ✅ |
+| `exceptions::ParameterNotDeclaredException`, `ParameterAlreadyDeclaredException`, `InvalidParameterValueException`, `InvalidParameterTypeException`, `UninitializedStaticallyTypedParameterException`, `ParameterUninitializedException`, `ParameterModifiedInCallbackException`, `ParameterImmutableException`, `InvalidParametersException` | `RbROS2::Exceptions::*` o tych nazwach | ✅ |
+| `exceptions::InvalidNodeError`, `UnimplementedError`, `UnknownTypeError`, `InvalidEventError`, `EventNotRegisteredError`, `MissingGroupNodeException`, `InvalidQosOverridesException`, `QoSCheckCompatibleException` | `RbROS2::Exceptions::*` o tych nazwach | ✅ |
+| `rclcpp::UnsupportedEventTypeException`, `rclcpp::ParameterTypeException`, `graph_listener::GraphListenerShutdownError` / `NodeAlreadyAddedError` / `NodeNotFoundError` | `RbROS2::UnsupportedEventTypeException`, `RbROS2::ParameterTypeException`, `RbROS2::GraphListener::*` | ✅ |
+| `exceptions::throw_from_rcl_error(ret, prefix, ...)` | n/d — kody rcl niedostępne w Ruby | n/d |
+| `QosOverridingOptions(policy_kinds, validation_callback, id)` / `with_default_policies` / `get_id` / `get_policy_kinds` / `get_validation_callback` | `RbROS2::QosOverridingOptions.new(policy_kinds = [], id: '') { \|qos\| result }` / `.with_default_policies(id: '') { }` / `#id` / `#policy_kinds` / `#validation_callback` | ✅ |
+| `QosPolicyKind` / `qos_policy_kind_to_cstr` / `operator<<` | symbole `:depth`, `:reliability`, … / `RbROS2.qos_policy_kind_to_cstr(kind)` / n/d (`Symbol#to_s`) | ✅ |
+| `QosCallbackResult` | `SetParametersResult` (wiadomość lub `Hash`) | ✅ |
+| `rclcpp::ok`, `rclcpp::shutdown` z wieloma kontekstami (testy) | `test_context.rb` (`TestMultipleContexts`) | ✅ |
 
 ### 0.9.0 / 1.0.0
 

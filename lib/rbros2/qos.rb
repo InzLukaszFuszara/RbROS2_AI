@@ -70,4 +70,56 @@ module RbROS2
   # Result of RbROS2.qos_check_compatible (<tt>rclcpp::QoSCheckCompatibleResult</tt>);
   # +compatibility+ is +:ok+, +:warning+ or +:error+.
   QoSCheckCompatibleResult = Struct.new(:compatibility, :reason)
+
+  # QoS policies of a publisher or subscription that may be overridden by
+  # parameters (<tt>rclcpp::QosOverridingOptions</tt>). Set it in
+  # PublisherOptions#qos_overriding_options= or
+  # SubscriptionOptions#qos_overriding_options=; Node#create_publisher and
+  # Node#create_subscription then declare the read-only parameters
+  # <tt>qos_overrides.<topic>.<publisher|subscription>[_<id>].<policy></tt>
+  # and use their values.
+  #
+  # Policy kinds (<tt>rclcpp::QosPolicyKind</tt>): +:avoid_ros_namespace_conventions+,
+  # +:deadline+, +:depth+, +:durability+, +:history+, +:lifespan+,
+  # +:liveliness+, +:liveliness_lease_duration+, +:reliability+, +:invalid+.
+  #
+  #   options = RbROS2::PublisherOptions.new
+  #   options.qos_overriding_options = RbROS2::QosOverridingOptions.new(%i[depth reliability]) do |qos|
+  #     { successful: qos.depth <= 100, reason: 'depth too large' }
+  #   end
+  class QosOverridingOptions
+    ##
+    # :method: id
+    # <tt>get_id()</tt>.
+
+    ##
+    # :method: policy_kinds
+    # <tt>get_policy_kinds()</tt> -> Array<Symbol>.
+
+    ##
+    # :method: validation_callback
+    # <tt>get_validation_callback()</tt> -> Proc or +nil+.
+
+    # <tt>QosOverridingOptions(policy_kinds, validation_callback, id)</tt>.
+    # The optional block validates the resulting RbROS2::QoS and returns a
+    # +SetParametersResult+ (message or Hash); a failure raises
+    # RbROS2::Exceptions::InvalidQosOverridesException.
+    def initialize(policy_kinds = [], id: '', &validation_callback)
+      super()
+      native_initialize(policy_kinds, validation_callback, id)
+    end
+
+    # <tt>QosOverridingOptions::with_default_policies(validation_callback, id)</tt>:
+    # history, depth and reliability.
+    def self.with_default_policies(id: '', &validation_callback)
+      native_with_default_policies(validation_callback, id)
+    end
+  end
+
+  ##
+  # :singleton-method: qos_policy_kind_to_cstr
+  # :call-seq: qos_policy_kind_to_cstr(kind) -> String
+  #
+  # Name of a QoS policy kind used in parameter names
+  # (<tt>rclcpp::qos_policy_kind_to_cstr</tt>).
 end

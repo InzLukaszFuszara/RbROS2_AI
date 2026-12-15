@@ -1,6 +1,8 @@
 // rclcpp::QoS, predefined QoS profiles and rclcpp::qos_check_compatible.
 #include "rbros2.hpp"
 
+#include <array>
+
 namespace rbros2
 {
 namespace
@@ -168,6 +170,123 @@ VALUE m_qos_check_compatible(VALUE, VALUE pub, VALUE sub)
   return rb_ary_new_from_args(2, to_sym(kCompatibility, result.compatibility), to_rb(result.reason));
 }
 
+// QosOverridingOptions
+
+using QOO = Wrap<rclcpp::QosOverridingOptions>;
+using Kind = rclcpp::QosPolicyKind;
+
+const EnumName<Kind> kPolicyKinds[] = {
+  {"avoid_ros_namespace_conventions", Kind::AvoidRosNamespaceConventions},
+  {"deadline", Kind::Deadline}, {"depth", Kind::Depth}, {"durability", Kind::Durability},
+  {"history", Kind::History}, {"lifespan", Kind::Lifespan}, {"liveliness", Kind::Liveliness},
+  {"liveliness_lease_duration", Kind::LivelinessLeaseDuration},
+  {"reliability", Kind::Reliability}, {"invalid", Kind::Invalid}};
+
+constexpr const char * kSetResult = "rcl_interfaces/msg/SetParametersResult";
+
+// QosCallback target running a Ruby proc; the proc returns a
+// SetParametersResult (message or Hash).
+struct QosValidation
+{
+  CallbackPtr callback;
+  rclcpp::QosCallbackResult operator()(const rclcpp::QoS & qos) const
+  {
+    rclcpp::QosCallbackResult result;
+    (*callback)(
+      [&] {return Q::wrap(qos);},
+      [&](VALUE r) {
+        result = struct_from_hash<rclcpp::QosCallbackResult>(
+          kSetResult, rb_funcall(r, rb_intern("to_h"), 0));
+      });
+    return result;
+  }
+};
+
+// The constructor takes an std::initializer_list: build one for each size.
+constexpr size_t kMaxPolicyKinds = sizeof(kPolicyKinds) / sizeof(kPolicyKinds[0]);
+
+template<size_t... I>
+rclcpp::QosOverridingOptions make_options(
+  const std::vector<Kind> & kinds, rclcpp::QosCallback callback, std::string id,
+  std::index_sequence<I...>)
+{
+  return rclcpp::QosOverridingOptions({kinds[I]...}, std::move(callback), std::move(id));
+}
+
+template<size_t... N>
+rclcpp::QosOverridingOptions make_options(
+  const std::vector<Kind> & kinds, rclcpp::QosCallback callback, std::string id,
+  std::index_sequence<N...>, std::true_type)
+{
+  using Maker = rclcpp::QosOverridingOptions (*)(
+    const std::vector<Kind> &, rclcpp::QosCallback, std::string);
+  static const Maker makers[] = {
+    [](const std::vector<Kind> & k, rclcpp::QosCallback c, std::string i) {
+      return make_options(k, std::move(c), std::move(i), std::make_index_sequence<N>{});
+    }...};
+  return makers[kinds.size()](kinds, std::move(callback), std::move(id));
+}
+
+rclcpp::QosCallback to_qos_callback(VALUE proc)
+{
+  if (NIL_P(proc)) {return nullptr;}
+  return QosValidation{make_callback(proc)};
+}
+
+VALUE qoo_initialize(VALUE self, VALUE policy_kinds, VALUE callback, VALUE id)
+{
+  policy_kinds = rb_Array(policy_kinds);
+  auto count = static_cast<size_t>(RARRAY_LEN(policy_kinds));
+  if (count > kMaxPolicyKinds) {rb_raise(rb_eArgError, "at most %zu QoS policy kinds", kMaxPolicyKinds);}
+  std::array<Kind, kMaxPolicyKinds> given{};
+  for (size_t k = 0; k < count; ++k) {
+    given[k] = to_enum(kPolicyKinds, rb_ary_entry(policy_kinds, static_cast<long>(k)), "QoS policy kind");
+  }
+  VALUE id_str = rb_String(id);
+  std::vector<Kind> kinds(given.begin(), given.begin() + static_cast<std::ptrdiff_t>(count));
+  auto cb = to_qos_callback(callback);
+  auto i = to_str(id_str);
+  QOO::ptr(self) = guard([&] {
+      return std::make_shared<rclcpp::QosOverridingOptions>(make_options(
+        kinds, cb, i, std::make_index_sequence<kMaxPolicyKinds + 1>{}, std::true_type{}));
+    });
+  return self;
+}
+
+VALUE qoo_with_default_policies(VALUE klass, VALUE callback, VALUE id)
+{
+  auto cb = to_qos_callback(callback);
+  auto i = to_str(id);
+  VALUE v = QOO::alloc(klass);
+  QOO::ptr(v) = guard([&] {
+      return std::make_shared<rclcpp::QosOverridingOptions>(
+        rclcpp::QosOverridingOptions::with_default_policies(cb, i));
+    });
+  return v;
+}
+
+VALUE qoo_id(VALUE self) {return to_rb(QOO::ref(self).get_id());}
+
+VALUE qoo_policy_kinds(VALUE self)
+{
+  VALUE out = rb_ary_new();
+  for (auto kind : QOO::ref(self).get_policy_kinds()) {rb_ary_push(out, to_sym(kPolicyKinds, kind));}
+  return out;
+}
+
+VALUE qoo_validation_callback(VALUE self)
+{
+  const auto * target = QOO::ref(self).get_validation_callback().target<QosValidation>();
+  return target ? target->callback->proc() : Qnil;
+}
+
+VALUE m_qos_policy_kind_to_cstr(VALUE, VALUE kind)
+{
+  auto k = to_enum(kPolicyKinds, kind, "QoS policy kind");
+  const char * name = rclcpp::qos_policy_kind_to_cstr(k);
+  return name ? rb_utf8_str_new_cstr(name) : Qnil;
+}
+
 }  // namespace
 
 void init_qos()
@@ -196,6 +315,15 @@ void init_qos()
   rb_define_method(q, "==", RUBY_METHOD_FUNC(q_equal), 1);
   rb_define_module_function(mRbROS2, "native_qos_check_compatible",
                             RUBY_METHOD_FUNC(m_qos_check_compatible), 2);
+
+  VALUE qoo = QOO::define("QosOverridingOptions");
+  rb_define_private_method(qoo, "native_initialize", RUBY_METHOD_FUNC(qoo_initialize), 3);
+  rb_define_singleton_method(qoo, "native_with_default_policies",
+                             RUBY_METHOD_FUNC(qoo_with_default_policies), 2);
+  rb_define_method(qoo, "id", RUBY_METHOD_FUNC(qoo_id), 0);
+  rb_define_method(qoo, "policy_kinds", RUBY_METHOD_FUNC(qoo_policy_kinds), 0);
+  rb_define_method(qoo, "validation_callback", RUBY_METHOD_FUNC(qoo_validation_callback), 0);
+  rb_define_module_function(mRbROS2, "qos_policy_kind_to_cstr", RUBY_METHOD_FUNC(m_qos_policy_kind_to_cstr), 1);
 }
 
 }  // namespace rbros2

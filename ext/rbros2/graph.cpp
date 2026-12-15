@@ -31,10 +31,8 @@ VALUE names_and_types_to_rb(const std::map<std::string, std::vector<std::string>
   return hash;
 }
 
-std::shared_ptr<rclcpp::node_interfaces::NodeGraphInterface> graph(VALUE node)
-{
-  return N::ref(node).get_node_graph_interface();
-}
+// Graph interface of a Node or NodeGraphInterface receiver.
+rclcpp::node_interfaces::NodeGraphInterface * graph(VALUE self) {return &graph_interface(self);}
 
 VALUE n_node_names(VALUE self)
 {
@@ -125,9 +123,10 @@ VALUE n_graph_event(VALUE self)
 
 VALUE n_wait_for_graph_change(VALUE self, VALUE event, VALUE timeout)
 {
-  auto & node = N::ref(self);
-  auto g = node.get_node_graph_interface();
-  auto ctx = node.get_node_base_interface()->get_context();
+  auto g = graph(self);
+  // A NodeGraphInterface has no context; it then waits for the event or timeout only.
+  auto ctx = RTEST(rb_obj_is_kind_of(self, N::klass)) ?
+    N::ref(self).get_node_base_interface()->get_context() : nullptr;
   auto e = Ev::ptr(event);
   auto limit = to_nanoseconds(timeout);
   guard([&] {
@@ -139,7 +138,7 @@ VALUE n_wait_for_graph_change(VALUE self, VALUE event, VALUE timeout)
             auto left = deadline - std::chrono::steady_clock::now();
             g->wait_for_graph_change(e, std::max(std::min<std::chrono::nanoseconds>(slice, left),
             std::chrono::nanoseconds(0)));
-            if (stop || e->check() || !ctx->is_valid() || std::chrono::steady_clock::now() >= deadline) {
+            if (stop || e->check() || (ctx && !ctx->is_valid()) || std::chrono::steady_clock::now() >= deadline) {
               return true;
             }
           }
@@ -194,30 +193,31 @@ VALUE ev_check_and_clear(VALUE self) {return to_rb(Ev::ref(self).check_and_clear
 
 void init_graph()
 {
-  VALUE n = N::klass;
-  rb_define_method(n, "node_names", RUBY_METHOD_FUNC(n_node_names), 0);
-  rb_define_private_method(n, "native_topic_names_and_types", RUBY_METHOD_FUNC(n_topic_names_and_types), 1);
-  rb_define_method(n, "service_names_and_types", RUBY_METHOD_FUNC(n_service_names_and_types), 0);
-  rb_define_method(n, "get_service_names_and_types_by_node",
-                   RUBY_METHOD_FUNC(n_get_service_names_and_types_by_node), 2);
-  rb_define_method(n, "get_client_names_and_types_by_node",
-                   RUBY_METHOD_FUNC(n_get_client_names_and_types_by_node), 2);
-  rb_define_method(n, "get_publisher_names_and_types_by_node",
-                   RUBY_METHOD_FUNC(n_get_publisher_names_and_types_by_node), 2);
-  rb_define_method(n, "get_subscriber_names_and_types_by_node",
-                   RUBY_METHOD_FUNC(n_get_subscriber_names_and_types_by_node), 2);
-  rb_define_method(n, "node_names_and_namespaces", RUBY_METHOD_FUNC(n_node_names_and_namespaces), 0);
-  rb_define_method(n, "node_names_with_enclaves", RUBY_METHOD_FUNC(n_node_names_with_enclaves), 0);
-  rb_define_method(n, "count_publishers", RUBY_METHOD_FUNC(n_count_publishers), 1);
-  rb_define_method(n, "count_subscribers", RUBY_METHOD_FUNC(n_count_subscribers), 1);
-  rb_define_method(n, "count_clients", RUBY_METHOD_FUNC(n_count_clients), 1);
-  rb_define_method(n, "count_services", RUBY_METHOD_FUNC(n_count_services), 1);
-  rb_define_private_method(n, "native_get_publishers_info_by_topic",
-                           RUBY_METHOD_FUNC(n_info_by_topic<true>), 2);
-  rb_define_private_method(n, "native_get_subscriptions_info_by_topic",
-                           RUBY_METHOD_FUNC(n_info_by_topic<false>), 2);
-  rb_define_method(n, "graph_event", RUBY_METHOD_FUNC(n_graph_event), 0);
-  rb_define_method(n, "wait_for_graph_change", RUBY_METHOD_FUNC(n_wait_for_graph_change), 2);
+  for (VALUE n : {N::klass, Wrap<rclcpp::node_interfaces::NodeGraphInterface>::klass}) {
+    rb_define_method(n, "node_names", RUBY_METHOD_FUNC(n_node_names), 0);
+    rb_define_private_method(n, "native_topic_names_and_types", RUBY_METHOD_FUNC(n_topic_names_and_types), 1);
+    rb_define_method(n, "service_names_and_types", RUBY_METHOD_FUNC(n_service_names_and_types), 0);
+    rb_define_method(n, "get_service_names_and_types_by_node",
+                     RUBY_METHOD_FUNC(n_get_service_names_and_types_by_node), 2);
+    rb_define_method(n, "get_client_names_and_types_by_node",
+                     RUBY_METHOD_FUNC(n_get_client_names_and_types_by_node), 2);
+    rb_define_method(n, "get_publisher_names_and_types_by_node",
+                     RUBY_METHOD_FUNC(n_get_publisher_names_and_types_by_node), 2);
+    rb_define_method(n, "get_subscriber_names_and_types_by_node",
+                     RUBY_METHOD_FUNC(n_get_subscriber_names_and_types_by_node), 2);
+    rb_define_method(n, "node_names_and_namespaces", RUBY_METHOD_FUNC(n_node_names_and_namespaces), 0);
+    rb_define_method(n, "node_names_with_enclaves", RUBY_METHOD_FUNC(n_node_names_with_enclaves), 0);
+    rb_define_method(n, "count_publishers", RUBY_METHOD_FUNC(n_count_publishers), 1);
+    rb_define_method(n, "count_subscribers", RUBY_METHOD_FUNC(n_count_subscribers), 1);
+    rb_define_method(n, "count_clients", RUBY_METHOD_FUNC(n_count_clients), 1);
+    rb_define_method(n, "count_services", RUBY_METHOD_FUNC(n_count_services), 1);
+    rb_define_private_method(n, "native_get_publishers_info_by_topic",
+                             RUBY_METHOD_FUNC(n_info_by_topic<true>), 2);
+    rb_define_private_method(n, "native_get_subscriptions_info_by_topic",
+                             RUBY_METHOD_FUNC(n_info_by_topic<false>), 2);
+    rb_define_method(n, "graph_event", RUBY_METHOD_FUNC(n_graph_event), 0);
+    rb_define_method(n, "wait_for_graph_change", RUBY_METHOD_FUNC(n_wait_for_graph_change), 2);
+  }
 
   VALUE i = I::define("TopicEndpointInfo");
   rb_undef_alloc_func(i);

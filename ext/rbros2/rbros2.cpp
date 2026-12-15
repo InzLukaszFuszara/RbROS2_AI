@@ -191,11 +191,13 @@ extern "C" void Init_rbros2()
   fn("current_signal_handler_options", m_current_signal_handler_options, 0);
   fn("native_expand_topic_or_service_name", m_expand_topic_or_service_name, 4);
 
+  init_exceptions();
   init_callback();
   init_time();
   init_context();
   init_qos();
   init_node();
+  init_node_interfaces();
   init_executor();
   init_graph();
   init_logger();

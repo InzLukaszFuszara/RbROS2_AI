@@ -22,8 +22,16 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   Jeden plik `.cpp` na klasę `rclcpp`, wspólne narzędzia w `rbros2.hpp`.
 - Obiekty `rclcpp` przechowywane jako `std::shared_ptr` w `TypedData`
   (`RbROS2::Wrap<T>`), zwalniane przez GC Ruby.
-- Wyjątki C++ zamieniane na wyjątki Ruby (`RbROS2::Error` i podklasy) w
-  makrze `RBROS2_GUARD`. Wyjątek C++ nigdy nie może przejść przez ramkę Ruby.
+- Wyjątki C++ zamieniane na wyjątki Ruby w `guard` (`rbros2.hpp`). Wyjątek
+  C++ nigdy nie może przejść przez ramkę Ruby. `exceptions.cpp` odwzorowuje
+  typy `rclcpp::exceptions::*` (i `ParameterTypeException`,
+  `UnsupportedEventTypeException`, `graph_listener::*`) na klasy
+  `RbROS2::Exceptions::*` o tych samych nazwach, wszystkie pochodne
+  `RbROS2::Error`; pola (`RCLErrorBase`, `NameValidationError`,
+  `unknown_ros_args`) kopiowane są do zmiennych instancji. Wielodziedziczenie
+  `RCLErrorBase` = moduł Ruby. Pole `RCLErrorBase::message` to `#rcl_message`
+  (`Exception#message` to `what()`). Wyjątek Ruby jest budowany po wyjściu z
+  bloku `catch`, a zgłaszany, gdy żaden obiekt C++ nie żyje na stosie.
 - Operacje blokujące (`sleep_for`, `spin`, czekanie) zwalniają GVL
   (`rb_thread_call_without_gvl`).
 - Callbacki Ruby (`RbROS2::Callback`, `callback.cpp`): Proc jest chroniony
@@ -85,6 +93,24 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   `spin_executor`; przerwanie Ruby (Ctrl-C, `Thread#kill`) wywołuje
   `Executor::cancel`. Executory trzymają węzły słabo — jak w `rclcpp`, węzeł
   trzeba przechowywać.
+- Interfejsy węzła (`node_interfaces.cpp`): obiekty `Node*Interface` trzymają
+  aliasujący `shared_ptr` współdzielący własność węzła (interfejs utrzymuje
+  węzeł). Metody grafu i parametrów są wspólne dla `Node` i
+  `NodeGraphInterface` / `NodeParametersInterface` (`graph_interface(self)`,
+  `parameters_interface(self)` wybierają interfejs po typie odbiorcy).
+- Warianty makr logowania (`_once`, `_skipfirst`, `_throttle`, …): stan,
+  który w C++ jest zmienną `static` rozwinięcia makra, w Ruby jest
+  przechowywany per miejsce wywołania (plik:linia + wariant). Warunek liczony
+  jest tylko, gdy poziom jest włączony (jak `RCUTILS_LOG_COND_NAMED`);
+  kolejność dla `_skipfirst_throttle`: najpierw throttle, potem skipfirst.
+- `QosOverridingOptions`: `Node#create_publisher` / `#create_subscription`
+  wołają `rclcpp::detail::declare_qos_parameters` jak `rclcpp::create_publisher`
+  / `create_subscription`; `create_generic_*` — jak w `rclcpp` — nie. Konstruktor
+  C++ przyjmuje `initializer_list`, więc jest budowany przez tablicę funkcji dla
+  każdej liczby polityk (`index_sequence`).
+- Serwis z odroczoną odpowiedzią: callback Ruby zwraca `nil`, a natywna klasa
+  `Service` wtedy nie wysyła odpowiedzi (`create_service(..., defer_response: true)`).
+- Nagłówki ROS dołączane przez `-isystem` (ich ostrzeżenia nie są nasze).
 - `lib/rbros2/*.rb` — cienka warstwa Ruby: wartości domyślne argumentów,
   rdoc, konwersje symboli. Bez logiki biznesowej.
 
@@ -105,6 +131,8 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 | parametry opcjonalne po callbacku | `group`, `autostart` | argumenty słownikowe |
 | getter/setter przeciążony | `qos.history()` / `qos.history(p)` | jak w C++: `history` / `history(p)` |
 | `nullptr` (domyślny kontekst) | `nullptr` | `nil` |
+| przestrzeń `rclcpp::exceptions` | `rclcpp::exceptions::RCLError` | `RbROS2::Exceptions::RCLError` |
+| przeciążenie callbacku nierozróżnialne w Ruby | odroczona odpowiedź serwisu | argument słownikowy (`defer_response: true`) |
 
 ## Jakość kodu
 

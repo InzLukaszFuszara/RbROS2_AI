@@ -111,11 +111,19 @@ module RbROS2
     # type name). The block receives <tt>(request, response)</tt> or
     # <tt>(request_id, request, response)</tt> and fills +response+, which is
     # then sent (<tt>Node::create_service</tt>).
-    def create_service(service_type, service_name, qos: ServicesQoS.new, group: nil, &callback)
+    #
+    # With <tt>defer_response: true</tt> the block receives
+    # <tt>(request_id, request)</tt> or <tt>(service, request_id, request)</tt>
+    # and no response is sent: answer later with Service#send_response
+    # (the C++ deferred-response callbacks).
+    def create_service(service_type, service_name, qos: ServicesQoS.new, group: nil, defer_response: false,
+                       &callback)
       raise ArgumentError, 'block required' unless callback
 
       type = ServiceDefinition.resolve(service_type)
-      service = native_create_service(type.native_type, service_name, qos, group, service_callback(type, callback))
+      service = nil
+      on_request = request_callback(type, callback, defer_response) { service }
+      service = native_create_service(type.native_type, service_name, qos, group, on_request)
       service.instance_variable_set(:@service_type, type)
       service
     end
@@ -144,6 +152,22 @@ module RbROS2
         args = callback.arity == 3 ? [RequestId.new(*header), request, response] : [request, response]
         callback.call(*args)
         response.to_h
+      end
+    end
+
+    def request_callback(type, callback, deferred, &)
+      deferred ? deferred_service_callback(type, callback, &) : service_callback(type, callback)
+    end
+
+    # Deferred response: the native side sends nothing when the callback
+    # returns nil.
+    def deferred_service_callback(type, callback, &service)
+      lambda do |(header, request_values)|
+        request = type::Request.new(**request_values)
+        args = [RequestId.new(*header), request]
+        args.unshift(service.call) if callback.arity == 3
+        callback.call(*args)
+        nil
       end
     end
   end

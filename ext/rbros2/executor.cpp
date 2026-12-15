@@ -259,6 +259,11 @@ VALUE n_callback_groups(VALUE self)
 
 }  // namespace
 
+rclcpp::CallbackGroupType to_callback_group_type(VALUE type)
+{
+  return to_enum(kGroupTypes, type, "callback group type");
+}
+
 rclcpp::CallbackGroup::SharedPtr to_callback_group(VALUE group)
 {
   return NIL_P(group) ? nullptr : G::ptr(group);

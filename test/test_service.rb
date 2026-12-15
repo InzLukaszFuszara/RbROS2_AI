@@ -30,6 +30,34 @@ class TestService < Minitest::Test
     assert_predicate client, :service_is_ready?
   end
 
+  def test_deferred_response
+    pending = []
+    service = @node.create_service(LIST, 'list_later', defer_response: true) { |id, req| pending << [id, req] }
+    client = @node.create_client(LIST, 'list_later')
+    client.wait_for_service(PERIOD)
+    future = client.async_send_request(LIST::Request.new(prefixes: ['p']))
+
+    assert_equal :timeout, RbROS2.spin_until_future_complete(@node, future, RbROS2::Duration.new(0, 200_000_000))
+    assert_equal 1, pending.size
+    id, request = pending.first
+    service.send_response(id, { result: { names: request.prefixes } })
+
+    assert_equal :success, RbROS2.spin_until_future_complete(@node, future, PERIOD)
+    assert_equal ['p'], future.get.result.names
+  end
+
+  def test_deferred_response_with_service_handle
+    @node.create_service(LIST, 'list_handle', defer_response: true) do |service, id, req|
+      service.send_response(id, { result: { names: [req.depth.to_s] } })
+    end
+    client = @node.create_client(LIST, 'list_handle')
+    client.wait_for_service(PERIOD)
+    future = client.async_send_request({ depth: 9 })
+
+    assert_equal :success, RbROS2.spin_until_future_complete(@node, future, PERIOD)
+    assert_equal ['9'], future.get.result.names
+  end
+
   def test_callback_with_request_id
     ids = []
     @node.create_service(LIST, 'list_ids') { |id, _req, res| (ids << id) && res.result.prefixes = ['x'] }

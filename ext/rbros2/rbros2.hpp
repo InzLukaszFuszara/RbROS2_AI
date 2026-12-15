@@ -83,25 +83,58 @@ struct Interrupted {};
 // True while the current thread runs C++ code with the GVL released.
 inline thread_local bool gvl_released = false;
 
-// Runs f, converting C++ exceptions into RbROS2::Error. f must not call Ruby
-// APIs that may raise (convert arguments before calling guard).
+// Data of a C++ exception, taken while it is being handled; the Ruby
+// exception is built after the C++ handler has finished (exceptions.cpp).
+struct ErrorInfo
+{
+  VALUE klass = Qnil;
+  std::string what;
+  // RCLErrorBase fields (rcl == true).
+  bool rcl = false;
+  int64_t ret = 0;
+  std::string rcl_message;
+  std::string file;
+  size_t line = 0;
+  std::string formatted_message;
+  // NameValidationError fields (name_validation == true).
+  bool name_validation = false;
+  std::string name_type;
+  std::string name;
+  std::string error_msg;
+  size_t invalid_index = 0;
+  // UnknownROSArgsError::unknown_ros_args.
+  std::vector<std::string> unknown_ros_args;
+};
+
+// Describes the exception currently being handled (call inside catch).
+ErrorInfo describe_current_exception();
+
+// Builds the RbROS2 exception matching the C++ exception type.
+VALUE make_error(const ErrorInfo & info);
+
+// Runs f, converting C++ exceptions into RbROS2::Error subclasses mirroring
+// rclcpp::exceptions. f must not call Ruby APIs that may raise (convert
+// arguments before calling guard).
 template<class F>
 auto guard(F && f) -> decltype(f())
 {
   using R = decltype(f());
-  std::string msg;
   int jump = 0;
   bool interrupted = false;
-  try {
-    return f();
-  } catch (const RubyError & e) {
-    jump = e.state;
-  } catch (const Interrupted &) {
-    interrupted = true;
-  } catch (const std::exception & e) {
-    msg = e.what();
-  } catch (...) {
-    msg = "unknown C++ exception";
+  VALUE exception = Qnil;
+  {
+    // Scoped so that no C++ object is alive when Ruby raises (longjmp).
+    ErrorInfo error;
+    try {
+      return f();
+    } catch (const RubyError & e) {
+      jump = e.state;
+    } catch (const Interrupted &) {
+      interrupted = true;
+    } catch (...) {
+      error = describe_current_exception();
+    }
+    if (!jump && !interrupted) {exception = make_error(error);}
   }
   if (jump) {rb_jump_tag(jump);}
   if (interrupted) {
@@ -114,7 +147,7 @@ auto guard(F && f) -> decltype(f())
       rb_raise(eError, "interrupted");
     }
   }
-  rb_raise(eError, "%s", msg.c_str());
+  rb_exc_raise(exception);
 }
 
 // Runs f without the GVL; ubf interrupts it (e.g. on Thread#raise / Ctrl-C).
@@ -407,6 +440,15 @@ rclcpp::SerializedMessage to_serialized_message(VALUE bytes_or_message);
 
 // nil -> nullptr (default callback group).
 rclcpp::CallbackGroup::SharedPtr to_callback_group(VALUE group);
+rclcpp::CallbackGroupType to_callback_group_type(VALUE type);
+
+// RbROS2::Waitable (lowlevel.cpp).
+rclcpp::Waitable::SharedPtr to_waitable(VALUE waitable);
+
+// Node interfaces (node_interfaces.cpp): the interface of a Ruby Node or
+// RbROS2::Node*Interface object (shared bindings of both classes).
+rclcpp::node_interfaces::NodeGraphInterface & graph_interface(VALUE self);
+rclcpp::node_interfaces::NodeParametersInterface & parameters_interface(VALUE self);
 
 // Parameters (parameters.cpp).
 rclcpp::ParameterValue to_parameter_value(VALUE value, VALUE type = Qnil);
@@ -414,6 +456,7 @@ VALUE parameter_value_to_rb(const rclcpp::ParameterValue & value);
 std::vector<rclcpp::Parameter> to_parameters(VALUE array);
 VALUE parameters_to_rb(const std::vector<rclcpp::Parameter> & parameters);
 
+void init_exceptions();
 void init_callback();
 void init_context();
 void init_message();
@@ -428,6 +471,7 @@ void init_graph();
 void init_lowlevel();
 void init_time_source();
 void init_type_descriptions();
+void init_node_interfaces();
 void init_node();
 void init_logger();
 void init_time();

@@ -496,6 +496,8 @@ rclcpp::SerializedMessage to_serialized_message(VALUE value)
     });
 }
 
+rclcpp::Waitable::SharedPtr to_waitable(VALUE waitable) {return W::ptr(waitable);}
+
 void init_lowlevel()
 {
   WaitSetBinding<rclcpp::WaitSet>::define("WaitSet");

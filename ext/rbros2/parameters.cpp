@@ -243,7 +243,7 @@ RBROS2_AS(as_string_array)
 
 VALUE n_declare_parameter(VALUE self, VALUE name, VALUE value, VALUE descriptor, VALUE ignore)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto n = to_str(name);
   auto d = NIL_P(descriptor) ? msg::ParameterDescriptor() :
     struct_from_hash<msg::ParameterDescriptor>(kDescriptor, descriptor);
@@ -278,7 +278,7 @@ VALUE n_declare_parameters(VALUE self, VALUE ns, VALUE entries, VALUE ignore)
 
 VALUE n_undeclare_parameter(VALUE self, VALUE name)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto n = to_str(name);
   guard([&] {node.undeclare_parameter(n);});
   return Qnil;
@@ -286,7 +286,7 @@ VALUE n_undeclare_parameter(VALUE self, VALUE name)
 
 VALUE n_has_parameter(VALUE self, VALUE name)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto n = to_str(name);
   return to_rb(guard([&] {return node.has_parameter(n);}));
 }
@@ -300,21 +300,21 @@ VALUE n_set_parameter(VALUE self, VALUE parameter)
 
 VALUE n_set_parameters(VALUE self, VALUE parameters)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto ps = to_parameters(parameters);
   return results_to_rb(guard([&] {return node.set_parameters(ps);}));
 }
 
 VALUE n_set_parameters_atomically(VALUE self, VALUE parameters)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto ps = to_parameters(parameters);
   return struct_to_hash(kSetResult, guard([&] {return node.set_parameters_atomically(ps);}));
 }
 
 VALUE n_get_parameter(VALUE self, VALUE name)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto n = to_str(name);
   return P::wrap(guard([&] {return node.get_parameter(n);}));
 }
@@ -329,7 +329,7 @@ VALUE n_get_parameter_or(VALUE self, VALUE name, VALUE alternative)
 
 VALUE n_get_parameters(VALUE self, VALUE names)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto ns = names_of(names);
   return parameters_to_rb(guard([&] {return node.get_parameters(ns);}));
 }
@@ -354,14 +354,14 @@ VALUE n_describe_parameter(VALUE self, VALUE name)
 
 VALUE n_describe_parameters(VALUE self, VALUE names)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto ns = names_of(names);
   return descriptors_to_rb(guard([&] {return node.describe_parameters(ns);}));
 }
 
 VALUE n_get_parameter_types(VALUE self, VALUE names)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto ns = names_of(names);
   auto types = guard([&] {return node.get_parameter_types(ns);});
   return array_to_rb(types, [](uint8_t t) {return type_to_rb(static_cast<rclcpp::ParameterType>(t));});
@@ -369,7 +369,7 @@ VALUE n_get_parameter_types(VALUE self, VALUE names)
 
 VALUE n_list_parameters(VALUE self, VALUE prefixes, VALUE depth)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto ps = names_of(prefixes);
   auto d = NUM2ULL(depth);
   return struct_to_hash(kListResult, guard([&] {return node.list_parameters(ps, d);}));
@@ -377,7 +377,7 @@ VALUE n_list_parameters(VALUE self, VALUE prefixes, VALUE depth)
 
 VALUE n_add_pre_set_parameters_callback(VALUE self, VALUE callback)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto cb = make_callback(callback);
   return PreHandle::wrap(guard([&] {
       return node.add_pre_set_parameters_callback([cb](std::vector<rclcpp::Parameter> & ps) {
@@ -388,7 +388,7 @@ VALUE n_add_pre_set_parameters_callback(VALUE self, VALUE callback)
 
 VALUE n_add_on_set_parameters_callback(VALUE self, VALUE callback)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto cb = make_callback(callback);
   return OnHandle::wrap(guard([&] {
       return node.add_on_set_parameters_callback([cb](const std::vector<rclcpp::Parameter> & ps) {
@@ -402,7 +402,7 @@ VALUE n_add_on_set_parameters_callback(VALUE self, VALUE callback)
 
 VALUE n_add_post_set_parameters_callback(VALUE self, VALUE callback)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto cb = make_callback(callback);
   return PostHandle::wrap(guard([&] {
       return node.add_post_set_parameters_callback([cb](const std::vector<rclcpp::Parameter> & ps) {
@@ -413,7 +413,7 @@ VALUE n_add_post_set_parameters_callback(VALUE self, VALUE callback)
 
 VALUE n_remove_pre_set_parameters_callback(VALUE self, VALUE handle)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto * h = PreHandle::ptr(handle).get();
   guard([&] {node.remove_pre_set_parameters_callback(h);});
   return Qnil;
@@ -421,7 +421,7 @@ VALUE n_remove_pre_set_parameters_callback(VALUE self, VALUE handle)
 
 VALUE n_remove_on_set_parameters_callback(VALUE self, VALUE handle)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto * h = OnHandle::ptr(handle).get();
   guard([&] {node.remove_on_set_parameters_callback(h);});
   return Qnil;
@@ -429,10 +429,32 @@ VALUE n_remove_on_set_parameters_callback(VALUE self, VALUE handle)
 
 VALUE n_remove_post_set_parameters_callback(VALUE self, VALUE handle)
 {
-  auto & node = N::ref(self);
+  auto & node = parameters_interface(self);
   auto * h = PostHandle::ptr(handle).get();
   guard([&] {node.remove_post_set_parameters_callback(h);});
   return Qnil;
+}
+
+// NodeParametersInterface only
+
+VALUE npi_get_parameters_by_prefix(VALUE self, VALUE prefix)
+{
+  auto & node = parameters_interface(self);
+  auto p = to_str(prefix);
+  std::map<std::string, rclcpp::Parameter> parameters;
+  if (!guard([&] {return node.get_parameters_by_prefix(p, parameters);})) {return Qnil;}
+  VALUE out = rb_hash_new();
+  for (const auto & [name, parameter] : parameters) {rb_hash_aset(out, to_rb(name), P::wrap(parameter));}
+  return out;
+}
+
+VALUE npi_parameter_overrides(VALUE self)
+{
+  auto & node = parameters_interface(self);
+  const auto & overrides = node.get_parameter_overrides();
+  VALUE out = rb_hash_new();
+  for (const auto & [name, value] : overrides) {rb_hash_aset(out, to_rb(name), parameter_value_to_rb(value));}
+  return out;
 }
 
 // NodeOptions
@@ -991,31 +1013,37 @@ void init_parameters()
   RBROS2_DEFINE_AS(as_string_array)
 
   VALUE n = N::klass;
-#define priv(name, fn, argc) rb_define_private_method(n, name, fn, argc)
-  priv("native_declare_parameter", RUBY_METHOD_FUNC(n_declare_parameter), 4);
-  priv("native_declare_parameters", RUBY_METHOD_FUNC(n_declare_parameters), 3);
-  rb_define_method(n, "undeclare_parameter", RUBY_METHOD_FUNC(n_undeclare_parameter), 1);
-  rb_define_method(n, "has_parameter?", RUBY_METHOD_FUNC(n_has_parameter), 1);
-  priv("native_set_parameter", RUBY_METHOD_FUNC(n_set_parameter), 1);
-  priv("native_set_parameters", RUBY_METHOD_FUNC(n_set_parameters), 1);
-  priv("native_set_parameters_atomically", RUBY_METHOD_FUNC(n_set_parameters_atomically), 1);
-  rb_define_method(n, "get_parameter", RUBY_METHOD_FUNC(n_get_parameter), 1);
+  VALUE npi = Wrap<rclcpp::node_interfaces::NodeParametersInterface>::klass;
+  for (VALUE k : {n, npi}) {
+#define priv(name, fn, argc) rb_define_private_method(k, name, fn, argc)
+    priv("native_declare_parameter", RUBY_METHOD_FUNC(n_declare_parameter), 4);
+    rb_define_method(k, "undeclare_parameter", RUBY_METHOD_FUNC(n_undeclare_parameter), 1);
+    rb_define_method(k, "has_parameter?", RUBY_METHOD_FUNC(n_has_parameter), 1);
+    priv("native_set_parameters", RUBY_METHOD_FUNC(n_set_parameters), 1);
+    priv("native_set_parameters_atomically", RUBY_METHOD_FUNC(n_set_parameters_atomically), 1);
+    rb_define_method(k, "get_parameter", RUBY_METHOD_FUNC(n_get_parameter), 1);
+    priv("native_get_parameters", RUBY_METHOD_FUNC(n_get_parameters), 1);
+    priv("native_describe_parameters", RUBY_METHOD_FUNC(n_describe_parameters), 1);
+    rb_define_method(k, "get_parameter_types", RUBY_METHOD_FUNC(n_get_parameter_types), 1);
+    priv("native_list_parameters", RUBY_METHOD_FUNC(n_list_parameters), 2);
+    priv("native_add_pre_set_parameters_callback", RUBY_METHOD_FUNC(n_add_pre_set_parameters_callback), 1);
+    priv("native_add_on_set_parameters_callback", RUBY_METHOD_FUNC(n_add_on_set_parameters_callback), 1);
+    priv("native_add_post_set_parameters_callback", RUBY_METHOD_FUNC(n_add_post_set_parameters_callback), 1);
+    rb_define_method(k, "remove_pre_set_parameters_callback",
+                     RUBY_METHOD_FUNC(n_remove_pre_set_parameters_callback), 1);
+    rb_define_method(k, "remove_on_set_parameters_callback",
+                     RUBY_METHOD_FUNC(n_remove_on_set_parameters_callback), 1);
+    rb_define_method(k, "remove_post_set_parameters_callback",
+                     RUBY_METHOD_FUNC(n_remove_post_set_parameters_callback), 1);
+#undef priv
+  }
+  rb_define_private_method(n, "native_declare_parameters", RUBY_METHOD_FUNC(n_declare_parameters), 3);
+  rb_define_private_method(n, "native_set_parameter", RUBY_METHOD_FUNC(n_set_parameter), 1);
   rb_define_method(n, "get_parameter_or", RUBY_METHOD_FUNC(n_get_parameter_or), 2);
-  priv("native_get_parameters", RUBY_METHOD_FUNC(n_get_parameters), 1);
-  priv("native_get_parameters_by_prefix", RUBY_METHOD_FUNC(n_get_parameters_by_prefix), 1);
-  priv("native_describe_parameter", RUBY_METHOD_FUNC(n_describe_parameter), 1);
-  priv("native_describe_parameters", RUBY_METHOD_FUNC(n_describe_parameters), 1);
-  rb_define_method(n, "get_parameter_types", RUBY_METHOD_FUNC(n_get_parameter_types), 1);
-  priv("native_list_parameters", RUBY_METHOD_FUNC(n_list_parameters), 2);
-  priv("native_add_pre_set_parameters_callback", RUBY_METHOD_FUNC(n_add_pre_set_parameters_callback), 1);
-  priv("native_add_on_set_parameters_callback", RUBY_METHOD_FUNC(n_add_on_set_parameters_callback), 1);
-  priv("native_add_post_set_parameters_callback", RUBY_METHOD_FUNC(n_add_post_set_parameters_callback), 1);
-  rb_define_method(n, "remove_pre_set_parameters_callback",
-                   RUBY_METHOD_FUNC(n_remove_pre_set_parameters_callback), 1);
-  rb_define_method(n, "remove_on_set_parameters_callback",
-                   RUBY_METHOD_FUNC(n_remove_on_set_parameters_callback), 1);
-  rb_define_method(n, "remove_post_set_parameters_callback",
-                   RUBY_METHOD_FUNC(n_remove_post_set_parameters_callback), 1);
+  rb_define_private_method(n, "native_get_parameters_by_prefix", RUBY_METHOD_FUNC(n_get_parameters_by_prefix), 1);
+  rb_define_private_method(n, "native_describe_parameter", RUBY_METHOD_FUNC(n_describe_parameter), 1);
+  rb_define_method(npi, "get_parameters_by_prefix", RUBY_METHOD_FUNC(npi_get_parameters_by_prefix), 1);
+  rb_define_method(npi, "parameter_overrides", RUBY_METHOD_FUNC(npi_parameter_overrides), 0);
 
   for (VALUE h : {PreHandle::define("PreSetParametersCallbackHandle"),
       OnHandle::define("OnSetParametersCallbackHandle"),
