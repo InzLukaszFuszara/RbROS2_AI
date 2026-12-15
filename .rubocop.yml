@@ -23,3 +23,11 @@ Lint/EmptyClass:
 Metrics/AbcSize:
   Exclude:
     - 'test/**/*'
+
+Metrics/MethodLength:
+  Exclude:
+    - 'test/**/*'
+
+# Method names mirror rclcpp (get_parameter, set_parameters, ...).
+Naming/AccessorMethodName:
+  Enabled: false

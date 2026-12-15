@@ -6,6 +6,8 @@
 #include <ruby/thread.h>
 
 #include <exception>
+#include <functional>
+#include <future>
 #include <memory>
 #include <string>
 #include <utility>
@@ -265,6 +267,62 @@ VALUE new_message_buffer(const MessageMembers * members, void ** data);
 std::shared_ptr<void> make_message(const MessageMembers * members);
 VALUE message_to_hash(const MessageMembers * members, const void * message);
 void message_from_hash(const MessageMembers * members, void * message, VALUE hash);
+// Introspection members of a message type such as "rcl_interfaces/msg/Parameter"
+// (loaded once, kept for the process lifetime).
+const MessageMembers * message_members(const std::string & type);
+
+// Converts a C++ message struct of the given ROS type to/from a Ruby Hash.
+template<class T>
+VALUE struct_to_hash(const char * type, const T & message)
+{
+  return message_to_hash(message_members(type), &message);
+}
+
+template<class T>
+T struct_from_hash(const char * type, VALUE hash)
+{
+  T message;
+  message_from_hash(message_members(type), &message, hash);
+  return message;
+}
+
+// Result of an asynchronous operation (std::shared_future of any type).
+struct FutureHandle
+{
+  virtual ~FutureHandle() = default;
+  // Blocking wait, safe without the GVL.
+  virtual std::future_status wait_for(std::chrono::nanoseconds timeout) const = 0;
+  virtual bool valid() const = 0;
+  // Converts the ready value to Ruby (GVL held; may throw the stored exception).
+  virtual VALUE value() const = 0;
+  int64_t request_id = -1;
+};
+
+template<class T>
+struct TypedFuture : FutureHandle
+{
+  TypedFuture(std::shared_future<T> f, std::function<VALUE(const T &)> c)
+  : future(std::move(f)), convert(std::move(c)) {}
+
+  std::future_status wait_for(std::chrono::nanoseconds timeout) const override
+  {
+    return future.wait_for(timeout);
+  }
+  bool valid() const override {return future.valid();}
+  VALUE value() const override {return convert(future.get());}
+
+  std::shared_future<T> future;
+  std::function<VALUE(const T &)> convert;
+};
+
+// Wraps a future as RbROS2::Future (service.cpp).
+VALUE wrap_future(std::shared_ptr<FutureHandle> future);
+
+// Parameters (parameters.cpp).
+rclcpp::ParameterValue to_parameter_value(VALUE value, VALUE type = Qnil);
+VALUE parameter_value_to_rb(const rclcpp::ParameterValue & value);
+std::vector<rclcpp::Parameter> to_parameters(VALUE array);
+VALUE parameters_to_rb(const std::vector<rclcpp::Parameter> & parameters);
 
 void init_callback();
 void init_context();
@@ -274,6 +332,7 @@ void init_topics();
 void init_timer();
 void init_spin();
 void init_service();
+void init_parameters();
 void init_node();
 void init_logger();
 void init_time();

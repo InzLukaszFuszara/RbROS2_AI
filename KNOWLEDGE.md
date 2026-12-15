@@ -40,6 +40,14 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   `rclcpp::ClientBase` (inicjalizacja rcl jak w `rclcpp::Service`/`Client`),
   działające na buforach introspekcji. Request/Response to zwykłe klasy
   `Message` (`pkg/srv/Name_Request`).
+- Parametry: wartości Ruby ↔ `rclcpp::ParameterValue` (typ wnioskowany;
+  binarny `String` = `byte_array`; pusta tablica wymaga jawnego typu).
+  Struktury `rcl_interfaces` konwertowane przez introspekcję
+  (`struct_to_hash` / `struct_from_hash`), w Ruby opakowywane w `Message`.
+  `Future` jest polimorficzny (`FutureHandle`/`TypedFuture<T>`), konwersję do
+  obiektów Ruby dołącza `Future#attach`.
+- Uchwyty callbacków (parametry, zdarzenia) trzeba przechowywać — jak w
+  `rclcpp`, porzucenie uchwytu wyrejestrowuje callback.
 - Oczekiwanie bez GVL: `rb_thread_call_without_gvl2`; jeśli czeka przerwanie
   Ruby, `without_gvl` rzuca `Interrupted`, a `guard` po zwinięciu ramek C++
   oddaje sterowanie Ruby (`rb_thread_check_ints`). Długie oczekiwania (future,
@@ -71,7 +79,8 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 
 - `rubocop` bez wyjątków (`bundle exec rake rubocop`), konfiguracja w
   `.rubocop.yml`; styl: Ruby Style Guide, `frozen_string_literal`,
-  krótkie metody, argumenty słownikowe dla opcji.
+  krótkie metody, argumenty słownikowe dla opcji;
+  `Naming/AccessorMethodName` wyłączony — nazwy metod odwzorowują `rclcpp`.
 - Każda publiczna klasa/metoda ma komentarz **rdoc** (także metody natywne —
   dokumentowane w `lib/rbros2/*.rb` dyrektywą `##` + `:method:`).
 - Testy jednostkowe: **Minitest** w `test/`, jeden plik na klasę.

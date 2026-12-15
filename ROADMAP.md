@@ -11,7 +11,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 0.1.0 | **Core** ✅ | init/shutdown, Context, InitOptions, NodeOptions, Node (podstawy), Logger i logowanie, Duration, Time, Clock | ~15% |
 | 0.2.0 | **Topics** ✅ | wiadomości (dynamiczny typesupport introspection), Publisher, Subscription, QoS, spin, Timer, Rate | ~35% |
 | 0.3.0 | **Services** ✅ | Service, Client, Future, `spin_until_future_complete` | ~45% |
-| 0.4.0 | **Parameters** | Parameter, ParameterValue, parametry węzła, callbacki, klienci parametrów, ParameterEventHandler | ~60% |
+| 0.4.0 | **Parameters** ✅ | Parameter, ParameterValue, parametry węzła, callbacki, klienci parametrów, ParameterEventHandler | ~60% |
 | 0.5.0 | **Executors & Graph** | Executory, CallbackGroup, API grafu ROS | ~72% |
 | 0.6.0 | **Low level** | WaitSet, GuardCondition, zdarzenia QoS, MessageInfo, LoanedMessage, serializacja, Generic* | ~85% |
 | 0.7.0 | **Time & introspection** | TimeSource, jump callbacks, statystyki topiców, content filter, network flow, introspekcja serwisów | ~93% |
@@ -75,8 +75,6 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `NodeOptions::allow_undeclared_parameters()` / `(bool)` | `NodeOptions#allow_undeclared_parameters?` / `=` | ✅ |
 | `NodeOptions::automatically_declare_parameters_from_overrides()` / `(bool)` | `NodeOptions#automatically_declare_parameters_from_overrides?` / `=` | ✅ |
 | `NodeOptions::clock_type()` / `(type)` | `NodeOptions#clock_type` / `=` | ✅ |
-| `NodeOptions::parameter_overrides()` / `append_parameter_override()` | `NodeOptions#parameter_overrides` / `#append_parameter_override(name, value)` | ⬜ 0.4 |
-| `NodeOptions::parameter_event_publisher_options()` | `NodeOptions#parameter_event_publisher_options` / `=` | ⬜ 0.4 |
 | `NodeOptions::allocator()` / `get_rcl_node_options()` | n/d — alokator/struktura C++ | n/d |
 | `Node::Node(name, namespace, options)` | `RbROS2::Node.new(name, namespace = '', options: nil)` | ✅ |
 | `Node::get_name()` | `Node#name` | ✅ |
@@ -227,31 +225,59 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 
 | rclcpp (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| `Node::declare_parameter(name, default, descriptor, ignore_override)` | `Node#declare_parameter(name, default = nil, descriptor: nil, ignore_override: false)` | ⬜ |
-| `Node::declare_parameters(namespace, map)` | `Node#declare_parameters(namespace, hash)` | ⬜ |
-| `Node::undeclare_parameter(name)` | `Node#undeclare_parameter(name)` | ⬜ |
-| `Node::has_parameter(name)` | `Node#has_parameter?(name)` | ⬜ |
-| `Node::set_parameter(p)` / `set_parameters(v)` / `set_parameters_atomically(v)` | `Node#set_parameter(p)` / `#set_parameters(list)` / `#set_parameters_atomically(list)` | ⬜ |
-| `Node::get_parameter(name)` / `get_parameter_or(name, alt)` | `Node#get_parameter(name)` / `#get_parameter_or(name, alternative)` | ⬜ |
-| `Node::get_parameters(names)` / `get_parameters(prefix, map)` | `Node#get_parameters(names_or_prefix)` | ⬜ |
-| `Node::describe_parameter(s)` / `get_parameter_types` / `list_parameters` | `Node#describe_parameter(s)` / `#get_parameter_types` / `#list_parameters(prefixes, depth)` | ⬜ |
-| `Node::add_pre_set_parameters_callback` / `remove_pre_set_parameters_callback` | `Node#add_pre_set_parameters_callback { }` / `#remove_pre_set_parameters_callback(h)` | ⬜ |
-| `Node::add_on_set_parameters_callback` / `remove_on_set_parameters_callback` | `Node#add_on_set_parameters_callback { }` / `#remove_on_set_parameters_callback(h)` | ⬜ |
-| `Node::add_post_set_parameters_callback` / `remove_post_set_parameters_callback` | `Node#add_post_set_parameters_callback { }` / `#remove_post_set_parameters_callback(h)` | ⬜ |
-| `Parameter::Parameter(name, value)` | `RbROS2::Parameter.new(name, value)` | ⬜ |
-| `Parameter::get_name/get_type/get_type_name/get_parameter_value` | `Parameter#name/#type/#type_name/#parameter_value` | ⬜ |
-| `Parameter::as_bool/as_int/as_double/as_string/as_byte_array/as_bool_array/as_integer_array/as_double_array/as_string_array` | identyczne nazwy metod | ⬜ |
-| `Parameter::value_to_string()` / `to_parameter_msg()` / `from_parameter_msg()` / `get_value_message()` | `Parameter#value_to_string` / `#to_parameter_msg` / `.from_parameter_msg` / `#value_message` | ⬜ |
-| `ParameterValue::get_type()` / `get<T>()` / `to_value_msg()` | `ParameterValue#type` / `#get` / `#to_value_msg` | ⬜ |
-| `rclcpp::ParameterType`, `to_string(ParameterType)` | symbole `:bool`, `:integer`, … / n/d | ⬜ |
-| `AsyncParametersClient` (get/set/set_atomically/delete/load/list/describe/get_types, `on_parameter_event`, `wait_for_service`, `service_is_ready`) | `RbROS2::AsyncParametersClient` — identyczne nazwy | ⬜ |
-| `SyncParametersClient` (j.w. + `has_parameter`, `get_parameter`) | `RbROS2::SyncParametersClient` — identyczne nazwy | ⬜ |
-| `ParameterEventHandler::add_parameter_callback` / `remove_parameter_callback` | `ParameterEventHandler#add_parameter_callback(name, node_name = '') { }` / `#remove_parameter_callback(h)` | ⬜ |
-| `ParameterEventHandler::add_parameter_event_callback` / `remove_parameter_event_callback` | `ParameterEventHandler#add_parameter_event_callback { }` / `#remove_parameter_event_callback(h)` | ⬜ |
-| `ParameterEventHandler::get_parameter_from_event` / `get_parameters_from_event` | `ParameterEventHandler.get_parameter_from_event` / `.get_parameters_from_event` | ⬜ |
-| `ParameterEventsFilter::get_events()` | `ParameterEventsFilter#events` | ⬜ |
-| `ParameterService` | `RbROS2::ParameterService.new(node)` | ⬜ |
-| `rclcpp::parameter_map_from_yaml_file` / `parameters_from_map` / `parameter_value_from` | `RbROS2.parameter_map_from_yaml_file(path)` / `.parameters_from_map` / `.parameter_value_from` | ⬜ |
+| `Node::declare_parameter(name, default_value, descriptor, ignore_override)` | `Node#declare_parameter(name, default_value = nil, descriptor: nil, ignore_override: false)` → wartość | ✅ |
+| `Node::declare_parameter(name, ParameterType, descriptor, ignore_override)` | `Node#declare_parameter(name, :integer, ...)` (symbol typu) | ✅ |
+| `Node::declare_parameter<T>(...)` (szablony) | j.w. — typ wynika z wartości Ruby | ✅ |
+| `Node::declare_parameters(namespace, map)` / `(namespace, map<name, pair<value, descriptor>>)` | `Node#declare_parameters(namespace, { name => value \| [value, descriptor] }, ignore_overrides: false)` | ✅ |
+| `Node::undeclare_parameter(name)` | `Node#undeclare_parameter(name)` | ✅ |
+| `Node::has_parameter(name)` | `Node#has_parameter?(name)` | ✅ |
+| `Node::set_parameter(p)` / `set_parameters(v)` / `set_parameters_atomically(v)` | `Node#set_parameter(p)` / `#set_parameters(list)` / `#set_parameters_atomically(list)` → `SetParametersResult` | ✅ |
+| `Node::get_parameter(name)` / `get_parameter(name, out)` | `Node#get_parameter(name)` → `Parameter` (wyjątek, gdy brak) | ✅ |
+| `Node::get_parameter_or(name, alternative)` / `(name, out, alternative)` | `Node#get_parameter_or(name, alternative)` → wartość | ✅ |
+| `Node::get_parameters(names)` | `Node#get_parameters(names)` → `Array<Parameter>` | ✅ |
+| `Node::get_parameters(prefix, map)` | `Node#get_parameters(prefix)` → `Hash` lub `nil` | ✅ |
+| `Node::describe_parameter(name)` / `describe_parameters(names)` | `Node#describe_parameter(name)` / `#describe_parameters(names)` → `ParameterDescriptor` | ✅ |
+| `Node::get_parameter_types(names)` | `Node#get_parameter_types(names)` → symbole | ✅ |
+| `Node::list_parameters(prefixes, depth)` | `Node#list_parameters(prefixes, depth)` → `ListParametersResult` | ✅ |
+| `Node::add_pre_set_parameters_callback` / `remove_pre_set_parameters_callback` | `Node#add_pre_set_parameters_callback { \|params\| }` (modyfikacja tablicy) / `#remove_pre_set_parameters_callback(handle)` | ✅ |
+| `Node::add_on_set_parameters_callback` / `remove_on_set_parameters_callback` | `Node#add_on_set_parameters_callback { \|params\| result }` / `#remove_on_set_parameters_callback(handle)` | ✅ |
+| `Node::add_post_set_parameters_callback` / `remove_post_set_parameters_callback` | `Node#add_post_set_parameters_callback { \|params\| }` / `#remove_post_set_parameters_callback(handle)` | ✅ |
+| `PreSetParametersCallbackHandle` / `OnSetParametersCallbackHandle` / `PostSetParametersCallbackHandle` | klasy o tych nazwach | ✅ |
+| `NodeOptions::parameter_overrides()` / `(v)` / `append_parameter_override(name, value)` | `NodeOptions#parameter_overrides` / `=` / `#append_parameter_override(name, value)` | ✅ |
+| `NodeOptions::parameter_event_publisher_options()` / `(o)` | `NodeOptions#parameter_event_publisher_options` / `=` | ✅ |
+| `Parameter::Parameter(name)` / `(name, value)` / `(name, ParameterValue)` | `RbROS2::Parameter.new(name, value = nil)` | ✅ |
+| `Parameter::get_name/get_type/get_type_name/get_parameter_value` | `Parameter#name/#type/#type_name/#parameter_value` | ✅ |
+| `Parameter::get_value<T>()` | `Parameter#value` | ✅ |
+| `Parameter::as_bool/as_int/as_double/as_string/as_byte_array/as_bool_array/as_integer_array/as_double_array/as_string_array` | identyczne nazwy metod | ✅ |
+| `Parameter::value_to_string()` / `operator<<` | `Parameter#value_to_string` / `#to_s` | ✅ |
+| `Parameter::to_parameter_msg()` / `from_parameter_msg()` / `get_value_message()` | `Parameter#to_parameter_msg` / `.from_parameter_msg` / `#value_message` | ✅ |
+| `Parameter::operator==` / `operator!=` | `Parameter#==` | ✅ |
+| `ParameterValue::ParameterValue(...)` (przeciążenia typów) | `RbROS2::ParameterValue.new(value = nil, type = nil)` | ✅ |
+| `ParameterValue(rcl_interfaces::msg::ParameterValue)` / `to_value_msg()` | `ParameterValue.from_value_msg(msg)` / `#to_value_msg` | ✅ |
+| `ParameterValue::get_type()` / `get<T>()` / `operator==` | `ParameterValue#type` / `#get` / `#==` | ✅ |
+| `rclcpp::ParameterType`, `to_string(ParameterType)` | symbole `:not_set`, `:bool`, `:integer`, … / n/d (`Symbol#to_s`) | ✅ |
+| `rclcpp::to_string(ParameterValue)` / `to_string(Parameter)` / `to_string(vector<Parameter>)` | `ParameterValue#to_s` / `Parameter#to_s` / n/d (`Array#map(&:to_s)`) | ✅ |
+| `ParameterTypeException` / pozostałe wyjątki parametrów | `RbROS2::Error` (klasy szczegółowe w 0.8) | ✅ |
+| `AsyncParametersClient(node, remote_node_name, qos, group)` | `RbROS2::AsyncParametersClient.new(node, remote_node_name = '', qos: ParametersQoS.new)` (`group:` w 0.5) | ✅ |
+| `AsyncParametersClient::get_parameters/describe_parameters/get_parameter_types/set_parameters/set_parameters_atomically/list_parameters` (z callbackiem) | identyczne nazwy → `Future`, opcjonalny blok | ✅ |
+| `AsyncParametersClient::delete_parameters` / `load_parameters(yaml)` / `load_parameters(parameter_map)` | `#delete_parameters(names)` / `#load_parameters(path_or_map)` | ✅ |
+| `AsyncParametersClient::service_is_ready` / `wait_for_service` | `#service_is_ready?` / `#wait_for_service(timeout = nil)` | ✅ |
+| `AsyncParametersClient::on_parameter_event(callback, qos)` / statyczne `on_parameter_event(node, callback, qos)` | `#on_parameter_event(qos:) { }` / `.on_parameter_event(node, qos:) { }` → `Subscription` | ✅ |
+| `SyncParametersClient(node, remote_node_name, qos)` | `RbROS2::SyncParametersClient.new(node, remote_node_name = '', qos: ParametersQoS.new)` | ✅ |
+| `SyncParametersClient::get_parameters/describe_parameters/get_parameter_types/set_parameters/set_parameters_atomically/delete_parameters/load_parameters/list_parameters` (timeout) | identyczne nazwy, ostatni argument `timeout = nil` | ✅ |
+| `SyncParametersClient::has_parameter` / `get_parameter<T>(name)` / `get_parameter(name, default)` | `#has_parameter?` / `#get_parameter(name, default = brak)` | ✅ |
+| `SyncParametersClient::service_is_ready` / `wait_for_service` / `on_parameter_event` | `#service_is_ready?` / `#wait_for_service` / `#on_parameter_event { }` | ✅ |
+| `SyncParametersClient(executor, node, ...)` (własny executor) | `SyncParametersClient.new(..., executor:)` | ⬜ 0.5 |
+| `ParameterEventHandler(node, qos)` | `RbROS2::ParameterEventHandler.new(node, qos: ParameterEventsQoS.new)` | ✅ |
+| `ParameterEventHandler::add_parameter_callback` / `remove_parameter_callback` | `#add_parameter_callback(name, node_name = '') { \|param\| }` / `#remove_parameter_callback(handle)` | ✅ |
+| `ParameterEventHandler::add_parameter_event_callback` / `remove_parameter_event_callback` | `#add_parameter_event_callback { \|event\| }` / `#remove_parameter_event_callback(handle)` | ✅ |
+| `ParameterEventHandler::get_parameter_from_event` (oba warianty) / `get_parameters_from_event` | `.get_parameter_from_event(event, name, node_name = '')` / `.get_parameters_from_event(event)` | ✅ |
+| `ParameterCallbackHandle` / `ParameterEventCallbackHandle` | klasy o tych nazwach (`#parameter_name`, `#node_name`) | ✅ |
+| `ParameterEventsFilter(event, names, types)` / `get_events()` | `RbROS2::ParameterEventsFilter.new(event, names, types)` / `#events` | ✅ |
+| `ParameterService(node_base, node_services, node_params, qos)` | `RbROS2::ParameterService.new(node, qos: ParametersQoS.new)` | ✅ |
+| `rclcpp::parameter_map_from_yaml_file(path, node_fqn)` | `RbROS2.parameter_map_from_yaml_file(path, node_fqn = nil)` | ✅ |
+| `rclcpp::parameters_from_map(map, node_fqn)` | `RbROS2.parameters_from_map(map, node_fqn = nil)` | ✅ |
+| `rclcpp::parameter_map_from(rcl_params_t*)` / `parameter_value_from(rcl_variant_t*)` | n/d — struktury rcl | n/d |
 
 ### 0.5.0 — Executors & Graph
 

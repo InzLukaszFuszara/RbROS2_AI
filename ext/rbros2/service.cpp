@@ -27,14 +27,6 @@ struct ServiceType
 
 using ResponseFuture = std::shared_future<std::shared_ptr<void>>;
 
-// rclcpp::Client<T>::FutureAndRequestId equivalent for runtime types.
-struct FutureHandle
-{
-  ResponseFuture future;
-  int64_t request_id;
-  std::shared_ptr<ServiceType> type;
-};
-
 namespace
 {
 
@@ -42,6 +34,18 @@ using N = Wrap<rclcpp::Node>;
 using Q = Wrap<rclcpp::QoS>;
 using ST = Wrap<ServiceType>;
 using F = Wrap<FutureHandle>;
+
+// rclcpp::Client<T>::FutureAndRequestId equivalent for runtime types.
+std::shared_ptr<FutureHandle> response_future(
+  ResponseFuture future, int64_t request_id, std::shared_ptr<ServiceType> type)
+{
+  auto handle = std::make_shared<TypedFuture<std::shared_ptr<void>>>(
+    std::move(future), [type](const std::shared_ptr<void> & response) {
+      return message_to_hash(type->response->members, response.get());
+    });
+  handle->request_id = request_id;
+  return handle;
+}
 
 VALUE header_to_rb(const rmw_request_id_t & header)
 {
@@ -177,8 +181,7 @@ public:
     }
     pending.promise.set_value(response);
     if (pending.callback) {
-      auto handle = std::make_shared<FutureHandle>(
-        FutureHandle{pending.future, header->sequence_number, type_});
+      auto handle = response_future(pending.future, header->sequence_number, type_);
       (*pending.callback)([&] {return F::wrap(handle);});
     }
   }
@@ -193,7 +196,7 @@ public:
     pending.time = std::chrono::system_clock::now();
     pending.future = pending.promise.get_future().share();
     pending.callback = std::move(callback);
-    return std::make_shared<FutureHandle>(FutureHandle{pending.future, sequence_number, type_});
+    return response_future(pending.future, sequence_number, type_);
   }
 
   bool remove_pending_request(int64_t request_id)
@@ -251,7 +254,7 @@ using C = Wrap<Client>;
 // Waits in short slices so that a Ruby interrupt (flag set by the ubf) can
 // stop the wait. Returns the last future status.
 std::future_status wait_future(
-  const ResponseFuture & future, std::chrono::nanoseconds timeout = std::chrono::nanoseconds(-1))
+  const FutureHandle & future, std::chrono::nanoseconds timeout = std::chrono::nanoseconds(-1))
 {
   std::atomic<bool> stop{false};
   auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -477,17 +480,16 @@ VALUE c_response_subscription_actual_qos(VALUE self)
 VALUE f_get(VALUE self)
 {
   auto h = F::ptr(self);
-  auto response = guard([&] {
-      wait_future(h->future);
-      return h->future.get();
-    });
-  return message_to_hash(h->type->response->members, response.get());
+  guard([&] {wait_future(*h);});
+  VALUE value = Qnil;
+  guard([&] {value = h->value();});
+  return value;
 }
 
 VALUE f_wait(VALUE self)
 {
   auto h = F::ptr(self);
-  guard([&] {wait_future(h->future);});
+  guard([&] {wait_future(*h);});
   return Qnil;
 }
 
@@ -495,7 +497,7 @@ VALUE f_wait_for(VALUE self, VALUE timeout)
 {
   auto h = F::ptr(self);
   auto ns = to_nanoseconds(timeout);
-  return status_to_rb(guard([&] {return wait_future(h->future, ns);}));
+  return status_to_rb(guard([&] {return wait_future(*h, ns);}));
 }
 
 VALUE f_wait_until(VALUE self, VALUE time)
@@ -504,11 +506,11 @@ VALUE f_wait_until(VALUE self, VALUE time)
   auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
     to_time_point(time) - std::chrono::system_clock::now());
   return status_to_rb(guard([&] {
-      return wait_future(h->future, std::max(ns, std::chrono::nanoseconds(0)));
+      return wait_future(*h, std::max(ns, std::chrono::nanoseconds(0)));
     }));
 }
 
-VALUE f_valid(VALUE self) {return to_rb(F::ref(self).future.valid());}
+VALUE f_valid(VALUE self) {return to_rb(F::ref(self).valid());}
 VALUE f_request_id(VALUE self) {return LL2NUM(F::ref(self).request_id);}
 
 const EnumName<rclcpp::FutureReturnCode> kReturnCodes[] = {
@@ -516,10 +518,21 @@ const EnumName<rclcpp::FutureReturnCode> kReturnCodes[] = {
   {"interrupted", rclcpp::FutureReturnCode::INTERRUPTED},
   {"timeout", rclcpp::FutureReturnCode::TIMEOUT}};
 
+// Adapts FutureHandle to the FutureT interface of spin_until_future_complete.
+struct FutureRef
+{
+  std::shared_ptr<FutureHandle> handle;
+  template<class Rep, class Period>
+  std::future_status wait_for(const std::chrono::duration<Rep, Period> & timeout) const
+  {
+    return handle->wait_for(std::chrono::duration_cast<std::chrono::nanoseconds>(timeout));
+  }
+};
+
 VALUE m_spin_until_future_complete(VALUE, VALUE node, VALUE future, VALUE timeout)
 {
   auto n = N::ptr(node);
-  auto f = F::ref(future).future;
+  FutureRef f{F::ptr(future)};
   auto limit = NIL_P(timeout) ? std::chrono::nanoseconds(-1) : to_nanoseconds(timeout);
   auto code = guard([&] {
       rclcpp::executors::SingleThreadedExecutor executor;
@@ -531,6 +544,8 @@ VALUE m_spin_until_future_complete(VALUE, VALUE node, VALUE future, VALUE timeou
 }
 
 }  // namespace
+
+VALUE wrap_future(std::shared_ptr<FutureHandle> future) {return F::wrap(std::move(future));}
 
 void init_service()
 {

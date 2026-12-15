@@ -202,4 +202,5 @@ extern "C" void Init_rbros2()
   init_timer();
   init_spin();
   init_service();
+  init_parameters();
 }
