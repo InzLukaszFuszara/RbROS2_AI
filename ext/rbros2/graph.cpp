@@ -237,3 +237,28 @@ void init_graph()
 }
 
 }  // namespace rbros2
+
+namespace rbros2
+{
+namespace
+{
+
+using TDI = Wrap<rclcpp::node_interfaces::NodeTypeDescriptionsInterface>;
+
+VALUE n_node_type_descriptions_interface(VALUE self)
+{
+  return TDI::wrap(Wrap<rclcpp::Node>::ref(self).get_node_type_descriptions_interface());
+}
+
+}  // namespace
+
+// Node::get_node_type_descriptions_interface (serves ~/get_type_description).
+void init_type_descriptions()
+{
+  VALUE tdi = TDI::define("NodeTypeDescriptionsInterface");
+  rb_undef_alloc_func(tdi);
+  rb_define_method(Wrap<rclcpp::Node>::klass, "node_type_descriptions_interface",
+                   RUBY_METHOD_FUNC(n_node_type_descriptions_interface), 0);
+}
+
+}  // namespace rbros2

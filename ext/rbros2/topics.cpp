@@ -6,6 +6,10 @@
 
 #include <cstring>
 
+#include <rclcpp/detail/resolve_enable_topic_statistics.hpp>
+#include <rclcpp/topic_statistics/subscription_topic_statistics.hpp>
+#include <statistics_msgs/msg/metrics_message.hpp>
+
 namespace rbros2
 {
 namespace
@@ -17,6 +21,10 @@ using PO = Wrap<rclcpp::PublisherOptions>;
 using SO = Wrap<rclcpp::SubscriptionOptions>;
 using P = Wrap<rclcpp::GenericPublisher>;
 using S = Wrap<rclcpp::SubscriptionBase>;
+using TSO = Wrap<rclcpp::SubscriptionOptionsBase::TopicStatisticsOptions>;
+using CFO = Wrap<rclcpp::ContentFilterOptions>;
+using NFE = Wrap<rclcpp::NetworkFlowEndpoint>;
+using D = Wrap<rclcpp::Duration>;
 
 const EnumName<rclcpp::IntraProcessSetting> kIntraProcess[] = {
   {"enable", rclcpp::IntraProcessSetting::Enable},
@@ -185,6 +193,122 @@ VALUE opt_set_event_callbacks(VALUE self, VALUE hash)
   return hash;
 }
 
+const EnumName<rmw_unique_network_flow_endpoints_requirement_t> kFlowRequirements[] = {
+  {"not_required", RMW_UNIQUE_NETWORK_FLOW_ENDPOINTS_NOT_REQUIRED},
+  {"strictly_required", RMW_UNIQUE_NETWORK_FLOW_ENDPOINTS_STRICTLY_REQUIRED},
+  {"optionally_required", RMW_UNIQUE_NETWORK_FLOW_ENDPOINTS_OPTIONALLY_REQUIRED},
+  {"system_default", RMW_UNIQUE_NETWORK_FLOW_ENDPOINTS_SYSTEM_DEFAULT}};
+
+template<class W>
+VALUE opt_require_unique_network_flow_endpoints(VALUE self)
+{
+  return to_sym(kFlowRequirements, W::ref(self).require_unique_network_flow_endpoints);
+}
+
+template<class W>
+VALUE opt_set_require_unique_network_flow_endpoints(VALUE self, VALUE value)
+{
+  W::ref(self).require_unique_network_flow_endpoints =
+    to_enum(kFlowRequirements, value, "network flow endpoints requirement");
+  return value;
+}
+
+// TopicStatisticsOptions / ContentFilterOptions (SubscriptionOptions members)
+
+const EnumName<rclcpp::TopicStatisticsState> kStatsStates[] = {
+  {"enable", rclcpp::TopicStatisticsState::Enable},
+  {"disable", rclcpp::TopicStatisticsState::Disable},
+  {"node_default", rclcpp::TopicStatisticsState::NodeDefault}};
+
+VALUE tso_initialize(VALUE self)
+{
+  TSO::ptr(self) = std::make_shared<rclcpp::SubscriptionOptionsBase::TopicStatisticsOptions>();
+  return self;
+}
+
+VALUE tso_state(VALUE self) {return to_sym(kStatsStates, TSO::ref(self).state);}
+
+VALUE tso_set_state(VALUE self, VALUE value)
+{
+  TSO::ref(self).state = to_enum(kStatsStates, value, "topic statistics state");
+  return value;
+}
+
+VALUE tso_publish_topic(VALUE self) {return to_rb(TSO::ref(self).publish_topic);}
+
+VALUE tso_set_publish_topic(VALUE self, VALUE value)
+{
+  TSO::ref(self).publish_topic = to_str(value);
+  return value;
+}
+
+VALUE tso_publish_period(VALUE self) {return D::wrap(rclcpp::Duration(TSO::ref(self).publish_period));}
+
+VALUE tso_set_publish_period(VALUE self, VALUE value)
+{
+  TSO::ref(self).publish_period =
+    std::chrono::duration_cast<std::chrono::milliseconds>(to_nanoseconds(value));
+  return value;
+}
+
+VALUE tso_qos(VALUE self) {return Q::wrap(TSO::ref(self).qos);}
+
+VALUE tso_set_qos(VALUE self, VALUE value)
+{
+  TSO::ref(self).qos = Q::ref(value);
+  return value;
+}
+
+VALUE cfo_initialize(VALUE self)
+{
+  CFO::ptr(self) = std::make_shared<rclcpp::ContentFilterOptions>();
+  return self;
+}
+
+VALUE cfo_filter_expression(VALUE self) {return to_rb(CFO::ref(self).filter_expression);}
+
+VALUE cfo_set_filter_expression(VALUE self, VALUE value)
+{
+  CFO::ref(self).filter_expression = to_str(value);
+  return value;
+}
+
+VALUE cfo_expression_parameters(VALUE self) {return to_rb(CFO::ref(self).expression_parameters);}
+
+VALUE cfo_set_expression_parameters(VALUE self, VALUE value)
+{
+  CFO::ref(self).expression_parameters = to_strings(value);
+  return value;
+}
+
+// The member objects share the options' memory (changes apply to them).
+VALUE so_topic_stats_options(VALUE self)
+{
+  auto & o = SO::ptr(self);
+  if (!o) {rb_raise(eError, "uninitialized options");}
+  return TSO::wrap(std::shared_ptr<rclcpp::SubscriptionOptionsBase::TopicStatisticsOptions>(
+             o, &o->topic_stats_options));
+}
+
+VALUE so_set_topic_stats_options(VALUE self, VALUE value)
+{
+  SO::ref(self).topic_stats_options = TSO::ref(value);
+  return value;
+}
+
+VALUE so_content_filter_options(VALUE self)
+{
+  auto & o = SO::ptr(self);
+  if (!o) {rb_raise(eError, "uninitialized options");}
+  return CFO::wrap(std::shared_ptr<rclcpp::ContentFilterOptions>(o, &o->content_filter_options));
+}
+
+VALUE so_set_content_filter_options(VALUE self, VALUE value)
+{
+  SO::ref(self).content_filter_options = CFO::ref(value);
+  return value;
+}
+
 template<class W>
 VALUE opt_callback_group(VALUE self)
 {
@@ -202,6 +326,10 @@ VALUE opt_set_callback_group(VALUE self, VALUE group)
 template<class W>
 void define_options(VALUE klass)
 {
+  rb_define_method(klass, "require_unique_network_flow_endpoints",
+                   RUBY_METHOD_FUNC(opt_require_unique_network_flow_endpoints<W>), 0);
+  rb_define_method(klass, "require_unique_network_flow_endpoints=",
+                   RUBY_METHOD_FUNC(opt_set_require_unique_network_flow_endpoints<W>), 1);
   rb_define_method(klass, "event_callbacks", RUBY_METHOD_FUNC(opt_event_callbacks<W>), 0);
   rb_define_method(klass, "event_callbacks=", RUBY_METHOD_FUNC(opt_set_event_callbacks<W>), 1);
   rb_define_method(klass, "callback_group", RUBY_METHOD_FUNC(opt_callback_group<W>), 0);
@@ -229,6 +357,33 @@ VALUE n_create_publisher(VALUE self, VALUE msg_class, VALUE type, VALUE topic, V
   return publisher;
 }
 
+// Topic statistics of a subscription, as rclcpp::create_subscription sets
+// them up (nullptr when disabled).
+std::shared_ptr<rclcpp::topic_statistics::SubscriptionTopicStatistics> topic_statistics(
+  rclcpp::Node & node, const rclcpp::SubscriptionOptions & o)
+{
+  if (!rclcpp::detail::resolve_enable_topic_statistics(o, *node.get_node_base_interface())) {
+    return nullptr;
+  }
+  const auto & opts = o.topic_stats_options;
+  if (opts.publish_period <= std::chrono::milliseconds(0)) {
+    throw std::invalid_argument(
+            "topic_stats_options.publish_period must be greater than 0, specified value of " +
+            std::to_string(opts.publish_period.count()) + " ms");
+  }
+  auto publisher = node.create_publisher<statistics_msgs::msg::MetricsMessage>(
+    opts.publish_topic, opts.qos);
+  auto stats = std::make_shared<rclcpp::topic_statistics::SubscriptionTopicStatistics>(
+    node.get_name(), publisher);
+  std::weak_ptr<rclcpp::topic_statistics::SubscriptionTopicStatistics> weak(stats);
+  auto timer = node.create_wall_timer(
+    opts.publish_period, [weak] {
+      if (auto s = weak.lock()) {s->publish_message_and_reset_measurements();}
+    }, o.callback_group);
+  stats->set_publisher_timer(timer);
+  return stats;
+}
+
 // Generic subscription delivering [bytes or SerializedMessage, MessageInfo or nil].
 rclcpp::SubscriptionBase::SharedPtr create_subscription(
   VALUE self, VALUE type, VALUE topic, VALUE qos, VALUE options, VALUE callback, bool serialized,
@@ -240,20 +395,21 @@ rclcpp::SubscriptionBase::SharedPtr create_subscription(
   const auto & q = Q::ref(qos);
   auto o = NIL_P(options) ? rclcpp::SubscriptionOptions() : SO::ref(options);
   auto cb = make_callback(callback);
-  auto convert = [serialized](const rclcpp::SerializedMessage & m) {
-      return serialized ? to_rb(m) : bytes_to_rb(m);
-    };
   return guard([&]() -> rclcpp::SubscriptionBase::SharedPtr {
-      if (with_info) {
-        return node.create_generic_subscription(
-          name, t, q, [cb, convert](std::shared_ptr<const rclcpp::SerializedMessage> m,
-          const rclcpp::MessageInfo & info) {
-            (*cb)([&] {return rb_assoc_new(convert(*m), to_rb(info));});
-          }, o);
-      }
+      auto stats = topic_statistics(node, o);
       return node.create_generic_subscription(
-        name, t, q, [cb, convert](std::shared_ptr<const rclcpp::SerializedMessage> m) {
-          (*cb)([&] {return rb_assoc_new(convert(*m), Qnil);});
+        name, t, q, [cb, serialized, with_info, stats](
+          std::shared_ptr<const rclcpp::SerializedMessage> m, const rclcpp::MessageInfo & info) {
+          if (stats) {
+            auto now = std::chrono::time_point_cast<std::chrono::nanoseconds>(
+              std::chrono::system_clock::now());
+            stats->handle_message(info.get_rmw_message_info(),
+            rclcpp::Time(now.time_since_epoch().count()));
+          }
+          (*cb)([&] {
+            return rb_assoc_new(serialized ? to_rb(*m) : bytes_to_rb(*m),
+            with_info ? to_rb(info) : Qnil);
+          });
         }, o);
     });
 }
@@ -514,6 +670,58 @@ VALUE s_take(VALUE self)
   return rb_assoc_new(Serialized ? to_rb(message) : bytes_to_rb(message), to_rb(info));
 }
 
+VALUE s_set_content_filter(VALUE self, VALUE expression, VALUE parameters)
+{
+  auto & s = S::ref(self);
+  auto e = to_str(expression);
+  auto p = to_strings(parameters);
+  guard([&] {s.set_content_filter(e, p);});
+  return Qnil;
+}
+
+VALUE s_content_filter(VALUE self)
+{
+  auto & s = S::ref(self);
+  return CFO::wrap(guard([&] {return s.get_content_filter();}));
+}
+
+VALUE s_cft_enabled(VALUE self)
+{
+  auto & s = S::ref(self);
+  return to_rb(guard([&] {return s.is_cft_enabled();}));
+}
+
+VALUE endpoints_to_rb(const std::vector<rclcpp::NetworkFlowEndpoint> & endpoints)
+{
+  VALUE out = rb_ary_new();
+  for (const auto & e : endpoints) {rb_ary_push(out, NFE::wrap(e));}
+  return out;
+}
+
+VALUE s_network_flow_endpoints(VALUE self)
+{
+  auto & s = S::ref(self);
+  return endpoints_to_rb(guard([&] {return s.get_network_flow_endpoints();}));
+}
+
+VALUE p_network_flow_endpoints(VALUE self)
+{
+  auto & p = P::ref(self);
+  return endpoints_to_rb(guard([&] {return p.get_network_flow_endpoints();}));
+}
+
+VALUE nfe_transport_protocol(VALUE self) {return to_rb(NFE::ref(self).transport_protocol());}
+VALUE nfe_internet_protocol(VALUE self) {return to_rb(NFE::ref(self).internet_protocol());}
+VALUE nfe_transport_port(VALUE self) {return UINT2NUM(NFE::ref(self).transport_port());}
+VALUE nfe_flow_label(VALUE self) {return UINT2NUM(NFE::ref(self).flow_label());}
+VALUE nfe_dscp(VALUE self) {return UINT2NUM(NFE::ref(self).dscp());}
+VALUE nfe_internet_address(VALUE self) {return to_rb(NFE::ref(self).internet_address());}
+
+VALUE nfe_equal(VALUE self, VALUE other)
+{
+  return to_rb(rb_typeddata_is_kind_of(other, &NFE::type) && NFE::ref(self) == NFE::ref(other));
+}
+
 VALUE s_serialized(VALUE self) {return to_rb(S::ref(self).is_serialized());}
 VALUE s_can_loan_messages(VALUE self) {return to_rb(S::ref(self).can_loan_messages());}
 
@@ -573,6 +781,44 @@ void init_topics()
   rb_define_private_method(s, "native_take", RUBY_METHOD_FUNC(s_take<false>), 0);
   rb_define_private_method(s, "native_take_serialized", RUBY_METHOD_FUNC(s_take<true>), 0);
   rb_define_method(s, "serialized?", RUBY_METHOD_FUNC(s_serialized), 0);
+  rb_define_private_method(s, "native_set_content_filter", RUBY_METHOD_FUNC(s_set_content_filter), 2);
+  rb_define_method(s, "content_filter", RUBY_METHOD_FUNC(s_content_filter), 0);
+  rb_define_method(s, "cft_enabled?", RUBY_METHOD_FUNC(s_cft_enabled), 0);
+  rb_define_method(s, "network_flow_endpoints", RUBY_METHOD_FUNC(s_network_flow_endpoints), 0);
+  rb_define_method(p, "network_flow_endpoints", RUBY_METHOD_FUNC(p_network_flow_endpoints), 0);
+
+  VALUE nfe = NFE::define("NetworkFlowEndpoint");
+  rb_undef_alloc_func(nfe);
+  rb_define_method(nfe, "transport_protocol", RUBY_METHOD_FUNC(nfe_transport_protocol), 0);
+  rb_define_method(nfe, "internet_protocol", RUBY_METHOD_FUNC(nfe_internet_protocol), 0);
+  rb_define_method(nfe, "transport_port", RUBY_METHOD_FUNC(nfe_transport_port), 0);
+  rb_define_method(nfe, "flow_label", RUBY_METHOD_FUNC(nfe_flow_label), 0);
+  rb_define_method(nfe, "dscp", RUBY_METHOD_FUNC(nfe_dscp), 0);
+  rb_define_method(nfe, "internet_address", RUBY_METHOD_FUNC(nfe_internet_address), 0);
+  rb_define_method(nfe, "==", RUBY_METHOD_FUNC(nfe_equal), 1);
+
+  VALUE tso = TSO::define("TopicStatisticsOptions");
+  rb_define_method(tso, "initialize", RUBY_METHOD_FUNC(tso_initialize), 0);
+  rb_define_method(tso, "state", RUBY_METHOD_FUNC(tso_state), 0);
+  rb_define_method(tso, "state=", RUBY_METHOD_FUNC(tso_set_state), 1);
+  rb_define_method(tso, "publish_topic", RUBY_METHOD_FUNC(tso_publish_topic), 0);
+  rb_define_method(tso, "publish_topic=", RUBY_METHOD_FUNC(tso_set_publish_topic), 1);
+  rb_define_method(tso, "publish_period", RUBY_METHOD_FUNC(tso_publish_period), 0);
+  rb_define_method(tso, "publish_period=", RUBY_METHOD_FUNC(tso_set_publish_period), 1);
+  rb_define_method(tso, "qos", RUBY_METHOD_FUNC(tso_qos), 0);
+  rb_define_method(tso, "qos=", RUBY_METHOD_FUNC(tso_set_qos), 1);
+
+  VALUE cfo = CFO::define("ContentFilterOptions");
+  rb_define_method(cfo, "initialize", RUBY_METHOD_FUNC(cfo_initialize), 0);
+  rb_define_method(cfo, "filter_expression", RUBY_METHOD_FUNC(cfo_filter_expression), 0);
+  rb_define_method(cfo, "filter_expression=", RUBY_METHOD_FUNC(cfo_set_filter_expression), 1);
+  rb_define_method(cfo, "expression_parameters", RUBY_METHOD_FUNC(cfo_expression_parameters), 0);
+  rb_define_method(cfo, "expression_parameters=", RUBY_METHOD_FUNC(cfo_set_expression_parameters), 1);
+
+  rb_define_method(so, "topic_stats_options", RUBY_METHOD_FUNC(so_topic_stats_options), 0);
+  rb_define_method(so, "topic_stats_options=", RUBY_METHOD_FUNC(so_set_topic_stats_options), 1);
+  rb_define_method(so, "content_filter_options", RUBY_METHOD_FUNC(so_content_filter_options), 0);
+  rb_define_method(so, "content_filter_options=", RUBY_METHOD_FUNC(so_set_content_filter_options), 1);
   rb_define_method(s, "can_loan_messages?", RUBY_METHOD_FUNC(s_can_loan_messages), 0);
 
   VALUE l = L::define("LoanedMessageHandle");

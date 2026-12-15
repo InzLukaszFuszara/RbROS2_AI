@@ -14,7 +14,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 0.4.0 | **Parameters** ✅ | Parameter, ParameterValue, parametry węzła, callbacki, klienci parametrów, ParameterEventHandler | ~60% |
 | 0.5.0 | **Executors & Graph** ✅ | Executory, CallbackGroup, API grafu ROS | ~72% |
 | 0.6.0 | **Low level** ✅ | WaitSet, GuardCondition, zdarzenia QoS, MessageInfo, LoanedMessage, serializacja, Generic* | ~85% |
-| 0.7.0 | **Time & introspection** | TimeSource, jump callbacks, statystyki topiców, content filter, network flow, introspekcja serwisów | ~93% |
+| 0.7.0 | **Time & introspection** ✅ | TimeSource, jump callbacks, statystyki topiców, content filter, network flow, introspekcja serwisów | ~93% |
 | 0.8.0 | **Completeness** | interfejsy węzła (`node_interfaces`), sub-node, warianty makr logowania, wyjątki | ~98% |
 | 0.9.0 | **API freeze** | zamrożenie API, pełne rdoc, testy integracyjne, wydajność | 100% (beta) |
 | 1.0.0 | **Stable** | 100% API `rclcpp`, stabilne API gemu | 100% |
@@ -115,7 +115,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Clock::started()` | `Clock#started?` | ✅ |
 | `Clock::wait_until_started(context)` / `(timeout, context, wait_tick_ns)` | `Clock#wait_until_started(timeout = nil, context = nil)` | ✅ |
 | `Clock::cancel_sleep_or_wait()` | `Clock#cancel_sleep_or_wait` | ✅ |
-| `Clock::create_jump_callback(pre, post, threshold)` | `Clock#create_jump_callback(threshold, pre:, post:)` | ⬜ 0.7 |
+| `Clock::create_jump_callback(pre, post, threshold)` | `Clock#create_jump_callback(threshold, pre:, post:)` | ✅ (0.7) |
 | `Clock::get_clock_handle()` / `get_clock_mutex()` | n/d — wskaźnik rcl / mutex C++ | n/d |
 
 ### 0.2.0 — Topics
@@ -146,8 +146,8 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `SubscriptionOptions::use_default_callbacks` / `use_intra_process_comm` / `ignore_local_publications` | `SubscriptionOptions#…?` / `=` (te same nazwy) | ✅ |
 | `*Options::callback_group` | `#callback_group` / `=` | ✅ |
 | `*Options::event_callbacks` | `#event_callbacks` / `=` | ✅ (0.6) |
-| `*Options::require_unique_network_flow_endpoints` | `#require_unique_network_flow_endpoints` / `=` | ⬜ 0.7 |
-| `SubscriptionOptions::topic_stats_options` / `content_filter_options` | `#topic_stats_options` / `#content_filter_options` | ⬜ 0.7 |
+| `*Options::require_unique_network_flow_endpoints` | `#require_unique_network_flow_endpoints` / `=` | ✅ (0.7) |
+| `SubscriptionOptions::topic_stats_options` / `content_filter_options` | `#topic_stats_options` / `#content_filter_options` | ✅ (0.7) |
 | `*Options::qos_overriding_options` | `#qos_overriding_options` | ⬜ 0.8 |
 | `*Options::intra_process_buffer_type` / `rmw_implementation_payload` / `allocator` | n/d — szczegóły C++/alokatory | n/d |
 | `Subscription::get_topic_name()` | `Subscription#topic_name` | ✅ |
@@ -355,16 +355,21 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 
 | rclcpp (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| `TimeSource::attachNode` / `detachNode` | `TimeSource#attach_node(node)` / `#detach_node` | ⬜ |
-| `TimeSource::attachClock` / `detachClock` | `TimeSource#attach_clock(clock)` / `#detach_clock(clock)` | ⬜ |
-| `TimeSource::get_use_sim_time()` | `TimeSource#use_sim_time?` | ⬜ |
-| `Clock::create_jump_callback` / `JumpHandler` / `JumpThreshold` | `Clock#create_jump_callback(threshold, pre:, post:)` / `JumpHandler` / `JumpThreshold` | ⬜ |
-| `SubscriptionOptions::topic_stats_options` / `topic_statistics::SubscriptionTopicStatistics` | `SubscriptionOptions#topic_stats_options` | ⬜ |
-| `Subscription::set_content_filter(expr, params)` / `get_content_filter()` / `is_cft_enabled()` | `Subscription#set_content_filter(expr, params = [])` / `#content_filter` / `#cft_enabled?` | ⬜ |
-| `Publisher/Subscription::get_network_flow_endpoints()` / `NetworkFlowEndpoint` | `#network_flow_endpoints` / `NetworkFlowEndpoint` (atrybuty) | ⬜ |
-| `Service/Client::configure_introspection(clock, qos, state)` | `#configure_introspection(clock, qos, state)` (`:off`, `:metadata`, `:contents`) | ⬜ |
-| `NodeOptions::enable_logger_service` — serwisy `get/set_logger_levels` | (z 0.1) + test integracyjny | ⬜ |
-| `node_interfaces::NodeTypeDescriptions` (serwis `~/get_type_description`) | `Node#node_type_descriptions_interface` | ⬜ |
+| `TimeSource(node, qos, use_clock_thread)` / `TimeSource(qos, use_clock_thread)` | `RbROS2::TimeSource.new(node = nil, qos: ClockQoS.new, use_clock_thread: true)` | ✅ |
+| `TimeSource::attachNode` / `detachNode` | `TimeSource#attach_node(node)` / `#detach_node` | ✅ |
+| `TimeSource::attachClock` / `detachClock` | `TimeSource#attach_clock(clock)` / `#detach_clock(clock)` | ✅ |
+| `TimeSource::get_use_clock_thread` / `set_use_clock_thread` / `clock_thread_is_joinable` | `#use_clock_thread?` / `#use_clock_thread=` / `#clock_thread_is_joinable?` | ✅ |
+| `TimeSource::get_use_sim_time()` | n/d — brak w Jazzy (parametr węzła `use_sim_time`) | n/d |
+| `Clock::create_jump_callback(pre, post, threshold)` / `JumpHandler` / `rcl_jump_threshold_t` / `rcl_time_jump_t` | `Clock#create_jump_callback(threshold, pre:, post:)` → `JumpHandler`, `RbROS2::JumpThreshold`, `RbROS2::TimeJump` | ✅ |
+| `SubscriptionOptions::topic_stats_options` / `topic_statistics::SubscriptionTopicStatistics` | `SubscriptionOptions#topic_stats_options` / `=` → `TopicStatisticsOptions` (`state`, `publish_topic`, `publish_period`, `qos`); statystyki publikowane jak w `rclcpp::create_subscription` | ✅ |
+| `SubscriptionOptions::content_filter_options` / `ContentFilterOptions` | `SubscriptionOptions#content_filter_options` / `=` → `ContentFilterOptions` (`filter_expression`, `expression_parameters`) | ✅ |
+| `Subscription::set_content_filter(expr, params)` / `get_content_filter()` / `is_cft_enabled()` | `Subscription#set_content_filter(expr, params = [])` / `#content_filter` / `#cft_enabled?` | ✅ |
+| `Publisher/Subscription::get_network_flow_endpoints()` / `NetworkFlowEndpoint` | `#network_flow_endpoints` / `NetworkFlowEndpoint` (`transport_protocol`, `internet_protocol`, `transport_port`, `flow_label`, `dscp`, `internet_address`, `==`) | ✅ |
+| `*Options::require_unique_network_flow_endpoints` | `#require_unique_network_flow_endpoints` / `=` (`:not_required`, `:strictly_required`, `:optionally_required`, `:system_default`) | ✅ |
+| `Service/Client::configure_introspection(clock, qos, state)` | `#configure_introspection(clock, qos, state)` (`:off`, `:metadata`, `:contents`) | ✅ |
+| `GenericClient::configure_introspection` | n/d — brak w Jazzy | n/d |
+| `NodeOptions::enable_logger_service` — serwisy `get/set_logger_levels` | (z 0.1) + test integracyjny | ✅ |
+| `node_interfaces::NodeTypeDescriptions` (serwis `~/get_type_description`) | `Node#node_type_descriptions_interface` → `NodeTypeDescriptionsInterface` | ✅ |
 
 ### 0.8.0 — Completeness
 
