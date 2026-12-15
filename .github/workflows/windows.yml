@@ -1,0 +1,134 @@
+# Checks BUILDING_WINDOWS.md: ROS 2 Jazzy built from source with MSVC and
+# pixi, Ruby mswin, then the gem's compile, tests and installation.
+name: Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/windows.yml
+      - BUILDING_WINDOWS.md
+      - ext/**
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    env:
+      # As in BUILDING_WINDOWS.md, step 2.
+      ROS_PACKAGES: >-
+        rclcpp rclcpp_action rclcpp_lifecycle rclcpp_components rmw_fastrtps_cpp
+        std_msgs example_interfaces composition ros2component
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: mswin-3.4
+
+      - name: Ruby platform
+        run: ruby -e "puts RUBY_PLATFORM; abort unless RUBY_PLATFORM.include?('mswin')"
+
+      - name: Install pixi
+        shell: pwsh
+        run: |
+          irm -useb https://pixi.sh/install.ps1 | iex
+          "$env:USERPROFILE\.pixi\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: ROS 2 dependencies (pixi)
+        shell: pwsh
+        run: |
+          md C:\dev -Force
+          cd C:\dev
+          irm https://raw.githubusercontent.com/ros2/ros2/refs/heads/jazzy/pixi.toml -OutFile pixi.toml
+          pixi install
+          irm https://raw.githubusercontent.com/ros2/ros2/jazzy/ros2.repos -OutFile ros2.repos
+
+      - name: Environment script
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cd C:\dev
+          pixi shell-hook -s cmd | Out-File -Encoding ascii C:\dev\pixi_env.bat
+          @(
+            "@call `"$vs\VC\Auxiliary\Build\vcvarsall.bat`" x64",
+            "@call C:\dev\pixi_env.bat"
+          ) | Out-File -Encoding ascii C:\dev\build_env.bat
+
+      - name: ROS 2 cache key
+        id: ros-key
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash C:\dev\ros2.repos, C:\dev\pixi.toml | ForEach-Object Hash) -join ''
+          "key=ros2-jazzy-$((Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($hash + $env:ROS_PACKAGES)))).Hash)" |
+            Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Restore ROS 2 build
+        id: ros-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: C:\dev\ros2_jazzy\install
+          key: ${{ steps.ros-key.outputs.key }}
+
+      - name: Build ROS 2 Jazzy from source
+        if: steps.ros-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: |
+          call C:\dev\build_env.bat
+          md C:\dev\ros2_jazzy\src
+          cd /d C:\dev\ros2_jazzy
+          vcs import --input C:\dev\ros2.repos src || exit /b 1
+          colcon build --merge-install --packages-up-to %ROS_PACKAGES% --cmake-args -DBUILD_TESTING=OFF --event-handlers console_direct- > C:\dev\colcon.log 2>&1 || exit /b 1
+
+      - name: Save ROS 2 build
+        if: steps.ros-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: C:\dev\ros2_jazzy\install
+          key: ${{ steps.ros-key.outputs.key }}
+
+      - name: Compile the gem
+        shell: cmd
+        run: |
+          call C:\dev\build_env.bat
+          call C:\dev\ros2_jazzy\install\local_setup.bat
+          bundle install || exit /b 1
+          bundle exec rake compile > C:\dev\compile.log 2>&1 || exit /b 1
+
+      - name: Tests
+        shell: cmd
+        run: |
+          call C:\dev\pixi_env.bat
+          call C:\dev\ros2_jazzy\install\local_setup.bat
+          bundle exec rake test > C:\dev\test.log 2>&1 || exit /b 1
+
+      - name: Install the gem and check it
+        shell: cmd
+        run: |
+          call C:\dev\build_env.bat
+          call C:\dev\ros2_jazzy\install\local_setup.bat
+          gem build rbros2.gemspec || exit /b 1
+          for %%f in (rbros2-*.gem) do gem install --local %%f > C:\dev\install.log 2>&1 || exit /b 1
+          cd /d C:\
+          ruby -e "require 'rbros2'; RbROS2.init; n = RbROS2::Node.new('hello'); n.logger.info('ok'); RbROS2.shutdown" || exit /b 1
+
+      - name: Report logs
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($log in 'colcon.log', 'compile.log', 'test.log', 'install.log') {
+            $path = "C:\dev\$log"
+            if (Test-Path $path) {
+              $text = (Get-Content $path -Tail 60) -join "`n"
+              $text = $text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+              Write-Output "::warning title=$log::$text"
+            }
+          }
+          if (Test-Path C:\dev\ros2_jazzy\log\latest_build) {
+            Get-ChildItem C:\dev\ros2_jazzy\log\latest_build -Recurse -Filter stderr.log |
+              Where-Object { $_.Length -gt 0 } | Select-Object -First 5 | ForEach-Object {
+                $text = (Get-Content $_.FullName -Tail 40) -join "`n"
+                $text = $text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+                Write-Output "::warning title=$($_.Directory.Name)::$text"
+              }
+          }
