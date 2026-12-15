@@ -49,7 +49,7 @@ class TestNodeInterfaces < Minitest::Test
     assert base.callback_group_in_node?(group)
     assert_includes groups, group
     assert_includes groups, base.default_callback_group
-    refute base.associated_with_executor_atomic
+    refute_predicate base, :associated_with_executor_atomic?
   end
 
   def test_base_guard_condition
@@ -73,7 +73,7 @@ class TestNodeInterfaces < Minitest::Test
     event = graph.graph_event
     graph.notify_graph_change
 
-    assert_predicate event, :check
+    assert_predicate event, :check?
     assert_nil graph.wait_for_graph_change(event, RbROS2::Duration.new(0, 1_000_000))
     assert_nil graph.notify_shutdown
   end
@@ -123,7 +123,7 @@ class TestNodeInterfaces < Minitest::Test
     parameters = @node.node_parameters_interface
 
     assert_equal 3, parameters.declare_parameter('a.b', 3)
-    assert parameters.has_parameter?('a.b')
+    assert parameters.parameter?('a.b')
     assert_equal 3, @node.get_parameter('a.b').value
     assert_equal({ 'over' => 5 }, parameters.parameter_overrides)
     assert_equal ['b'], parameters.get_parameters_by_prefix('a').keys

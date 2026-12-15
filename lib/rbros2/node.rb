@@ -12,6 +12,126 @@ module RbROS2
   # +clock_qos+, +parameter_event_qos+, +rosout_qos+ (with <tt>=</tt>).
   class NodeOptions
     ##
+    # :method: parameter_overrides=
+    # Sets <tt>NodeOptions::parameter_overrides</tt> (Array of RbROS2::Parameter or Hash name => value).
+
+    ##
+    # :method: append_parameter_override(name, value)
+    # <tt>NodeOptions::append_parameter_override(name, value)</tt>.
+
+    ##
+    # :method: parameter_event_publisher_options
+    # RbROS2::PublisherOptions (<tt>NodeOptions::parameter_event_publisher_options()</tt>).
+
+    ##
+    # :method: parameter_event_publisher_options=
+    # Sets <tt>NodeOptions::parameter_event_publisher_options</tt>.
+
+    ##
+    # :method: use_global_arguments?
+    # <tt>NodeOptions::use_global_arguments()</tt>.
+
+    ##
+    # :method: use_global_arguments=
+    # Sets <tt>NodeOptions::use_global_arguments</tt>.
+
+    ##
+    # :method: enable_rosout?
+    # <tt>NodeOptions::enable_rosout()</tt>.
+
+    ##
+    # :method: enable_rosout=
+    # Sets <tt>NodeOptions::enable_rosout</tt>.
+
+    ##
+    # :method: use_intra_process_comms?
+    # <tt>NodeOptions::use_intra_process_comms()</tt>.
+
+    ##
+    # :method: use_intra_process_comms=
+    # Sets <tt>NodeOptions::use_intra_process_comms</tt>.
+
+    ##
+    # :method: enable_topic_statistics?
+    # <tt>NodeOptions::enable_topic_statistics()</tt>.
+
+    ##
+    # :method: enable_topic_statistics=
+    # Sets <tt>NodeOptions::enable_topic_statistics</tt>.
+
+    ##
+    # :method: start_parameter_services?
+    # <tt>NodeOptions::start_parameter_services()</tt>.
+
+    ##
+    # :method: start_parameter_services=
+    # Sets <tt>NodeOptions::start_parameter_services</tt>.
+
+    ##
+    # :method: start_parameter_event_publisher?
+    # <tt>NodeOptions::start_parameter_event_publisher()</tt>.
+
+    ##
+    # :method: start_parameter_event_publisher=
+    # Sets <tt>NodeOptions::start_parameter_event_publisher</tt>.
+
+    ##
+    # :method: use_clock_thread?
+    # <tt>NodeOptions::use_clock_thread()</tt>.
+
+    ##
+    # :method: use_clock_thread=
+    # Sets <tt>NodeOptions::use_clock_thread</tt>.
+
+    ##
+    # :method: enable_logger_service?
+    # <tt>NodeOptions::enable_logger_service()</tt>.
+
+    ##
+    # :method: enable_logger_service=
+    # Sets <tt>NodeOptions::enable_logger_service</tt>.
+
+    ##
+    # :method: allow_undeclared_parameters?
+    # <tt>NodeOptions::allow_undeclared_parameters()</tt>.
+
+    ##
+    # :method: allow_undeclared_parameters=
+    # Sets <tt>NodeOptions::allow_undeclared_parameters</tt>.
+
+    ##
+    # :method: automatically_declare_parameters_from_overrides?
+    # <tt>NodeOptions::automatically_declare_parameters_from_overrides()</tt>.
+
+    ##
+    # :method: automatically_declare_parameters_from_overrides=
+    # Sets <tt>NodeOptions::automatically_declare_parameters_from_overrides</tt>.
+
+    ##
+    # :method: clock_qos
+    # RbROS2::QoS (<tt>NodeOptions::clock_qos()</tt>).
+
+    ##
+    # :method: clock_qos=
+    # Sets <tt>NodeOptions::clock_qos</tt>.
+
+    ##
+    # :method: parameter_event_qos
+    # RbROS2::QoS (<tt>NodeOptions::parameter_event_qos()</tt>).
+
+    ##
+    # :method: parameter_event_qos=
+    # Sets <tt>NodeOptions::parameter_event_qos</tt>.
+
+    ##
+    # :method: rosout_qos
+    # RbROS2::QoS (<tt>NodeOptions::rosout_qos()</tt>).
+
+    ##
+    # :method: rosout_qos=
+    # Sets <tt>NodeOptions::rosout_qos</tt>.
+
+    ##
     # :method: context
     # <tt>NodeOptions::context()</tt> -> RbROS2::Context.
 
@@ -42,6 +162,26 @@ module RbROS2
   # +clock+, +now+, +node_options+, +sub_namespace+, +effective_namespace+,
   # <tt>create_sub_node(sub_namespace)</tt>.
   class Node
+    ##
+    # :method: now
+    # Current time of the node clock (<tt>Node::now()</tt>).
+
+    ##
+    # :method: node_options
+    # RbROS2::NodeOptions (<tt>Node::get_node_options()</tt>).
+
+    ##
+    # :method: sub_namespace
+    # <tt>Node::get_sub_namespace()</tt>.
+
+    ##
+    # :method: effective_namespace
+    # <tt>Node::get_effective_namespace()</tt>.
+
+    ##
+    # :method: create_sub_node(sub_namespace)
+    # RbROS2::Node in +sub_namespace+ sharing this node (<tt>Node::create_sub_node</tt>).
+
     # Creates a node named +name+ in +namespace+ with optional
     # RbROS2::NodeOptions. Requires RbROS2.init first.
     def initialize(name, namespace = '', options: nil)

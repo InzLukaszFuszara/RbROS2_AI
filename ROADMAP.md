@@ -16,7 +16,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | 0.6.0 | **Low level** ✅ | WaitSet, GuardCondition, zdarzenia QoS, MessageInfo, LoanedMessage, serializacja, Generic* | ~85% |
 | 0.7.0 | **Time & introspection** ✅ | TimeSource, jump callbacks, statystyki topiców, content filter, network flow, introspekcja serwisów | ~93% |
 | 0.8.0 | **Completeness** ✅ | interfejsy węzła (`node_interfaces`), warianty makr logowania, wyjątki, `QosOverridingOptions`, odroczona odpowiedź serwisu, wiele kontekstów | ~98% |
-| 0.9.0 | **API freeze** | zamrożenie API, pełne rdoc, testy integracyjne, wydajność | 100% (beta) |
+| 0.9.0 | **API freeze** ✅ | zamrożenie API (nazwy zgodne z konwencjami Ruby), pełne rdoc, `examples/`, testy integracyjne między procesami, benchmark | 100% (beta) |
 | 1.0.0 | **Stable** | 100% API `rclcpp`, stabilne API gemu | 100% |
 
 ## Tabela funkcji: `rclcpp` → gem Ruby
@@ -57,7 +57,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Context::get_rcl_context()` / `get_sub_context<T>()` | n/d — wskaźniki rcl/C++ niedostępne w Ruby | n/d |
 | `InitOptions::InitOptions()` | `RbROS2::InitOptions.new` | ✅ |
 | `InitOptions::auto_initialize_logging()` / `(bool)` | `InitOptions#auto_initialize_logging?` / `#auto_initialize_logging=` | ✅ |
-| `InitOptions::shutdown_on_signal` | `InitOptions#shutdown_on_signal` / `#shutdown_on_signal=` | ✅ |
+| `InitOptions::shutdown_on_signal` | `InitOptions#shutdown_on_signal?` / `#shutdown_on_signal=` | ✅ |
 | `InitOptions::set_domain_id(id)` / `get_domain_id()` | `InitOptions#domain_id=` / `#domain_id` | ✅ |
 | `InitOptions::use_default_domain_id()` | `InitOptions#use_default_domain_id` | ✅ |
 | `InitOptions::get_rcl_init_options()` | n/d — struktura rcl | n/d |
@@ -230,7 +230,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Node::declare_parameter<T>(...)` (szablony) | j.w. — typ wynika z wartości Ruby | ✅ |
 | `Node::declare_parameters(namespace, map)` / `(namespace, map<name, pair<value, descriptor>>)` | `Node#declare_parameters(namespace, { name => value \| [value, descriptor] }, ignore_overrides: false)` | ✅ |
 | `Node::undeclare_parameter(name)` | `Node#undeclare_parameter(name)` | ✅ |
-| `Node::has_parameter(name)` | `Node#has_parameter?(name)` | ✅ |
+| `Node::has_parameter(name)` | `Node#parameter?(name)` | ✅ |
 | `Node::set_parameter(p)` / `set_parameters(v)` / `set_parameters_atomically(v)` | `Node#set_parameter(p)` / `#set_parameters(list)` / `#set_parameters_atomically(list)` → `SetParametersResult` | ✅ |
 | `Node::get_parameter(name)` / `get_parameter(name, out)` | `Node#get_parameter(name)` → `Parameter` (wyjątek, gdy brak) | ✅ |
 | `Node::get_parameter_or(name, alternative)` / `(name, out, alternative)` | `Node#get_parameter_or(name, alternative)` → wartość | ✅ |
@@ -265,7 +265,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `AsyncParametersClient::on_parameter_event(callback, qos)` / statyczne `on_parameter_event(node, callback, qos)` | `#on_parameter_event(qos:) { }` / `.on_parameter_event(node, qos:) { }` → `Subscription` | ✅ |
 | `SyncParametersClient(node, remote_node_name, qos)` | `RbROS2::SyncParametersClient.new(node, remote_node_name = '', qos: ParametersQoS.new)` | ✅ |
 | `SyncParametersClient::get_parameters/describe_parameters/get_parameter_types/set_parameters/set_parameters_atomically/delete_parameters/load_parameters/list_parameters` (timeout) | identyczne nazwy, ostatni argument `timeout = nil` | ✅ |
-| `SyncParametersClient::has_parameter` / `get_parameter<T>(name)` / `get_parameter(name, default)` | `#has_parameter?` / `#get_parameter(name, default = brak)` | ✅ |
+| `SyncParametersClient::has_parameter` / `get_parameter<T>(name)` / `get_parameter(name, default)` | `#parameter?` / `#get_parameter(name, default = brak)` | ✅ |
 | `SyncParametersClient::service_is_ready` / `wait_for_service` / `on_parameter_event` | `#service_is_ready?` / `#wait_for_service` / `#on_parameter_event { }` | ✅ |
 | `SyncParametersClient(executor, node, ...)` (własny executor) | `SyncParametersClient.new(..., executor:)` | ✅ |
 | `ParameterEventHandler(node, qos)` | `RbROS2::ParameterEventHandler.new(node, qos: ParameterEventsQoS.new)` | ✅ |
@@ -283,10 +283,10 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 
 | rclcpp (C++) | RbROS2 (Ruby) | Status |
 | --- | --- | --- |
-| `executors::SingleThreadedExecutor(options)` | `RbROS2::Executors::SingleThreaded.new(options = nil)` | ✅ |
-| `executors::MultiThreadedExecutor(options, number_of_threads, yield_before_execute, timeout)` | `RbROS2::Executors::MultiThreaded.new(options = nil, number_of_threads = 0, yield_before_execute: false, timeout: nil)` | ✅ |
-| `executors::StaticSingleThreadedExecutor(options)` | `RbROS2::Executors::StaticSingleThreaded.new(options = nil)` | ✅ |
-| `experimental::executors::EventsExecutor(events_queue, execute_timers_separate_thread, options)` | `RbROS2::Executors::Events.new(options = nil, execute_timers_separate_thread: false)` (domyślna kolejka `SimpleEventsQueue`) | ✅ |
+| `executors::SingleThreadedExecutor(options)` | `RbROS2::Executors::SingleThreadedExecutor.new(options = nil)` | ✅ |
+| `executors::MultiThreadedExecutor(options, number_of_threads, yield_before_execute, timeout)` | `RbROS2::Executors::MultiThreadedExecutor.new(options = nil, number_of_threads = 0, yield_before_execute: false, timeout: nil)` | ✅ |
+| `executors::StaticSingleThreadedExecutor(options)` | `RbROS2::Executors::StaticSingleThreadedExecutor.new(options = nil)` | ✅ |
+| `experimental::executors::EventsExecutor(events_queue, execute_timers_separate_thread, options)` | `RbROS2::Executors::EventsExecutor.new(options = nil, execute_timers_separate_thread: false)` (domyślna kolejka `SimpleEventsQueue`) | ✅ |
 | `ExecutorOptions` (`context`, `max_conditions`) | `RbROS2::ExecutorOptions#context` / `=`, `#max_conditions` / `=` | ✅ |
 | `ExecutorOptions::memory_strategy` | `#memory_strategy` / `=` | ✅ (0.6) |
 | `Executor::add_node(node, notify)` / `remove_node(node, notify)` | `Executor#add_node(node, notify = true)` / `#remove_node(node, notify = true)` | ✅ |
@@ -296,7 +296,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Executor::spin_node_once(node, timeout)` / `spin_node_some(node)` / `spin_node_all(node, max_duration)` | `Executor#spin_node_once(node, timeout = nil)` / `#spin_node_some(node)` / `#spin_node_all(node, max_duration)` | ✅ |
 | `Executor::spin_until_future_complete(future, timeout)` | `Executor#spin_until_future_complete(future, timeout = nil)` → `:success` / `:interrupted` / `:timeout` | ✅ |
 | `Executor::cancel()` / `is_spinning()` | `Executor#cancel` / `#spinning?` | ✅ |
-| `MultiThreadedExecutor::get_number_of_threads()` | `Executors::MultiThreaded#number_of_threads` | ✅ |
+| `MultiThreadedExecutor::get_number_of_threads()` | `Executors::MultiThreadedExecutor#number_of_threads` | ✅ |
 | `Node::create_callback_group(type, automatically_add_to_executor_with_node)` | `Node#create_callback_group(type, automatically_add_to_executor_with_node: true)` | ✅ |
 | `Node::for_each_callback_group(fn)` | `Node#for_each_callback_group { \|group\| }` | ✅ |
 | `CallbackGroup::type()` / `can_be_taken_from()` / `automatically_add_to_executor_with_node()` / `size()` | `CallbackGroup#type` / `#can_be_taken_from?` / `#automatically_add_to_executor_with_node?` / `#size` | ✅ |
@@ -329,7 +329,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `ExecutorOptions::memory_strategy`, `memory_strategies::create_default_strategy()` | `ExecutorOptions#memory_strategy` / `=`, `RbROS2::MemoryStrategies.create_default_strategy` → `MemoryStrategy` | ✅ |
 | `GuardCondition(context)` / `trigger()` / `set_on_trigger_callback()` | `RbROS2::GuardCondition.new(context = nil)` / `#trigger` / `#on_trigger { \|count\| }` (bez bloku: wyczyszczenie) | ✅ |
 | `GuardCondition::get_context()` | n/d — brak w Jazzy | n/d |
-| `Event::check_and_clear()` / `set()` / `check()` | `Event#check_and_clear` / `#set` / `#check` | ✅ (0.5) |
+| `Event::check_and_clear()` / `set()` / `check()` | `Event#check_and_clear` / `#set` / `#check?` | ✅ (0.5) |
 | `PublisherEventCallbacks` / `SubscriptionEventCallbacks` (deadline, liveliness, incompatible_qos, incompatible_type, matched, message_lost) | `PublisherOptions#event_callbacks` / `SubscriptionOptions#event_callbacks` (`Hash` klucz → `Proc`, status jako `Hash`) | ✅ |
 | `PublisherBase::set_on_new_qos_event_callback` / `clear_on_new_qos_event_callback` | `Publisher#on_new_qos_event(type) { \|count\| }` / `#clear_on_new_qos_event_callback(type)` | ✅ |
 | `SubscriptionBase::set_on_new_message_callback` / `clear_on_new_message_callback` | `Subscription#on_new_message { \|count\| }` / `#clear_on_new_message_callback` | ✅ |
@@ -378,7 +378,7 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `Node::get_node_base_interface()` … `get_node_waitables_interface()` (10 interfejsów) | `Node#node_base_interface`, `#node_clock_interface`, `#node_graph_interface`, `#node_logging_interface`, `#node_timers_interface`, `#node_topics_interface`, `#node_services_interface`, `#node_parameters_interface`, `#node_time_source_interface`, `#node_waitables_interface` → `RbROS2::Node*Interface` (obiekt utrzymuje węzeł przy życiu) | ✅ |
 | `NodeBaseInterface::get_name/get_namespace/get_fully_qualified_name/get_context` | `#name` / `#namespace` / `#fully_qualified_name` / `#context` | ✅ |
 | `NodeBaseInterface::create_callback_group(type, automatically_add)` / `get_default_callback_group` / `callback_group_in_node` / `for_each_callback_group` | `#create_callback_group(type, automatically_add_to_executor_with_node: true)` / `#default_callback_group` / `#callback_group_in_node?(group)` / `#for_each_callback_group { \|g\| }` | ✅ |
-| `NodeBaseInterface::get_associated_with_executor_atomic()` | `#associated_with_executor_atomic` (bieżąca wartość `bool`) | ✅ |
+| `NodeBaseInterface::get_associated_with_executor_atomic()` | `#associated_with_executor_atomic?` (bieżąca wartość `bool`) | ✅ |
 | `NodeBaseInterface::get_notify_guard_condition()` / `get_shared_notify_guard_condition()` / `trigger_notify_guard_condition()` | `#shared_notify_guard_condition` → `GuardCondition` / `#trigger_notify_guard_condition` | ✅ |
 | `NodeBaseInterface::get_use_intra_process_default()` / `get_enable_topic_statistics_default()` | `#use_intra_process_default?` / `#enable_topic_statistics_default?` | ✅ |
 | `NodeBaseInterface::resolve_topic_or_service_name(name, is_service, only_expand)` | `#resolve_topic_or_service_name(name, is_service, only_expand: false)` | ✅ |
@@ -416,11 +416,35 @@ Zasady nazewnictwa: `KNOWLEDGE.md`.
 | `QosCallbackResult` | `SetParametersResult` (wiadomość lub `Hash`) | ✅ |
 | `rclcpp::ok`, `rclcpp::shutdown` z wieloma kontekstami (testy) | `test_context.rb` (`TestMultipleContexts`) | ✅ |
 
-### 0.9.0 / 1.0.0
+### 0.9.0 — API freeze
+
+Od 0.9.0 publiczne API gemu jest zamrożone: do 1.0.0 dochodzą tylko
+poprawki błędów, bez zmian nazw ani sygnatur.
 
 | Zadanie | Status |
 | --- | --- |
-| Zamrożenie API, przegląd nazw względem `KNOWLEDGE.md` | ⬜ |
-| 100% rdoc, przykłady w `examples/` | ⬜ |
-| Testy integracyjne pub/sub/serwis między procesami | ⬜ |
+| Zamrożenie API, przegląd nazw względem `KNOWLEDGE.md` i konwencji Ruby (zmiany łamiące poniżej) | ✅ |
+| 100% rdoc (każda metoda natywna ma wpis `:method:`), przykłady w `examples/` | ✅ |
+| Testy integracyjne pub/sub/serwis/parametry między procesami (`test/integration/`) | ✅ |
+| Wydajność: `examples/benchmark.rb` (konwersja wiadomości, pub/sub, serwis) | ✅ |
+| Poprawki stabilności: rejestr callbacków chroni Proc przed GC; biblioteki typesupport żyją do końca procesu | ✅ |
+
+Zmiany nazw w 0.9.0 (bez aliasów):
+
+| Przed 0.9.0 | Od 0.9.0 | Powód |
+| --- | --- | --- |
+| `RbROS2::Executors::SingleThreaded` | `RbROS2::Executors::SingleThreadedExecutor` | nazwy klas jak w `rclcpp` |
+| `RbROS2::Executors::MultiThreaded` | `RbROS2::Executors::MultiThreadedExecutor` | j.w. |
+| `RbROS2::Executors::StaticSingleThreaded` | `RbROS2::Executors::StaticSingleThreadedExecutor` | j.w. |
+| `RbROS2::Executors::Events` | `RbROS2::Executors::EventsExecutor` | j.w. |
+| `InitOptions#shutdown_on_signal` | `InitOptions#shutdown_on_signal?` | wartość `bool` → predykat `?` |
+| `Event#check` | `Event#check?` | j.w. |
+| `NodeBaseInterface#associated_with_executor_atomic` | `#associated_with_executor_atomic?` | j.w. |
+| `Node#has_parameter?`, `NodeParametersInterface#has_parameter?`, `SyncParametersClient#has_parameter?` | `#parameter?` | predykaty bez przedrostków `has_`/`is_` (Ruby Style Guide) |
+| publiczne `AsyncParametersClient.native_on_parameter_event`, `QosOverridingOptions.native_with_default_policies` | prywatne | szczegóły implementacji |
+
+### 1.0.0 — Stable
+
+| Zadanie | Status |
+| --- | --- |
 | Publikacja gemu 1.0.0 (wszystkie wiersze `✅` / `n/d`) | ⬜ |

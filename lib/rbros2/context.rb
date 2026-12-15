@@ -4,7 +4,7 @@ module RbROS2
   # Initialization options (<tt>rclcpp::InitOptions</tt>).
   #
   # Native methods: +auto_initialize_logging?+, +auto_initialize_logging=+,
-  # +shutdown_on_signal+, +shutdown_on_signal=+, +domain_id+, +domain_id=+,
+  # +shutdown_on_signal?+, +shutdown_on_signal=+, +domain_id+, +domain_id=+,
   # +use_default_domain_id+.
   class InitOptions
     ##
@@ -16,7 +16,7 @@ module RbROS2
     # <tt>InitOptions::auto_initialize_logging(bool)</tt>.
 
     ##
-    # :method: shutdown_on_signal
+    # :method: shutdown_on_signal?
     # <tt>InitOptions::shutdown_on_signal</tt> field.
 
     ##
@@ -44,6 +44,30 @@ module RbROS2
   # +pre_shutdown_callbacks+ and <tt>Context.global_default</tt>
   # (<tt>rclcpp::contexts::get_global_default_context</tt>).
   class Context
+    ##
+    # :method: pre_shutdown_callbacks
+    # Array of RbROS2::PreShutdownCallbackHandle (<tt>Context::get_pre_shutdown_callbacks()</tt>).
+
+    ##
+    # :method: init_options
+    # RbROS2::InitOptions used to initialize the context (<tt>Context::get_init_options()</tt>).
+
+    ##
+    # :method: shutdown_reason
+    # Reason given to #shutdown, or empty String (<tt>Context::shutdown_reason()</tt>).
+
+    ##
+    # :method: interrupt_all_sleep_for
+    # Wakes all threads blocked in #sleep_for (<tt>Context::interrupt_all_sleep_for()</tt>).
+
+    ##
+    # :method: remove_pre_shutdown_callback(handle)
+    # Unregisters a callback added by #add_pre_shutdown_callback (<tt>Context::remove_pre_shutdown_callback</tt>).
+
+    ##
+    # :singleton-method: global_default
+    # The global default context (<tt>rclcpp::contexts::get_global_default_context()</tt>).
+
     # Initializes the context (<tt>rclcpp::Context::init</tt>).
     def init(argv = [], init_options = nil)
       native_init(argv, init_options)

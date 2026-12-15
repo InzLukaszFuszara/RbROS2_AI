@@ -35,7 +35,8 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 - Operacje blokujące (`sleep_for`, `spin`, czekanie) zwalniają GVL
   (`rb_thread_call_without_gvl`).
 - Callbacki Ruby (`RbROS2::Callback`, `callback.cpp`): Proc jest chroniony
-  przed GC w rejestrze; wywołanie przejmuje GVL (`rb_thread_call_with_gvl`),
+  przed GC w rejestrze (znakowanym przez obiekt `T_DATA` z niezerowym
+  wskaźnikiem danych — Ruby pomija funkcję `mark` przy wskaźniku `NULL`); wywołanie przejmuje GVL (`rb_thread_call_with_gvl`),
   gdy kod C++ działa bez GVL. Wyjątek Ruby z callbacku przerywa `spin` jako
   `RubyError` i jest ponownie zgłaszany w Ruby przez `guard`.
 - Callback wywołany z wątku spoza Ruby (wątki `MultiThreadedExecutor`,
@@ -51,6 +52,9 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   `rclcpp::get_typesupport_library` + `rosidl_typesupport_introspection_cpp`;
   publikacja/subskrypcja przez `GenericPublisher`/`GenericSubscription` w
   postaci CDR (`rclcpp::SerializationBase`). Brak generowania kodu.
+  Biblioteki typesupport (`typesupport_library`) ładowane są raz i nigdy
+  nie zwalniane: wiadomości i future zwalniane przy kończeniu VM wciąż
+  wołają ich funkcje (`fini_function`).
 - Serwisy: Jazzy nie ma `GenericService`, a `GenericClient` nie obsługuje
   callbacku, więc `service.cpp` zawiera podklasy `rclcpp::ServiceBase` i
   `rclcpp::ClientBase` (inicjalizacja rcl jak w `rclcpp::Service`/`Client`),
@@ -133,6 +137,13 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 | `nullptr` (domyślny kontekst) | `nullptr` | `nil` |
 | przestrzeń `rclcpp::exceptions` | `rclcpp::exceptions::RCLError` | `RbROS2::Exceptions::RCLError` |
 | przeciążenie callbacku nierozróżnialne w Ruby | odroczona odpowiedź serwisu | argument słownikowy (`defer_response: true`) |
+| nazwy klas | `executors::SingleThreadedExecutor` | bez zmian: `Executors::SingleThreadedExecutor` |
+| pole / getter typu `bool` | `InitOptions::shutdown_on_signal`, `Event::check()` | `shutdown_on_signal?`, `check?` |
+| predykat z `has_` / `is_` | `has_parameter(name)` | bez przedrostka: `parameter?(name)` (Ruby Style Guide) |
+| `get_x(arg)` / `set_x(arg)` zwracające wynik | `get_parameter(name)`, `set_parameters(list)` | bez zmian (`x=` gubi wynik, `x(arg)` myli z getterem) |
+
+Od 0.9.0 API jest zamrożone (`ROADMAP.md`): zmiana nazwy lub sygnatury
+publicznej metody wymaga decyzji właściciela projektu.
 
 ## Jakość kodu
 
@@ -143,6 +154,10 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
 - Każda publiczna klasa/metoda ma komentarz **rdoc** (także metody natywne —
   dokumentowane w `lib/rbros2/*.rb` dyrektywą `##` + `:method:`).
 - Testy jednostkowe: **Minitest** w `test/`, jeden plik na klasę.
+  Testy integracyjne między procesami: `test/integration/` (uruchamiają
+  skrypty z `examples/` jako osobne procesy; zdalne nazwy przez remapowanie,
+  by testy nie przeszkadzały sobie nawzajem).
+- Przykłady: `examples/*.rb` (uruchamialne, objęte `rubocop`).
   Testy uruchamiamy **raz dla nowego kodu** (`rake test TEST=...`),
   nie powtarzamy pełnego zestawu bez potrzeby.
 - Kod C++: C++17, bez ostrzeżeń `-Wall -Wextra`.

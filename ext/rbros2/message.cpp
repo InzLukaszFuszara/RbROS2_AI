@@ -56,6 +56,19 @@ VALUE new_message_buffer(const Members * members, void ** data)
   return holder;
 }
 
+std::shared_ptr<rcpputils::SharedLibrary> typesupport_library(
+  const std::string & type, const std::string & typesupport_identifier)
+{
+  // Never released (nor destroyed at exit): messages, futures and buffers
+  // freed while Ruby finalizes its objects still call into these libraries.
+  static std::mutex mutex;
+  static auto * libraries = new std::map<std::string, std::shared_ptr<rcpputils::SharedLibrary>>();
+  std::lock_guard<std::mutex> lock(mutex);
+  auto & library = (*libraries)[type + '|' + typesupport_identifier];
+  if (!library) {library = rclcpp::get_typesupport_library(type, typesupport_identifier);}
+  return library;
+}
+
 std::shared_ptr<void> make_message(const Members * members)
 {
   void * data = ::operator new(members->size_of_);
@@ -282,11 +295,11 @@ VALUE mt_initialize(VALUE self, VALUE name)
   MT::ptr(self) = guard([&] {
       auto t = std::make_shared<MessageType>();
       t->name = type;
-      t->cpp_library = rclcpp::get_typesupport_library(type, "rosidl_typesupport_cpp");
+      t->cpp_library = typesupport_library(type, "rosidl_typesupport_cpp");
       t->type_support = rclcpp::get_message_typesupport_handle(
         type, "rosidl_typesupport_cpp", *t->cpp_library);
       t->introspection_library =
-      rclcpp::get_typesupport_library(type, "rosidl_typesupport_introspection_cpp");
+      typesupport_library(type, "rosidl_typesupport_introspection_cpp");
       t->members = static_cast<const Members *>(rclcpp::get_message_typesupport_handle(
         type, "rosidl_typesupport_introspection_cpp", *t->introspection_library)->data);
       t->serialization = std::make_unique<rclcpp::SerializationBase>(t->type_support);
@@ -359,15 +372,13 @@ VALUE mt_deserialize(VALUE self, VALUE bytes)
 const Members * message_members(const std::string & type)
 {
   static std::mutex mutex;
-  static std::map<std::string, std::shared_ptr<rcpputils::SharedLibrary>> libraries;
   static std::map<std::string, const Members *> cache;
   std::lock_guard<std::mutex> lock(mutex);
   auto it = cache.find(type);
   if (it != cache.end()) {return it->second;}
-  auto library = rclcpp::get_typesupport_library(type, "rosidl_typesupport_introspection_cpp");
+  auto library = typesupport_library(type, "rosidl_typesupport_introspection_cpp");
   auto members = static_cast<const Members *>(rclcpp::get_message_typesupport_handle(
       type, "rosidl_typesupport_introspection_cpp", *library)->data);
-  libraries[type] = library;
   return cache[type] = members;
 }
 

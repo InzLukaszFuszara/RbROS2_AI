@@ -9,6 +9,30 @@ module RbROS2
   # +topic_type_hash+ (String such as <tt>"RIHS01_..."</tt>).
   class TopicEndpointInfo
     ##
+    # :method: node_namespace
+    # <tt>TopicEndpointInfo::node_namespace()</tt>.
+
+    ##
+    # :method: topic_type
+    # <tt>TopicEndpointInfo::topic_type()</tt>.
+
+    ##
+    # :method: endpoint_type
+    # +:publisher+, +:subscription+ or +:invalid+ (<tt>TopicEndpointInfo::endpoint_type()</tt>).
+
+    ##
+    # :method: endpoint_gid
+    # Array of bytes (<tt>TopicEndpointInfo::endpoint_gid()</tt>).
+
+    ##
+    # :method: qos_profile
+    # RbROS2::QoS (<tt>TopicEndpointInfo::qos_profile()</tt>).
+
+    ##
+    # :method: topic_type_hash
+    # <tt>TopicEndpointInfo::topic_type_hash()</tt>.
+
+    ##
     # :method: node_name
     # <tt>TopicEndpointInfo::node_name()</tt>.
   end
@@ -21,11 +45,19 @@ module RbROS2
 
   # Settable flag notified on graph changes (<tt>rclcpp::Event</tt>).
   #
-  # Native methods: +set+, +check+, +check_and_clear+ (each returns the
+  # Native methods: +set+, +check?+, +check_and_clear+ (each returns the
   # previous state).
   class Event
     ##
-    # :method: check
+    # :method: set
+    # Sets the event; returns the previous state (<tt>Event::set()</tt>).
+
+    ##
+    # :method: check_and_clear
+    # Returns the state and clears the event (<tt>Event::check_and_clear()</tt>).
+
+    ##
+    # :method: check?
     # <tt>Event::check()</tt>.
   end
 
@@ -42,6 +74,10 @@ module RbROS2
   # +graph_event+ (RbROS2::Event), <tt>wait_for_graph_change(event, timeout)</tt>,
   # +node_type_descriptions_interface+ (RbROS2::NodeTypeDescriptionsInterface).
   class Node
+    ##
+    # :method: node_type_descriptions_interface
+    # RbROS2::NodeTypeDescriptionsInterface (<tt>Node::get_node_type_descriptions_interface()</tt>).
+
     # Hash of topic name => Array of types (<tt>Node::get_topic_names_and_types</tt>).
     def topic_names_and_types(no_demangle: false)
       native_topic_names_and_types(no_demangle)

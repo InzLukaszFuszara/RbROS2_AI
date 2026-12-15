@@ -315,7 +315,7 @@ void init_node_interfaces()
   rb_define_method(b, "default_callback_group", RUBY_METHOD_FUNC(b_default_callback_group), 0);
   rb_define_method(b, "callback_group_in_node?", RUBY_METHOD_FUNC(b_callback_group_in_node), 1);
   rb_define_private_method(b, "native_callback_groups", RUBY_METHOD_FUNC(b_callback_groups), 0);
-  rb_define_method(b, "associated_with_executor_atomic",
+  rb_define_method(b, "associated_with_executor_atomic?",
                    RUBY_METHOD_FUNC(b_associated_with_executor_atomic), 0);
   rb_define_method(b, "shared_notify_guard_condition", RUBY_METHOD_FUNC(b_shared_notify_guard_condition), 0);
   rb_define_method(b, "trigger_notify_guard_condition",

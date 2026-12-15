@@ -1,0 +1,178 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require 'open3'
+require 'timeout'
+
+# Integration tests: examples from +examples/+ run as separate processes and
+# talk to each other and to this process over the middleware.
+class TestProcesses < Minitest::Test
+  ROOT = File.expand_path('../..', __dir__)
+  StringMsg = RbROS2::Message.load('std_msgs/msg/String')
+  AddTwoInts = RbROS2::ServiceDefinition.load('example_interfaces/srv/AddTwoInts')
+  TIMEOUT = 30
+  PERIOD = RbROS2::Duration.new(TIMEOUT)
+
+  # Child process with its combined output collected by a reader thread.
+  class Child
+    attr_reader :pid
+
+    def initialize(*command)
+      @stdin, @output, @thread = Open3.popen2e(child_env, RbConfig.ruby, *command, chdir: ROOT)
+      @stdin.close
+      @pid = @thread.pid
+      @lines = Queue.new
+      @log = +''
+      @reader = Thread.new { @output.each_line { |l| (@log << l) && (@lines << l) } }
+    end
+
+    # Waits for an output line matching +pattern+; returns its MatchData.
+    def expect(pattern, timeout = TIMEOUT)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+      loop do
+        left = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        line = left.positive? && @lines.pop(timeout: left)
+        raise Minitest::Assertion, "#{pattern.inspect} not printed; output:\n#{@log}" unless line
+
+        match = pattern.match(line)
+        return match if match
+      end
+    end
+
+    # Waits for the exit status (killing the process after +timeout+).
+    def wait(timeout = TIMEOUT)
+      return @thread.value if @thread.join(timeout)
+
+      stop
+      raise Minitest::Assertion, "process did not exit; output:\n#{@log}"
+    end
+
+    def stop
+      return unless @thread.alive?
+
+      Process.kill(:INT, @pid)
+      Process.kill(:KILL, @pid) unless @thread.join(5)
+      @thread.join
+      @reader.join(1)
+    end
+
+    def output
+      @reader.join(1)
+      @log
+    end
+
+    private
+
+    def child_env
+      { 'RUBYLIB' => [File.join(ROOT, 'lib'), ENV.fetch('RUBYLIB', nil)].compact.join(File::PATH_SEPARATOR),
+        'RCUTILS_LOGGING_BUFFERED_STREAM' => '0' }
+    end
+  end
+
+  def setup
+    @suffix = "#{Process.pid}_#{name}"
+    @children = []
+    @node = RbROS2::Node.new("integration_#{@suffix}")
+  end
+
+  def teardown
+    @children.each(&:stop)
+  end
+
+  def test_talker_to_listener
+    topic = "chatter_#{@suffix}"
+    listener = example('listener.rb', '3', remap: { 'chatter' => topic })
+    listener.expect(/Listening on/)
+    talker = example('talker.rb', remap: { 'chatter' => topic })
+
+    3.times { listener.expect(/I heard: \[Hello World: \d+\]/) }
+
+    assert_predicate listener.wait, :success?
+    talker.stop
+  end
+
+  def test_talker_to_this_process
+    topic = "chatter_#{@suffix}"
+    received = []
+    subscription = @node.create_subscription(StringMsg, topic, 10) { |m| received << m.data }
+    example('talker.rb', remap: { 'chatter' => topic })
+    spin_until { received.size >= 2 }
+
+    assert_match(/\AHello World: \d+\z/, received.first)
+    assert_equal 1, subscription.publisher_count
+  end
+
+  def test_this_process_to_listener
+    topic = "chatter_#{@suffix}"
+    publisher = @node.create_publisher(StringMsg, topic, 10)
+    listener = example('listener.rb', '2', remap: { 'chatter' => topic })
+    listener.expect(/Listening on/)
+    spin_until { publisher.subscription_count.positive? }
+    timer = @node.create_wall_timer(RbROS2::Duration.new(0, 100_000_000)) do
+      publisher.publish(StringMsg.new(data: 'from test'))
+    end
+    spin_until { listener.output.scan('I heard: [from test]').size >= 2 }
+
+    assert_predicate listener.wait, :success?
+    timer.cancel
+  end
+
+  def test_service_between_processes
+    service = "add_two_ints_#{@suffix}"
+    example('add_two_ints_server.rb', remap: { 'add_two_ints' => service }).expect(/Ready/)
+    client = example('add_two_ints_client.rb', '40', '2', remap: { 'add_two_ints' => service })
+
+    assert_equal '42', client.expect(/Result of add_two_ints: (-?\d+)/)[1]
+    assert_predicate client.wait, :success?
+  end
+
+  def test_this_process_calls_service
+    service = "add_two_ints_#{@suffix}"
+    example('add_two_ints_server.rb', remap: { 'add_two_ints' => service }).expect(/Ready/)
+    client = @node.create_client(AddTwoInts, service)
+
+    assert client.wait_for_service(PERIOD)
+    future = client.async_send_request(AddTwoInts::Request.new(a: -5, b: 3))
+
+    assert_equal :success, RbROS2.spin_until_future_complete(@node, future, PERIOD)
+    assert_equal(-2, future.get.sum)
+  end
+
+  def test_remote_parameters
+    remote = "parameters_example_#{Process.pid}_#{name.hash.abs}"
+    child = example('parameters.rb', node_name: remote, parameters: { 'greeting' => 'Hi' })
+    child.expect(/greeting: Hi/)
+    parameters = RbROS2::SyncParametersClient.new(@node, remote)
+
+    assert parameters.wait_for_service(PERIOD)
+    assert_equal 'Hi', parameters.get_parameter('greeting')
+    assert parameters.set_parameters([RbROS2::Parameter.new('greeting', 'Hello')]).first.successful
+    refute parameters.set_parameters([RbROS2::Parameter.new('greeting', '')]).first.successful
+    child.expect(/greeting: Hello/)
+  end
+
+  def test_benchmark_runs_and_exits_cleanly
+    benchmark = example('benchmark.rb', '200', remap: { 'benchmark' => "benchmark_#{@suffix}",
+                                                        'benchmark_add' => "benchmark_add_#{@suffix}" })
+    benchmark.expect(%r{service call round trip\s+\d+ /s})
+
+    assert_predicate benchmark.wait, :success?
+  end
+
+  private
+
+  def example(script, *args, remap: {}, node_name: nil, parameters: {})
+    ros_args = remap.flat_map { |from, to| ['-r', "#{from}:=#{to}"] }
+    ros_args += ['-r', "__node:=#{node_name}"] if node_name
+    ros_args += parameters.flat_map { |key, value| ['-p', "#{key}:=#{value}"] }
+    command = [File.join('examples', script), *args]
+    command += ['--ros-args', *ros_args] unless ros_args.empty?
+    Child.new(*command).tap { |child| @children << child }
+  end
+
+  def spin_until
+    Timeout.timeout(TIMEOUT) do
+      RbROS2.spin_some(@node) until yield
+    end
+  end
+end

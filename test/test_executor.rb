@@ -20,8 +20,8 @@ class TestExecutor < Minitest::Test
   end
 
   def test_executor_types_spin
-    [RbROS2::Executors::SingleThreaded.new, RbROS2::Executors::StaticSingleThreaded.new,
-     RbROS2::Executors::Events.new, RbROS2::Executors::MultiThreaded.new(nil, 2)].each do |executor|
+    [RbROS2::Executors::SingleThreadedExecutor.new, RbROS2::Executors::StaticSingleThreadedExecutor.new,
+     RbROS2::Executors::EventsExecutor.new, RbROS2::Executors::MultiThreadedExecutor.new(nil, 2)].each do |executor|
       _timer, ticks = count_ticks(executor)
       executor.add_node(@node)
       executor.spin
@@ -38,12 +38,12 @@ class TestExecutor < Minitest::Test
 
     assert_equal 5, options.max_conditions
     assert_predicate options.context, :valid?
-    assert_equal 3, RbROS2::Executors::MultiThreaded.new(options, 3, timeout: SHORT).number_of_threads
-    assert_raises(RbROS2::Error) { RbROS2::Executors::SingleThreaded.new.send(:native_number_of_threads) }
+    assert_equal 3, RbROS2::Executors::MultiThreadedExecutor.new(options, 3, timeout: SHORT).number_of_threads
+    assert_raises(RbROS2::Error) { RbROS2::Executors::SingleThreadedExecutor.new.send(:native_number_of_threads) }
   end
 
   def test_multi_threaded_callback_error_propagates
-    executor = RbROS2::Executors::MultiThreaded.new(nil, 3)
+    executor = RbROS2::Executors::MultiThreadedExecutor.new(nil, 3)
     group = @node.create_callback_group(:reentrant)
     @node.create_wall_timer(SHORT, group: group) { raise ArgumentError, 'boom' }
     executor.add_node(@node)
@@ -52,7 +52,7 @@ class TestExecutor < Minitest::Test
   end
 
   def test_spin_variants
-    executor = RbROS2::Executors::SingleThreaded.new
+    executor = RbROS2::Executors::SingleThreadedExecutor.new
     ticks = 0
     @node.create_wall_timer(SHORT) { ticks += 1 }
     executor.spin_node_once(@node, LONG) while ticks.zero?
@@ -68,7 +68,7 @@ class TestExecutor < Minitest::Test
   end
 
   def test_spin_until_future_complete
-    executor = RbROS2::Executors::SingleThreaded.new
+    executor = RbROS2::Executors::SingleThreadedExecutor.new
     service = RbROS2::ServiceDefinition.load('rcl_interfaces/srv/ListParameters')
     @node.create_service(service, 'list') { |_req, res| res.result.names = ['ok'] }
     client = @node.create_client(service, 'list')
@@ -93,7 +93,7 @@ class TestExecutor < Minitest::Test
 
     assert_includes groups, group
 
-    executor = RbROS2::Executors::SingleThreaded.new
+    executor = RbROS2::Executors::SingleThreadedExecutor.new
     executor.add_callback_group(group, @node)
 
     assert_equal [group], executor.manually_added_callback_groups
@@ -119,7 +119,7 @@ class TestExecutor < Minitest::Test
   end
 
   def test_sync_parameters_client_with_executor
-    executor = RbROS2::Executors::SingleThreaded.new
+    executor = RbROS2::Executors::SingleThreadedExecutor.new
     @node.declare_parameter('answer', 42)
     client = RbROS2::SyncParametersClient.new(@node, executor: executor)
 

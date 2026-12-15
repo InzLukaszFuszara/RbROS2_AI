@@ -7,6 +7,38 @@ module RbROS2
   # <tt>*</tt>, <tt><=></tt> and <tt>Duration.from_seconds</tt>,
   # <tt>Duration.from_nanoseconds</tt>, <tt>Duration.max</tt>.
   class Duration
+    ##
+    # :method: nanoseconds
+    # <tt>Duration::nanoseconds()</tt>.
+
+    ##
+    # :method: seconds
+    # <tt>Duration::seconds()</tt> (Float).
+
+    ##
+    # :method: +(other)
+    # <tt>Duration::operator+</tt>.
+
+    ##
+    # :method: -(other)
+    # <tt>Duration::operator-</tt>.
+
+    ##
+    # :method: *(scale)
+    # <tt>Duration::operator*</tt>.
+
+    ##
+    # :method: <=>(other)
+    # Comparison (<tt>Duration::operator<</tt>, <tt>operator==</tt>, ...).
+
+    ##
+    # :singleton-method: from_seconds(seconds)
+    # <tt>Duration::from_seconds(seconds)</tt>.
+
+    ##
+    # :singleton-method: from_nanoseconds(nanoseconds)
+    # <tt>Duration::from_nanoseconds(nanoseconds)</tt>.
+
     include Comparable
 
     # Creates a duration of +seconds+ plus +nanoseconds+.
@@ -33,6 +65,26 @@ module RbROS2
   # Native methods: +nanoseconds+, +seconds+, +clock_type+,
   # <tt>+(duration)</tt>, <tt>-(time_or_duration)</tt>, <tt><=></tt>.
   class Time
+    ##
+    # :method: nanoseconds
+    # <tt>Time::nanoseconds()</tt>.
+
+    ##
+    # :method: seconds
+    # <tt>Time::seconds()</tt> (Float).
+
+    ##
+    # :method: +(duration)
+    # <tt>Time::operator+(Duration)</tt>.
+
+    ##
+    # :method: -(other)
+    # RbROS2::Duration for a Time, RbROS2::Time for a Duration (<tt>Time::operator-</tt>).
+
+    ##
+    # :method: <=>(other)
+    # Comparison of times with the same clock type (<tt>Time::operator<</tt>, ...).
+
     include Comparable
 
     # Clock types: +:ros_time+, +:system_time+, +:steady_time+.
@@ -65,6 +117,22 @@ module RbROS2
   # Native methods: +now+, +clock_type+, +ros_time_is_active?+, +started?+,
   # +cancel_sleep_or_wait+.
   class Clock
+    ##
+    # :method: now
+    # RbROS2::Time (<tt>Clock::now()</tt>).
+
+    ##
+    # :method: ros_time_is_active?
+    # <tt>Clock::ros_time_is_active()</tt>.
+
+    ##
+    # :method: started?
+    # <tt>Clock::started()</tt>.
+
+    ##
+    # :method: cancel_sleep_or_wait
+    # Wakes threads blocked in #sleep_until / #sleep_for (<tt>Clock::cancel_sleep_or_wait()</tt>).
+
     # Creates a clock of +clock_type+.
     def initialize(clock_type = :system_time)
       super()
@@ -123,6 +191,34 @@ module RbROS2
   # <tt>attach_clock(clock)</tt>, <tt>detach_clock(clock)</tt>,
   # +use_clock_thread?+ / <tt>use_clock_thread=</tt>, +clock_thread_is_joinable?+.
   class TimeSource
+    ##
+    # :method: attach_node(node)
+    # <tt>TimeSource::attachNode(node)</tt>.
+
+    ##
+    # :method: detach_node
+    # <tt>TimeSource::detachNode()</tt>.
+
+    ##
+    # :method: attach_clock(clock)
+    # <tt>TimeSource::attachClock(clock)</tt>.
+
+    ##
+    # :method: detach_clock(clock)
+    # <tt>TimeSource::detachClock(clock)</tt>.
+
+    ##
+    # :method: use_clock_thread?
+    # <tt>TimeSource::get_use_clock_thread()</tt>.
+
+    ##
+    # :method: use_clock_thread=
+    # <tt>TimeSource::set_use_clock_thread(bool)</tt>.
+
+    ##
+    # :method: clock_thread_is_joinable?
+    # <tt>TimeSource::clock_thread_is_joinable()</tt>.
+
     # Creates a time source, attached to +node+ when given.
     def initialize(node = nil, qos: ClockQoS.new, use_clock_thread: true)
       super()

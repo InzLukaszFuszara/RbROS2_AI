@@ -7,6 +7,18 @@ module RbROS2
   # +max_conditions+ / <tt>max_conditions=</tt>.
   class ExecutorOptions
     ##
+    # :method: memory_strategy
+    # RbROS2::MemoryStrategy (<tt>ExecutorOptions::memory_strategy</tt>).
+
+    ##
+    # :method: memory_strategy=
+    # Sets <tt>ExecutorOptions::memory_strategy</tt>.
+
+    ##
+    # :method: max_conditions=
+    # Sets <tt>ExecutorOptions::max_conditions</tt>.
+
+    ##
     # :method: context
     # <tt>ExecutorOptions::context</tt>.
 
@@ -22,6 +34,18 @@ module RbROS2
   # +can_be_taken_from?+, +automatically_add_to_executor_with_node?+, +size+;
   # two objects wrapping the same group are equal (<tt>==</tt>, +eql?+, +hash+).
   class CallbackGroup
+    ##
+    # :method: can_be_taken_from?
+    # Whether the executor may take work from the group (<tt>CallbackGroup::can_be_taken_from()</tt>).
+
+    ##
+    # :method: automatically_add_to_executor_with_node?
+    # <tt>CallbackGroup::automatically_add_to_executor_with_node()</tt>.
+
+    ##
+    # :method: eql?(other)
+    # +true+ when both objects wrap the same native group.
+
     ##
     # :method: type
     # <tt>CallbackGroup::type()</tt>.
@@ -42,6 +66,34 @@ module RbROS2
   # <tt>spin_node_some(node)</tt>, <tt>spin_node_all(node, max_duration)</tt>,
   # +cancel+, +spinning?+.
   class Executor
+    ##
+    # :method: cancel
+    # Stops a running spin (<tt>Executor::cancel()</tt>).
+
+    ##
+    # :method: spinning?
+    # <tt>Executor::is_spinning()</tt>.
+
+    ##
+    # :method: spin_node_some(node)
+    # Adds +node+, executes ready work, removes +node+ (<tt>Executor::spin_node_some</tt>).
+
+    ##
+    # :method: spin_node_all(node, max_duration)
+    # Adds +node+, executes work until none is ready or +max_duration+ passes (<tt>Executor::spin_node_all</tt>).
+
+    ##
+    # :method: all_callback_groups
+    # Array of RbROS2::CallbackGroup (<tt>Executor::get_all_callback_groups()</tt>).
+
+    ##
+    # :method: manually_added_callback_groups
+    # Array of RbROS2::CallbackGroup (<tt>Executor::get_manually_added_callback_groups()</tt>).
+
+    ##
+    # :method: automatically_added_callback_groups_from_nodes
+    # Array of RbROS2::CallbackGroup (<tt>Executor::get_automatically_added_callback_groups_from_nodes()</tt>).
+
     # Adds the callback groups of +node+ (<tt>Executor::add_node</tt>).
     def add_node(node, notify = true) # rubocop:disable Style/OptionalBooleanParameter
       native_add_node(node, notify)
@@ -91,7 +143,7 @@ module RbROS2
   # Executor implementations (<tt>rclcpp::executors</tt>).
   module Executors
     # <tt>rclcpp::executors::SingleThreadedExecutor</tt>.
-    class SingleThreaded < Executor
+    class SingleThreadedExecutor < Executor
       # +options+ - RbROS2::ExecutorOptions.
       def initialize(options = nil)
         super()
@@ -102,7 +154,7 @@ module RbROS2
     # <tt>rclcpp::executors::MultiThreadedExecutor</tt>. Callbacks run on
     # rclcpp threads are executed by a Ruby dispatcher thread holding the
     # GVL, so Ruby code never runs in parallel.
-    class MultiThreaded < Executor
+    class MultiThreadedExecutor < Executor
       # +number_of_threads+ - 0 uses the number of CPU cores;
       # +timeout+ - RbROS2::Duration waiting for work (+nil+ = forever).
       def initialize(options = nil, number_of_threads = 0, yield_before_execute: false, timeout: nil)
@@ -117,7 +169,7 @@ module RbROS2
     end
 
     # <tt>rclcpp::executors::StaticSingleThreadedExecutor</tt>.
-    class StaticSingleThreaded < Executor
+    class StaticSingleThreadedExecutor < Executor
       # +options+ - RbROS2::ExecutorOptions.
       def initialize(options = nil)
         super()
@@ -127,7 +179,7 @@ module RbROS2
 
     # <tt>rclcpp::experimental::executors::EventsExecutor</tt> with its default
     # events queue.
-    class Events < Executor
+    class EventsExecutor < Executor
       # +execute_timers_separate_thread+ - run timers on an rclcpp thread.
       def initialize(options = nil, execute_timers_separate_thread: false)
         super()

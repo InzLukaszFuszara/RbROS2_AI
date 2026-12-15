@@ -232,7 +232,7 @@ void init_graph()
   VALUE ev = Ev::define("Event");
   rb_define_method(ev, "initialize", RUBY_METHOD_FUNC(ev_initialize), 0);
   rb_define_method(ev, "set", RUBY_METHOD_FUNC(ev_set), 0);
-  rb_define_method(ev, "check", RUBY_METHOD_FUNC(ev_check), 0);
+  rb_define_method(ev, "check?", RUBY_METHOD_FUNC(ev_check), 0);
   rb_define_method(ev, "check_and_clear", RUBY_METHOD_FUNC(ev_check_and_clear), 0);
 }
 

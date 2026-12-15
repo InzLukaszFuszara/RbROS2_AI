@@ -49,7 +49,7 @@ module RbROS2
   #
   # Native methods: +name+, +namespace+, +fully_qualified_name+, +context+,
   # +default_callback_group+, <tt>callback_group_in_node?(group)</tt>,
-  # +associated_with_executor_atomic+, +shared_notify_guard_condition+,
+  # +associated_with_executor_atomic?+, +shared_notify_guard_condition+,
   # +trigger_notify_guard_condition+, <tt>use_intra_process_default?</tt>,
   # <tt>enable_topic_statistics_default?</tt>.
   class NodeBaseInterface
@@ -78,7 +78,7 @@ module RbROS2
     # <tt>callback_group_in_node(group)</tt>.
 
     ##
-    # :method: associated_with_executor_atomic
+    # :method: associated_with_executor_atomic?
     # Current value of <tt>get_associated_with_executor_atomic()</tt>
     # (true while the node is added to an executor).
 
@@ -296,7 +296,7 @@ module RbROS2
     # <tt>undeclare_parameter(name)</tt>.
 
     ##
-    # :method: has_parameter?(name)
+    # :method: parameter?(name)
     # <tt>has_parameter(name)</tt>.
 
     ##

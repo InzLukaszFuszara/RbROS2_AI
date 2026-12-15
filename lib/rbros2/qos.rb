@@ -23,6 +23,74 @@ module RbROS2
   #
   #   qos = RbROS2::QoS.new(10).reliable.transient_local
   class QoS
+    ##
+    # :method: keep_last(depth)
+    # <tt>QoS::keep_last(depth)</tt>; returns +self+.
+
+    ##
+    # :method: keep_all
+    # <tt>QoS::keep_all()</tt>; returns +self+.
+
+    ##
+    # :method: reliable
+    # <tt>QoS::reliable()</tt>; returns +self+.
+
+    ##
+    # :method: best_effort
+    # <tt>QoS::best_effort()</tt>; returns +self+.
+
+    ##
+    # :method: reliability_best_available
+    # <tt>QoS::reliability_best_available()</tt>; returns +self+.
+
+    ##
+    # :method: durability_volatile
+    # <tt>QoS::durability_volatile()</tt>; returns +self+.
+
+    ##
+    # :method: transient_local
+    # <tt>QoS::transient_local()</tt>; returns +self+.
+
+    ##
+    # :method: durability_best_available
+    # <tt>QoS::durability_best_available()</tt>; returns +self+.
+
+    ##
+    # :method: history(policy = nil)
+    # <tt>QoS::history()</tt> (Symbol) or, with an argument, <tt>QoS::history(policy)</tt> returning +self+.
+
+    ##
+    # :method: reliability(policy = nil)
+    # <tt>QoS::reliability()</tt> / <tt>QoS::reliability(policy)</tt>.
+
+    ##
+    # :method: durability(policy = nil)
+    # <tt>QoS::durability()</tt> / <tt>QoS::durability(policy)</tt>.
+
+    ##
+    # :method: liveliness(policy = nil)
+    # <tt>QoS::liveliness()</tt> / <tt>QoS::liveliness(policy)</tt>.
+
+    ##
+    # :method: deadline(duration = nil)
+    # <tt>QoS::deadline()</tt> (RbROS2::Duration) / <tt>QoS::deadline(duration)</tt>.
+
+    ##
+    # :method: lifespan(duration = nil)
+    # <tt>QoS::lifespan()</tt> / <tt>QoS::lifespan(duration)</tt>.
+
+    ##
+    # :method: liveliness_lease_duration(duration = nil)
+    # <tt>QoS::liveliness_lease_duration()</tt> / <tt>QoS::liveliness_lease_duration(duration)</tt>.
+
+    ##
+    # :method: avoid_ros_namespace_conventions(value = nil)
+    # <tt>QoS::avoid_ros_namespace_conventions()</tt> / <tt>QoS::avoid_ros_namespace_conventions(bool)</tt>.
+
+    ##
+    # :method: depth
+    # <tt>QoS::depth()</tt>.
+
     # +history+ - Integer depth, RbROS2::KeepLast or RbROS2::KeepAll.
     def initialize(history)
       super()
@@ -114,6 +182,8 @@ module RbROS2
     def self.with_default_policies(id: '', &validation_callback)
       native_with_default_policies(validation_callback, id)
     end
+
+    private_class_method :native_with_default_policies
   end
 
   ##

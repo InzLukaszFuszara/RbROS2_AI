@@ -39,6 +39,10 @@ module RbROS2
   #   StringMsg = RbROS2::Message.load('std_msgs/msg/String')
   #   msg = StringMsg.new(data: 'hello')
   class Message
+    ##
+    # :method: eql?(other)
+    # Same as <tt>==</tt>: equal type and field values (usable as Hash keys).
+
     # Description of a message field.
     Field = Struct.new(:name, :type, :message_type, :array, :array_size, :upper_bound)
 

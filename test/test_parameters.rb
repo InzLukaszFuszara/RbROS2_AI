@@ -55,7 +55,7 @@ class TestNodeParameters < Minitest::Test
   def test_declare_get_set
     assert_equal 5, @node.declare_parameter('count', 5, descriptor: { description: 'items' })
     assert_nil @node.declare_parameter('typed', :string)
-    assert @node.has_parameter?('count')
+    assert @node.parameter?('count')
     assert_predicate @node.set_parameter(RbROS2::Parameter.new('count', 7)), :successful
     assert_equal 7, @node.get_parameter('count').value
     assert_equal 'items', @node.describe_parameter('count').description
@@ -76,7 +76,7 @@ class TestNodeParameters < Minitest::Test
     @node.declare_parameter('dynamic', 1, descriptor: { dynamic_typing: true })
     @node.undeclare_parameter('dynamic')
 
-    refute @node.has_parameter?('dynamic')
+    refute @node.parameter?('dynamic')
     assert_raises(RbROS2::Error) { @node.get_parameter('dynamic') }
   end
 

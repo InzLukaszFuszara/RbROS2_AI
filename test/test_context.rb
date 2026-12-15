@@ -16,7 +16,7 @@ class TestInitOptions < Minitest::Test
   def test_shutdown_on_signal
     @options.shutdown_on_signal = false
 
-    refute @options.shutdown_on_signal
+    refute_predicate @options, :shutdown_on_signal?
   end
 
   def test_domain_id
@@ -112,7 +112,7 @@ class TestMultipleContexts < Minitest::Test
   def executor_for(context)
     options = RbROS2::ExecutorOptions.new
     options.context = context
-    RbROS2::Executors::SingleThreaded.new(options)
+    RbROS2::Executors::SingleThreadedExecutor.new(options)
   end
 
   def test_ok_and_shutdown_per_context
@@ -138,7 +138,7 @@ class TestMultipleContexts < Minitest::Test
 
     assert_equal 33, talker.node_base_interface.context.domain_id
     received = []
-    listener.create_subscription(STRING, 'mc_chatter', 10) { |msg| received << msg.data }
+    subscription = listener.create_subscription(STRING, 'mc_chatter', 10) { |msg| received << msg.data }
     publisher = talker.create_publisher(STRING, 'mc_chatter', 10)
     executor = executor_for(second)
     executor.add_node(listener)
@@ -149,6 +149,7 @@ class TestMultipleContexts < Minitest::Test
     end
 
     assert_equal 'hello', received.first
+    assert_equal 1, subscription.publisher_count
     RbROS2.shutdown(first)
 
     assert_predicate second, :valid?

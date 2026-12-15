@@ -357,6 +357,10 @@ struct MessageType
   std::unique_ptr<rclcpp::SerializationBase> serialization;
 };
 
+// rclcpp::get_typesupport_library, loaded once and kept for the process
+// lifetime (message.cpp).
+std::shared_ptr<rcpputils::SharedLibrary> typesupport_library(
+  const std::string & type, const std::string & typesupport_identifier);
 // Allocates an initialized message owned by a hidden Ruby object (GC frees it).
 VALUE new_message_buffer(const MessageMembers * members, void ** data);
 // Allocates an initialized message owned by C++.

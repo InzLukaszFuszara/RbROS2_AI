@@ -178,7 +178,7 @@ void init_context()
   rb_define_method(io, "initialize", RUBY_METHOD_FUNC(io_initialize), 0);
   rb_define_method(io, "auto_initialize_logging?", RUBY_METHOD_FUNC(io_auto_initialize_logging_p), 0);
   rb_define_method(io, "auto_initialize_logging=", RUBY_METHOD_FUNC(io_set_auto_initialize_logging), 1);
-  rb_define_method(io, "shutdown_on_signal", RUBY_METHOD_FUNC(io_shutdown_on_signal), 0);
+  rb_define_method(io, "shutdown_on_signal?", RUBY_METHOD_FUNC(io_shutdown_on_signal), 0);
   rb_define_method(io, "shutdown_on_signal=", RUBY_METHOD_FUNC(io_set_shutdown_on_signal), 1);
   rb_define_method(io, "domain_id", RUBY_METHOD_FUNC(io_domain_id), 0);
   rb_define_method(io, "domain_id=", RUBY_METHOD_FUNC(io_set_domain_id), 1);

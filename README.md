@@ -22,6 +22,25 @@ RbROS2.spin(node) # Ctrl-C to stop
 RbROS2.shutdown
 ```
 
+## Examples
+
+Runnable scripts in [examples/](examples) (after `source /opt/ros/jazzy/setup.bash`):
+
+| Script | What it shows |
+| --- | --- |
+| `talker.rb` / `listener.rb` | publisher and subscription on `chatter` |
+| `add_two_ints_server.rb` / `add_two_ints_client.rb` | service server and client (`example_interfaces`) |
+| `parameters.rb` | declared parameter, validation callback, timer |
+| `benchmark.rb` | message conversion, pub/sub and service round-trip rates |
+
+```sh
+ruby -Ilib examples/listener.rb &
+ruby -Ilib examples/talker.rb 5
+```
+
+The API is frozen since 0.9.0 (see [ROADMAP.md](ROADMAP.md) for the names
+changed in that release).
+
 ## Build and installation
 
 - Linux: [BUILDING_LINUX.md](BUILDING_LINUX.md)

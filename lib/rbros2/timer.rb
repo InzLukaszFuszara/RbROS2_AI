@@ -9,6 +9,38 @@ module RbROS2
   # +call+ (RbROS2::TimerCallData or +nil+ when not ready; <tt>TimerBase::call</tt>),
   # <tt>execute_callback(data)</tt> (<tt>TimerBase::execute_callback</tt>).
   class Timer
+    ##
+    # :method: cancel
+    # <tt>TimerBase::cancel()</tt>.
+
+    ##
+    # :method: reset
+    # <tt>TimerBase::reset()</tt>.
+
+    ##
+    # :method: canceled?
+    # <tt>TimerBase::is_canceled()</tt>.
+
+    ##
+    # :method: ready?
+    # <tt>TimerBase::is_ready()</tt>.
+
+    ##
+    # :method: steady?
+    # <tt>TimerBase::is_steady()</tt>.
+
+    ##
+    # :method: time_until_trigger
+    # RbROS2::Duration (<tt>TimerBase::time_until_trigger()</tt>).
+
+    ##
+    # :method: clear_on_reset_callback
+    # <tt>TimerBase::clear_on_reset_callback()</tt>.
+
+    ##
+    # :method: execute_callback(data)
+    # Runs the callback with RbROS2::TimerCallData from #call (<tt>TimerBase::execute_callback</tt>).
+
     # Calls the block with the number of resets on each reset
     # (<tt>TimerBase::set_on_reset_callback</tt>).
     def on_reset(&callback)
@@ -23,6 +55,18 @@ module RbROS2
   # Native methods: +sleep+, +reset+, +period+ (RbROS2::Duration), +type+
   # (clock type, <tt>Rate::get_type</tt>).
   class Rate
+    ##
+    # :method: sleep
+    # Sleeps until the next period (<tt>Rate::sleep()</tt>).
+
+    ##
+    # :method: reset
+    # <tt>Rate::reset()</tt>.
+
+    ##
+    # :method: period
+    # RbROS2::Duration (<tt>Rate::period()</tt>).
+
     # +rate+ - frequency in Hz (Numeric) or period (RbROS2::Duration);
     # +clock+ - RbROS2::Clock, system clock when +nil+.
     def initialize(rate, clock = nil)
