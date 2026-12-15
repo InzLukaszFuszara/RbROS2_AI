@@ -5,6 +5,27 @@ All notable changes to the `rbros2` gem. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). API coverage per
 release: [ROADMAP.md](ROADMAP.md).
 
+## [1.3.2] - 2026-12-15
+
+### Fixed
+
+- Ruby callbacks requested by rclcpp threads (`MultiThreadedExecutor`,
+  `EventsExecutor` timer thread, isolated component managers) ran one at a
+  time in a single Ruby dispatcher thread, so callback groups had no effect
+  on Ruby code: a callback waiting for another Ruby callback of the same
+  process (e.g. a synchronous service call to a Ruby service of the same
+  node) timed out. They now run in a pool of Ruby worker threads that grows
+  while all workers are busy; callbacks of different groups, or of a
+  reentrant group, run concurrently (interleaved by the GVL).
+- `RbROS2.on_shutdown` / `Context#on_shutdown` callbacks could be lost on
+  Ctrl-C: the rclcpp signal handler thread shuts the contexts down while
+  Ruby handles `Interrupt`, and Ruby killed the dispatcher thread at exit
+  before the callbacks ran. At exit the gem now waits for shutdowns in
+  progress (and shuts down contexts with `shutdown_on_signal` when the
+  program ends with an unhandled `Interrupt`). `RbROS2.shutdown` and
+  `Context#shutdown` release the GVL, so they no longer deadlock with a
+  concurrent shutdown waiting for a Ruby callback.
+
 ## [1.3.1] - 2026-12-15
 
 ### Fixed
