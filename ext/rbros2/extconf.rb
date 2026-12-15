@@ -42,10 +42,12 @@ $CXXFLAGS << if msvc
 # Every library whose symbols the extension references directly: the MSVC
 # linker (like `ld -z defs`) does not resolve them through other DLLs.
 %w[rclcpp rclcpp_action rclcpp_lifecycle component_manager rcl rcl_action rcl_lifecycle rmw rcutils rcpputils
-   rosidl_runtime_c rosidl_typesupport_introspection_cpp tracetools libstatistics_collector
+   rosidl_runtime_c rosidl_typesupport_introspection_cpp libstatistics_collector
    rcl_interfaces__rosidl_typesupport_cpp statistics_msgs__rosidl_typesupport_cpp].each do |lib|
   abort "missing ROS 2 library: #{lib} (source the ROS 2 setup script first)" unless have_library(lib)
 end
+# Tracepoints are compiled out on Windows, where ROS 2 ships no tracetools.lib.
+have_library('tracetools')
 
 # rclcpp_action::GenericClient was backported to Jazzy in rclcpp_action 28.1.18;
 # older installs (the last Jazzy binaries for Windows ship 28.1.16) compile a
