@@ -3,7 +3,8 @@
 Instrukcja dla **Ubuntu 24.04 (Noble)** i **ROS 2 Jazzy** — konfiguracja
 referencyjna projektu, na której uruchamiane są testy. Inne dystrybucje:
 zainstaluj ROS 2 Jazzy zgodnie z <https://docs.ros.org/en/jazzy/Installation.html>,
-a dalej postępuj od kroku 3.
+a dalej postępuj od kroku 3. Bazzite (i inne systemy Fedora Atomic):
+sekcja [Bazzite](#bazzite).
 
 ## 1. Biblioteki ROS 2 (rclcpp)
 
@@ -97,6 +98,36 @@ gem 'rbros2', '~> 1.0'
 ruby -e 'require "rbros2"; RbROS2.init; n = RbROS2::Node.new("hello"); n.logger.info("ok"); RbROS2.shutdown'
 ```
 
+## Bazzite
+
+Bazzite to niemodyfikowalny system oparty na Fedora Atomic, a ROS 2 Jazzy ma
+pakiety binarne tylko dla Ubuntu 24.04. Zamiast instalować ROS w systemie,
+uruchom Ubuntu 24.04 w kontenerze [Distrobox](https://docs.bazzite.gg/Installing_and_Managing_Software/Distrobox/)
+(preinstalowany w Bazzite) i wykonaj w nim kroki 1–6 z tej instrukcji.
+
+```bash
+distrobox create --name ros-jazzy --image docker.io/library/ubuntu:24.04 --home ~/distrobox/ros-jazzy
+distrobox enter ros-jazzy
+```
+
+`--home` daje kontenerowi osobny katalog domowy, dzięki czemu gemy i
+konfiguracja Ruby z kontenera nie mieszają się z systemem gospodarza
+(opcja nieobowiązkowa; bez niej kontener używa `~` gospodarza).
+Repozytorium sklonuj wtedy wewnątrz `~/distrobox/ros-jazzy`.
+
+Po wejściu do kontenera (znak zachęty `ros-jazzy`) wykonaj kroki 1–6
+(`sudo` działa w kontenerze bez zmian w systemie gospodarza). Każda nowa
+sesja zaczyna się od:
+
+```bash
+distrobox enter ros-jazzy
+source /opt/ros/jazzy/setup.bash
+```
+
+Kontener korzysta z sieci gospodarza, więc węzły ROS 2 w nim widzą inne
+węzły w sieci lokalnej (DDS) bez dodatkowej konfiguracji. Kontener można
+też utworzyć graficznie (Kontainer w KDE, DistroShelf w GNOME).
+
 ## Problemy
 
 | Objaw | Rozwiązanie |
@@ -104,4 +135,5 @@ ruby -e 'require "rbros2"; RbROS2.init; n = RbROS2::Node.new("hello"); n.logger.
 | `missing ROS 2 library: rclcpp` | nie wykonano `source /opt/ros/jazzy/setup.bash` |
 | `mkmf.rb can't find header files for ruby` | zainstaluj `ruby-dev` / `ruby-full` |
 | `rmw implementation not found` przy `RbROS2.init` | zainstaluj `ros-jazzy-rmw-fastrtps-cpp` lub ustaw `RMW_IMPLEMENTATION` |
+| Bazzite: `apt-get: command not found` | polecenia wykonujesz na gospodarzu — najpierw `distrobox enter ros-jazzy` |
 | po aktualizacji ROS błąd ładowania `rbros2.so` | przebuduj: `bundle exec rake clobber compile` lub `gem pristine rbros2` |
