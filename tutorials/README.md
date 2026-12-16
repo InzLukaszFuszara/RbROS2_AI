@@ -74,8 +74,8 @@ the commands run in Git Bash (`TUTORIAL_BASH`, default
 `C:/Program Files/Git/bin/bash.exe`) and background processes are ended with
 `taskkill /T /F`. Windows cannot send Ctrl-C to another process group, so
 scenarios that press Ctrl-C are tagged `@ctrl_c` and skipped there:
-`bundle exec cucumber --tags "not @ctrl_c"` (the Windows CI workflow runs
-this).
+`bundle exec cucumber --tags "not @ctrl_c"`. CI does not run the tutorials
+on Windows.
 
 ### Steps available in `.feature` files
 

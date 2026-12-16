@@ -1,8 +1,10 @@
 # Budowanie i instalacja na Windowsie
 
-> **Status: eksperymentalny.** Instrukcję wykonuje workflow GitHub Actions
-> `.github/workflows/windows.yml` (Windows Server 2022, VS 2022, Ruby mswin
-> 3.4). Zgłoszenia problemów są mile widziane.
+> **Status: eksperymentalny.** Przy każdym pushu wersję Windows buduje i
+> testuje na Linuksie workflow `.github/workflows/windows-wine.yml` (Wine,
+> MSVC z VS 2022 Build Tools, Ruby mswin 3.4 i 4.0, te same binaria ROS 2).
+> CI nie uruchamia jej na prawdziwym Windowsie. Zgłoszenia problemów są mile
+> widziane.
 
 Platforma docelowa: **Windows 10/11 x64** i **ROS 2 Jazzy** (instalacja binarna).
 

@@ -72,7 +72,7 @@ polecenia wykonuje Git Bash (`TUTORIAL_BASH`, domyślnie
 `C:/Program Files/Git/bin/bash.exe`), a procesy w tle kończy `taskkill /T /F`.
 Windows nie wyśle Ctrl-C do innej grupy procesów, więc scenariusze naciskające
 Ctrl-C mają tag `@ctrl_c` i są tam pomijane:
-`bundle exec cucumber --tags "not @ctrl_c"` (tak uruchamia je CI Windows).
+`bundle exec cucumber --tags "not @ctrl_c"`. CI nie uruchamia tutoriali na Windowsie.
 
 ### Kroki dostępne w plikach `.feature`
 

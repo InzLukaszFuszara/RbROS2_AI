@@ -10,7 +10,7 @@ release: [ROADMAP.md](ROADMAP.md).
 ### Added
 
 - `rake benchmark`; `examples/benchmark.rb` also measures a 64 KiB message
-  and an action goal + result round trip, and runs in the Windows workflow.
+  and an action goal + result round trip, and runs in the Windows (Wine) workflow.
 - Tutorials in `tutorials/` in English (`tutorials/en/`) and Polish
   (`tutorials/pl/`): 20 basic, 10 intermediate and 5 expert tutorials with
   runnable scripts, a bilingual React + Bootstrap website (`tutorials/site/`)
@@ -20,11 +20,15 @@ release: [ROADMAP.md](ROADMAP.md).
 - GitHub Actions workflow `.github/workflows/pages.yml` publishing the
   tutorials website on GitHub Pages (https://inzlukaszfuszara.github.io/RbROS2_AI/).
 - The tutorial Cucumber tests run on Windows too (Git Bash; scenarios that
-  press Ctrl-C are tagged `@ctrl_c` and skipped there) and in the Windows
-  workflow.
+  press Ctrl-C are tagged `@ctrl_c` and skipped there).
 - GitHub Actions workflow `.github/workflows/linux.yml`: compile, tests,
   tutorials and installation on Ubuntu 24.04 with ROS 2 Jazzy for Ruby 3.2,
   3.4 and 4.0. Ruby 4.0 (checked with 4.0.10) needs no changes to the gem.
+- GitHub Actions workflow `.github/workflows/windows-wine.yml`: the Windows
+  version is built and tested on Linux with Wine, MSVC (Visual Studio 2022
+  Build Tools via msvc-wine), Ruby mswin 3.4 and 4.0 and the ROS 2 Jazzy
+  binaries for Windows. It replaces the Windows runner workflow
+  (`windows.yml`, removed), so CI no longer runs the tutorials on Windows.
 
 ### Changed
 

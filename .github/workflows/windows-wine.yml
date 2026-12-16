@@ -1,0 +1,108 @@
+# The Windows version of the gem, built and tested on Linux: MSVC (Visual
+# Studio 2022 Build Tools from msvc-wine), Ruby mswin and the ROS 2 Jazzy
+# binaries for Windows, all run by Wine. Mirrors BUILDING_WINDOWS.md.
+name: Windows (Wine)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/windows-wine.yml
+      - .github/workflows/run_tests.rb
+      - .github/wine/**
+      - BUILDING_WINDOWS.md
+      - ext/**
+      - lib/**
+      - test/**
+      - examples/**
+      - rbros2.gemspec
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.4.13', '4.0.10']
+    env:
+      # BUILDING_WINDOWS.md, step 2: the last Jazzy release with Windows binaries.
+      ROS_RELEASE: release-jazzy-20260128
+      RUBY_VERSION: ${{ matrix.ruby }}
+      MSVC_DIR: /opt/msvc
+      WINEPREFIX: /home/runner/.wine
+      WINEDEBUG: -all
+      WINEDLLOVERRIDES: ucrtbase,vcruntime140,vcruntime140_1,msvcp140=n,b
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wine (WineHQ stable)
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo mkdir -pm755 /etc/apt/keyrings
+          curl -fsSL https://dl.winehq.org/wine-builds/winehq.key | sudo gpg --dearmor -o /etc/apt/keyrings/winehq-archive.key
+          sudo curl -fsSL -o /etc/apt/sources.list.d/winehq-noble.sources https://dl.winehq.org/wine-builds/ubuntu/dists/noble/winehq-noble.sources
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --install-recommends winehq-stable msitools
+          echo /opt/wine-stable/bin >> "$GITHUB_PATH"
+          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - name: Cache MSVC
+        id: msvc-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/msvc
+          key: msvc-wine-vs17-x64-v1
+
+      - name: MSVC (msvc-wine, VS 2022 Build Tools)
+        if: steps.msvc-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 https://github.com/mstorsjo/msvc-wine /tmp/msvc-wine
+          sudo mkdir -p /opt/msvc && sudo chown "$USER" /opt/msvc
+          python3 /tmp/msvc-wine/vsdownload.py --major 17 --accept-license --architecture x64 --dest /opt/msvc
+
+      - name: micromamba
+        run: |
+          mkdir -p "$RUNNER_TEMP/mm"
+          curl -sSfL https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj -C "$RUNNER_TEMP/mm" bin/micromamba
+          echo "$RUNNER_TEMP/mm/bin" >> "$GITHUB_PATH"
+          echo "MAMBA_ROOT_PREFIX=$RUNNER_TEMP/mamba" >> "$GITHUB_ENV"
+
+      - name: ROS 2 binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$ROS_RELEASE" -R ros2/ros2 -p '*windows-release-amd64.zip' -O "$RUNNER_TEMP/ros2.zip"
+          echo "ROS_ZIP=$RUNNER_TEMP/ros2.zip" >> "$GITHUB_ENV"
+
+      - name: Wine prefix (Ruby mswin, pixi dependencies, ROS 2)
+        run: .github/wine/setup.sh
+
+      - name: Ruby
+        # No % in run.sh command lines: cmd.exe expands %...% in batch files.
+        run: .github/wine/run.sh "ruby -e \"puts RUBY_DESCRIPTION; abort unless RUBY_PLATFORM.include?('mswin')\""
+
+      - name: Compile the gem
+        run: |
+          mkdir -p tmp/wine
+          cd tmp/wine
+          ../../.github/wine/run.sh 'ruby ..\..\ext\rbros2\extconf.rb && nmake'
+          cp rbros2.so ../../lib/rbros2/
+
+      - name: Tests
+        timeout-minutes: 45
+        run: .github/wine/run.sh ruby .github/workflows/run_tests.rb
+
+      - name: Install the gem and check it
+        if: always()
+        run: |
+          .github/wine/run.sh 'call gem build rbros2.gemspec'
+          gem=$(ls rbros2-*.gem)
+          .github/wine/run.sh "call gem install --local $gem"
+          cd /tmp
+          "$GITHUB_WORKSPACE/.github/wine/run.sh" "ruby -e \"require 'rbros2'; RbROS2.init; n = RbROS2::Node.new('hello'); n.logger.info('ok'); RbROS2.shutdown\""
+
+      - name: Benchmark
+        if: always()
+        timeout-minutes: 10
+        run: .github/wine/run.sh ruby -Ilib examples/benchmark.rb
