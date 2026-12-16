@@ -52,6 +52,9 @@ release: [ROADMAP.md](ROADMAP.md).
   request (or action goal) again when it is not answered in 5 s: a server in
   another process may not have discovered the client yet and rmw_fastrtps
   then drops the response (requests timed out on GitHub runners).
+- `ros2 component` calls in the integration tests are stopped after 15 s and
+  repeated (checking first whether a lost `load` did load the component): the
+  CLI waits for a dropped response forever (Windows (Wine) run hung 300 s).
 - Windows: the Ruby objects of wait set entities, lifecycle nodes, managed
   entities and component managers were not found from C++ (native addresses
   were Bignums, `long` is 32-bit there); the `ros2` CLI integration tests no

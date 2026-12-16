@@ -275,9 +275,10 @@ class TestProcesses < Minitest::Test
     topic = "/component_chatter_#{@suffix}#{mode.delete('-')}"
     child = example('component_container.rb', mode, node_name: container)
     child.expect(/Ready: /)
-    talker = ros2_component('load', "/#{container}", 'composition', 'composition::Talker', '-r', "chatter:=#{topic}")
+    talker = ros2_component('load', "/#{container}", 'composition', 'composition::Talker', '-r', "chatter:=#{topic}",
+                            node: '/talker')
     listener = ros2_component('load', "/#{container}", 'rbros2_examples', 'rbros2_examples::Listener',
-                              '-r', "chatter:=#{topic}")
+                              '-r', "chatter:=#{topic}", node: '/listener')
 
     assert_match(%r{Loaded component 1 into '/#{container}' container node as '/talker'}, talker)
     assert_match(%r{Loaded component 2 into .* as '/listener'}, listener)
@@ -298,17 +299,50 @@ class TestProcesses < Minitest::Test
     system('ros2', 'daemon', 'start', %i[out err] => File::NULL)
   end
 
-  # Runs <tt>ros2 component</tt>, retrying while the CLI has not discovered the container yet.
-  def ros2_component(*args)
+  # Runs <tt>ros2 component</tt>, retrying while the CLI has not discovered
+  # the container yet. The CLI waits for a service response without a time
+  # limit, and the container may drop that response (see
+  # let_server_match_client): such a call is stopped and repeated. A +load+
+  # whose response was lost may still have loaded the component (+node+), so
+  # the container's list is checked before loading again.
+  def ros2_component(*args, node: nil)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TIMEOUT
     loop do
-      output, status = Open3.capture2e('ros2', 'component', *args)
-      return output if status.success?
+      output, status = ros2_with_time_limit('component', *args)
+      return output if status&.success?
 
-      # The daemon may know the container's name before its services.
-      flunk output unless NOT_DISCOVERED.any? { |text| output.include?(text) }
+      loaded = status ? check_not_discovered(output) : node && already_loaded(args[1], node)
+      return loaded if loaded
+
       flunk output if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       sleep 0.5
+    end
+  end
+
+  # The daemon may know the container's name before its services: other
+  # errors fail the test.
+  def check_not_discovered(output)
+    flunk output unless NOT_DISCOVERED.any? { |text| output.include?(text) }
+    nil
+  end
+
+  # The output of <tt>ros2 component load</tt> for +node+ when +container+
+  # already has it, or nil.
+  def already_loaded(container, node)
+    id = ros2_component('list', container)[/^ *(\d+) +#{Regexp.escape(node)}$/, 1]
+    id && "Loaded component #{id} into '#{container}' container node as '#{node}'"
+  end
+
+  # Runs +ros2+ with +args+; returns its output and exit status, or a nil
+  # status when it was killed after +limit+ seconds.
+  def ros2_with_time_limit(*args, limit: 15)
+    Open3.popen2e('ros2', *args) do |stdin, output, thread|
+      stdin.close
+      reader = Thread.new { output.read }
+      finished = thread.join(limit)
+      Process.kill(:KILL, thread.pid) unless finished
+      status = thread.value
+      [reader.join(5) ? reader.value : '', finished && status]
     end
   end
 
