@@ -6,6 +6,11 @@ zainstaluj ROS 2 Jazzy zgodnie z <https://docs.ros.org/en/jazzy/Installation.htm
 a dalej postępuj od kroku 3. Bazzite (i inne systemy Fedora Atomic):
 sekcja [Bazzite](#bazzite).
 
+Instrukcja działa bez zmian na **x86_64 (amd64)** i **ARM64 (aarch64)**:
+packages.ros.org ma pakiety Jazzy dla obu architektur, a polecenie z kroku 1
+wybiera właściwą przez `dpkg --print-architecture`. CI (`.github/workflows/linux.yml`)
+sprawdza obie architektury (runnery `ubuntu-24.04` i `ubuntu-24.04-arm`).
+
 ## 1. Biblioteki ROS 2 (rclcpp)
 
 ```bash
