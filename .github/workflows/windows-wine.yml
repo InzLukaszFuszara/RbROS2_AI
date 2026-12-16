@@ -79,7 +79,8 @@ jobs:
         run: .github/wine/setup.sh
 
       - name: Ruby
-        run: .github/wine/run.sh 'ruby -e "puts RUBY_DESCRIPTION; abort unless RUBY_PLATFORM.include?(%q(mswin))"'
+        # No % in run.sh command lines: cmd.exe expands %...% in batch files.
+        run: .github/wine/run.sh "ruby -e \"puts RUBY_DESCRIPTION; abort unless RUBY_PLATFORM.include?('mswin')\""
 
       - name: Compile the gem
         run: |
@@ -99,7 +100,7 @@ jobs:
           gem=$(ls rbros2-*.gem)
           .github/wine/run.sh "call gem install --local $gem"
           cd /tmp
-          "$GITHUB_WORKSPACE/.github/wine/run.sh" 'ruby -e "require %q(rbros2); RbROS2.init; n = RbROS2::Node.new(%q(hello)); n.logger.info(%q(ok)); RbROS2.shutdown"'
+          "$GITHUB_WORKSPACE/.github/wine/run.sh" "ruby -e \"require 'rbros2'; RbROS2.init; n = RbROS2::Node.new('hello'); n.logger.info('ok'); RbROS2.shutdown\""
 
       - name: Benchmark
         if: always()
