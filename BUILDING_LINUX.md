@@ -26,13 +26,19 @@ sudo apt-get update
 sudo apt-get install -y ros-jazzy-rclcpp ros-jazzy-rclcpp-action ros-jazzy-rclcpp-lifecycle ros-jazzy-rclcpp-components ros-jazzy-rmw-fastrtps-cpp ros-jazzy-std-msgs
 ```
 
+Do uruchamiania testów (`rake test`, krok 4) i przykładów potrzebne są
+jeszcze interfejsy przykładowe i komponenty C++ z pakietu `composition`:
+
+```bash
+sudo apt-get install -y ros-jazzy-example-interfaces ros-jazzy-composition
+```
+
 Pełna instalacja (`ros-jazzy-ros-base` lub `ros-jazzy-desktop`) też działa.
 Klienci akcji używają `rclcpp_action::GenericClient` z `rclcpp_action`
 28.1.18 lub nowszego; przy starszej instalacji gem kompiluje dołączoną kopię
-`GenericClient` (zalecana jest jednak aktualizacja: `sudo apt-get upgrade`). Przykłady akcji potrzebują `ros-jazzy-example-interfaces`.
+`GenericClient` (zalecana jest jednak aktualizacja: `sudo apt-get upgrade`).
 Od wersji 1.2 gem linkuje też `rclcpp_lifecycle`, a od 1.3 `rclcpp_components`
-(biblioteka `component_manager`); oba są częścią `ros-jazzy-ros-base`. Testy i
-przykład kontenera ładują komponenty C++ z pakietu `ros-jazzy-composition`.
+(biblioteka `component_manager`); oba są częścią `ros-jazzy-ros-base`.
 
 ## 2. Ruby ≥ 3.1 z nagłówkami
 
@@ -40,8 +46,20 @@ przykład kontenera ładują komponenty C++ z pakietu `ros-jazzy-composition`.
 sudo apt-get install -y ruby-full
 ```
 
+Systemowy Ruby instaluje gemy do `/var/lib/gems`, do którego zwykły
+użytkownik nie ma prawa zapisu (`gem install` kończy się błędem
+`Gem::FilePermissionError`), a pakiet `ruby-full` nie zawiera polecenia
+`bundle`. Ustaw więc katalog gemów w katalogu domowym (jednorazowo):
+
+```bash
+echo 'export GEM_HOME="$HOME/.gem"' >> ~/.bashrc
+echo 'export PATH="$GEM_HOME/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+```
+
 Ruby z rbenv/asdf/rvm również jest obsługiwany (nagłówki instalują się razem
-z interpreterem). Sprawdzenie: `ruby -v`.
+z interpreterem, a gemy trafiają do katalogu domowego, więc powyższy krok
+jest zbędny). Sprawdzenie: `ruby -v`.
 
 ## 3. Środowisko ROS 2
 
@@ -73,11 +91,14 @@ bundle exec rake rubocop   # lint
 bundle exec rake rdoc      # dokumentacja w doc/
 ```
 
-`bundle exec rake` uruchamia rubocop, kompilację i testy.
+`bundle exec rake` uruchamia rubocop, kompilację i testy. Kompilacja trwa
+kilka minut; `MAKEFLAGS=-j$(nproc) bundle exec rake compile` używa wszystkich
+rdzeni. Testy wymagają pakietów `ros-jazzy-example-interfaces` i
+`ros-jazzy-composition` (krok 1).
 
 ## 5. Instalacja gema
 
-Z RubyGems:
+Z RubyGems (po opublikowaniu gema):
 
 ```bash
 gem install rbros2
@@ -87,11 +108,11 @@ Albo z lokalnego źródła:
 
 ```bash
 gem build rbros2.gemspec
-gem install ./rbros2-1.0.0.gem
+gem install ./rbros2-*.gem
 ```
 
-Podczas `gem install` rozszerzenie jest kompilowane, więc środowisko ROS 2
-musi być aktywne (krok 3). Instalacja w projekcie przez Bundler:
+Podczas `gem install` rozszerzenie jest kompilowane (kilka minut), więc
+środowisko ROS 2 musi być aktywne (krok 3). Instalacja w projekcie przez Bundler:
 
 ```ruby
 # Gemfile
@@ -140,6 +161,8 @@ też utworzyć graficznie (Kontainer w KDE, DistroShelf w GNOME).
 | --- | --- |
 | `missing ROS 2 library: rclcpp` | nie wykonano `source /opt/ros/jazzy/setup.bash` |
 | `mkmf.rb can't find header files for ruby` | zainstaluj `ruby-dev` / `ruby-full` |
+| `Gem::FilePermissionError` (`/var/lib/gems`) albo `bundle: command not found` | ustaw `GEM_HOME` (krok 2) i wykonaj `gem install bundler` |
+| `package 'example_interfaces' not found` w testach | zainstaluj `ros-jazzy-example-interfaces ros-jazzy-composition` (krok 1) |
 | `rmw implementation not found` przy `RbROS2.init` | zainstaluj `ros-jazzy-rmw-fastrtps-cpp` lub ustaw `RMW_IMPLEMENTATION` |
 | Bazzite: `apt-get: command not found` | polecenia wykonujesz na gospodarzu — najpierw `distrobox enter ros-jazzy` |
 | po aktualizacji ROS błąd ładowania `rbros2.so` | przebuduj: `bundle exec rake clobber compile` lub `gem pristine rbros2` |
