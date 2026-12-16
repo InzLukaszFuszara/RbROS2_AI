@@ -67,6 +67,13 @@ Każdy scenariusz:
 Zmienne środowiskowe: `TUTORIAL_TIMEOUT` (sekundy na jedno polecenie,
 domyślnie 60), `TUTORIAL_FIRST_DOMAIN_ID` (przesunięcie numerów domen).
 
+Na Windowsie (Ruby mswin, zob. [BUILDING_WINDOWS.md](../BUILDING_WINDOWS.md))
+polecenia wykonuje Git Bash (`TUTORIAL_BASH`, domyślnie
+`C:/Program Files/Git/bin/bash.exe`), a procesy w tle kończy `taskkill /T /F`.
+Windows nie wyśle Ctrl-C do innej grupy procesów, więc scenariusze naciskające
+Ctrl-C mają tag `@ctrl_c` i są tam pomijane:
+`bundle exec cucumber --tags "not @ctrl_c"` (tak uruchamia je CI Windows).
+
 ### Kroki dostępne w plikach `.feature`
 
 Każdy krok ma wersję polską (`# language: pl`) i angielską; tabela podaje

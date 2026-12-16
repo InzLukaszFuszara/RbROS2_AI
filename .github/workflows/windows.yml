@@ -1,5 +1,6 @@
 # Checks BUILDING_WINDOWS.md: the ROS 2 Jazzy binaries for Windows with pixi,
-# Ruby mswin and MSVC, then the gem's compile, tests and installation.
+# Ruby mswin and MSVC, then the gem's compile, tests, tutorials (Cucumber)
+# and installation.
 name: Windows
 
 on:
@@ -12,6 +13,9 @@ on:
       - lib/**
       - test/**
       - rbros2.gemspec
+      - tutorials/**
+      - cucumber.yml
+      - Gemfile
 
 jobs:
   build:
@@ -90,6 +94,21 @@ jobs:
           call C:\pixi_ws\env.bat
           ruby .github/workflows/run_tests.rb
 
+      - name: Tutorials (Cucumber)
+        if: always()
+        shell: cmd
+        timeout-minutes: 45
+        env:
+          TUTORIAL_BASH: C:\Program Files\Git\bin\bash.exe
+        run: |
+          call C:\pixi_ws\env.bat
+          where ros2
+          rem Scenarios that press Ctrl-C (@ctrl_c) need POSIX signals.
+          call bundle exec cucumber --tags "not @ctrl_c" --format pretty --out C:\pixi_ws\cucumber.log
+          set status=%errorlevel%
+          ruby -e "puts File.readlines('C:/pixi_ws/cucumber.log').last(12)"
+          exit /b %status%
+
       - name: Install the gem and check it
         if: always()
         shell: cmd
@@ -129,11 +148,11 @@ jobs:
             Write-Output "::warning title=mkmf.log (last check)::$text"
           }
           # Annotations are cut at about 4 KB: report error lines in chunks.
-          foreach ($log in 'compile.log', 'test.log', 'install.log', 'benchmark.log') {
+          foreach ($log in 'compile.log', 'test.log', 'cucumber.log', 'install.log', 'benchmark.log') {
             $path = "C:\pixi_ws\$log"
             if (-not (Test-Path $path)) { continue }
             $lines = Get-Content $path
-            $hits = Select-String -Path $path -Pattern 'error C|error LNK|fatal error|Failure:|Error:|runs, |rake aborted|segmentation|terminate' -Context 1,12 |
+            $hits = Select-String -Path $path -Pattern 'error C|error LNK|fatal error|Failure:|Error:|runs, |rake aborted|segmentation|terminate|not printed|failed:' -Context 1,12 |
               ForEach-Object { ($_.Context.PreContext + $_.Line + $_.Context.PostContext) -join "`n" }
             $text = (@($hits | Select-Object -First 30) + '-- tail --' + ($lines | Select-Object -Last 15)) -join "`n"
             $text = $text.Replace("`r", '')

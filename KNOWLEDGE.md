@@ -293,7 +293,8 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
   `rbros2.hpp`, flonum). Nie używać `ULL2NUM(adres)` jako klucza WeakMap.
 - Workflow `.github/workflows/windows.yml` wykonuje `BUILDING_WINDOWS.md`
   (binaria Jazzy z `release-jazzy-20260128`, Ruby mswin 3.4, VS 2022), testy
-  plik po pliku (`run_tests.rb`, limit 5 min) i benchmark. W skryptach cmd
+  plik po pliku (`run_tests.rb`, limit 5 min), Cucumber tutoriali (Git Bash,
+  bez scenariuszy `@ctrl_c`) i benchmark. W skryptach cmd
   `bundle` i `gem` (pliki .bat/.cmd) trzeba wołać przez `call`.
 - Na mswin `ruby.h` dołącza pełne `<windows.h>`: makra typu `ERROR` kolidują
   z identyfikatorami ROS; `rbros2.hpp` je usuwa (`#undef`).

@@ -19,6 +19,8 @@ module TutorialEnvironment
   TIMEOUT = Float(ENV.fetch('TUTORIAL_TIMEOUT', 60))
   FIRST_DOMAIN_ID = Integer(ENV.fetch('TUTORIAL_FIRST_DOMAIN_ID', 1))
   DOMAIN_IDS = 100
+  # Git Bash would turn arguments such as /chatter into Windows paths.
+  GIT_BASH = { 'MSYS_NO_PATHCONV' => '1', 'MSYS2_ARG_CONV_EXCL' => '*' }.freeze
 
   @scenarios = 0
 
@@ -33,9 +35,11 @@ module TutorialEnvironment
         'RCUTILS_LOGGING_BUFFERED_STREAM' => '0',
         'PYTHONUNBUFFERED' => '1'
       }
-      env['RUBYLIB'] = [File.join(ROOT, 'lib'), ENV.fetch('RUBYLIB', nil)].compact.join(':') unless installed_gem?
-      env
+      env['RUBYLIB'] = rubylib unless installed_gem?
+      Gem.win_platform? ? env.merge(GIT_BASH) : env
     end
+
+    def rubylib = [File.join(ROOT, 'lib'), ENV.fetch('RUBYLIB', nil)].compact.join(File::PATH_SEPARATOR)
 
     def installed_gem?
       ENV['RBROS2_TUTORIALS_INSTALLED_GEM'] == '1'
