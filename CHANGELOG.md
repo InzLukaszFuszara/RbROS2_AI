@@ -20,8 +20,7 @@ release: [ROADMAP.md](ROADMAP.md).
 - GitHub Actions workflow `.github/workflows/pages.yml` publishing the
   tutorials website on GitHub Pages (https://inzlukaszfuszara.github.io/RbROS2_AI/).
 - The tutorial Cucumber tests run on Windows too (Git Bash; scenarios that
-  press Ctrl-C are tagged `@ctrl_c` and skipped there) and in the Windows
-  workflow.
+  press Ctrl-C are tagged `@ctrl_c` and skipped there).
 - GitHub Actions workflow `.github/workflows/windows-wine.yml`: the Windows
   version is built and tested on Linux with Wine, MSVC (Visual Studio 2022
   Build Tools via msvc-wine), Ruby mswin 3.4 and 4.0 and the ROS 2 Jazzy
