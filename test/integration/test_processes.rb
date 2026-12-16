@@ -138,6 +138,7 @@ class TestProcesses < Minitest::Test
     client = @node.create_client(AddTwoInts, service)
 
     assert client.wait_for_service(PERIOD)
+    let_server_match_client
     future = client.async_send_request(AddTwoInts::Request.new(a: -5, b: 3))
 
     assert_equal :success, RbROS2.spin_until_future_complete(@node, future, PERIOD)
@@ -161,6 +162,7 @@ class TestProcesses < Minitest::Test
     client = RbROS2::Action.create_client(@node, Fibonacci, action)
 
     assert client.wait_for_action_server(PERIOD)
+    let_server_match_client
     goal = client.async_send_goal(Fibonacci::Goal.new(order: 3))
 
     assert_equal :success, RbROS2.spin_until_future_complete(@node, goal, PERIOD)
@@ -215,6 +217,8 @@ class TestProcesses < Minitest::Test
     parameters = RbROS2::SyncParametersClient.new(@node, remote)
 
     assert parameters.wait_for_service(PERIOD)
+    let_server_match_client
+
     assert_equal 'Hi', parameters.get_parameter('greeting')
     assert parameters.set_parameters([RbROS2::Parameter.new('greeting', 'Hello')]).first.successful
     refute parameters.set_parameters([RbROS2::Parameter.new('greeting', '')]).first.successful
@@ -231,6 +235,16 @@ class TestProcesses < Minitest::Test
   end
 
   private
+
+  # wait_for_service only says that this client has matched the server. The
+  # server process may not have matched this client's response reader yet:
+  # rmw_fastrtps then waits for it only for max_blocking_time (100 ms) and
+  # drops the response ("client will not receive response"); the likely
+  # cause of requests timing out on slow GitHub runners. Gives the server
+  # process time to finish its side of the discovery.
+  def let_server_match_client
+    sleep 1
+  end
 
   def example(script, *args, remap: {}, node_name: nil, parameters: {})
     ros_args = remap.flat_map { |from, to| ['-r', "#{from}:=#{to}"] }
