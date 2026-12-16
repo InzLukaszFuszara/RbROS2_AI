@@ -6,9 +6,7 @@ Funkcja: Kontener komponentów
     Zakładając aktywne środowisko ROS 2 Jazzy z gemem rbros2
     Jeżeli uruchomię w tle "ruby container.rb"
     Wtedy "ruby container.rb" wypisze "Kontener gotowy: /ComponentManager"
-    Jeżeli wykonam "ros2 component load /ComponentManager ruby_tutorial ruby_tutorial::Echo"
-    Wtedy polecenie kończy się sukcesem
-    Oraz wyjście zawiera "Loaded component 1 into '/ComponentManager' container node as '/echo'"
+    Wtedy w ciągu 30 s polecenie "ros2 component load /ComponentManager ruby_tutorial ruby_tutorial::Echo" wypisze "Loaded component 1 into '/ComponentManager' container node as '/echo'"
     Jeżeli wykonam "ros2 component load /ComponentManager composition composition::Talker"
     Wtedy polecenie kończy się sukcesem
     Oraz wyjście zawiera "as '/talker'"

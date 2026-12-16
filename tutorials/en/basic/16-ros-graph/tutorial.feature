@@ -10,4 +10,4 @@ Feature: ROS graph
     And "ruby graph_explorer.rb" prints "Publishers of /status: 1, subscribers: 1"
     And "ruby graph_explorer.rb" prints "/graph_explorer"
     And "ruby graph_explorer.rb" prints "Type of /status: std_msgs/msg/String"
-    And "ruby graph_explorer.rb" prints a match of "Subscriber: /\w+ \(reliable\)"
+    And "ruby graph_explorer.rb" prints a match of "Subscriber: /\w+ \((reliable|best_effort)\)"

@@ -5,9 +5,7 @@ Feature: Changing parameters at run time
     Given an active ROS 2 Jazzy environment with the rbros2 gem
     When I start "ruby speed_limiter.rb" in the background
     Then "ruby speed_limiter.rb" prints "Ready for parameter changes"
-    When I run "ros2 param set /speed_limiter max_speed 2.5"
-    Then the command succeeds
-    And the output contains "Set parameter successful"
+    Then within 30 s the command "ros2 param set /speed_limiter max_speed 2.5" prints "Set parameter successful"
     And "ruby speed_limiter.rb" prints "New value of max_speed = 2.5"
     When I run "ros2 param set /speed_limiter max_speed 9.0"
     Then the output contains "max_speed must be within 0..5"

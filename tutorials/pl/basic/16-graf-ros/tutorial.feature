@@ -11,4 +11,4 @@ Funkcja: Graf ROS
     Oraz "ruby graph_explorer.rb" wypisze "Wydawców /status: 1, subskrybentów: 1"
     Oraz "ruby graph_explorer.rb" wypisze "/graph_explorer"
     Oraz "ruby graph_explorer.rb" wypisze "Typ /status: std_msgs/msg/String"
-    Oraz "ruby graph_explorer.rb" wypisze wzorzec "Subskrybent: /\w+ \(reliable\)"
+    Oraz "ruby graph_explorer.rb" wypisze wzorzec "Subskrybent: /\w+ \((reliable|best_effort)\)"

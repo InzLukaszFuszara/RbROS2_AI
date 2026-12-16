@@ -11,6 +11,7 @@ Feature: Shutting down cleanly
     And the output contains "Cleaning up: canceling the timer"
     And the output contains "Done, ok? = false"
 
+  @ctrl_c
   Scenario: Ctrl-C interrupts the loop and the ensure block cleans up
     Given an active ROS 2 Jazzy environment with the rbros2 gem
     When I start "ruby graceful.rb" in the background

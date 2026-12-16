@@ -69,6 +69,14 @@ Each scenario:
 Environment variables: `TUTORIAL_TIMEOUT` (seconds per command, default 60),
 `TUTORIAL_FIRST_DOMAIN_ID` (offset of the domain numbers).
 
+On Windows (Ruby mswin, see [BUILDING_WINDOWS.md](../BUILDING_WINDOWS.md))
+the commands run in Git Bash (`TUTORIAL_BASH`, default
+`C:/Program Files/Git/bin/bash.exe`) and background processes are ended with
+`taskkill /T /F`. Windows cannot send Ctrl-C to another process group, so
+scenarios that press Ctrl-C are tagged `@ctrl_c` and skipped there:
+`bundle exec cucumber --tags "not @ctrl_c"` (the Windows CI workflow runs
+this).
+
 ### Steps available in `.feature` files
 
 Every step has an English and a Polish (`# language: pl`) wording; the

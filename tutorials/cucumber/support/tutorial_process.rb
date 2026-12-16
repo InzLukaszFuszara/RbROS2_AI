@@ -5,8 +5,16 @@ require 'open3'
 # A command typed by the tutorial reader, run by bash in its own process
 # group (Ctrl-C reaches the whole group, as in a terminal). Output (stdout and
 # stderr together) is collected by a reader thread.
+#
+# On Windows the command runs in Git Bash (TUTORIAL_BASH, by default
+# C:/Program Files/Git/bin/bash.exe). Windows has no SIGINT for another
+# process group, so scenarios that press Ctrl-C are tagged @ctrl_c and skipped
+# there; processes are stopped by ending their process tree.
 class TutorialProcess
   POLL = 0.05
+  WINDOWS = Gem.win_platform?
+  BASH = WINDOWS ? ENV.fetch('TUTORIAL_BASH', 'C:/Program Files/Git/bin/bash.exe') : 'bash'
+  GROUP = WINDOWS ? { new_pgroup: true } : { pgroup: true }
 
   attr_reader :command
 
@@ -21,7 +29,7 @@ class TutorialProcess
     @command = command
     @mutex = Mutex.new
     @output = +''
-    stdin, out, @thread = Open3.popen2e(env, 'bash', '-c', command, chdir: directory, pgroup: true)
+    stdin, out, @thread = Open3.popen2e(env, BASH, '-c', command, chdir: directory, **GROUP)
     stdin.close
     @reader = Thread.new { out.each_line { |line| @mutex.synchronize { @output << line } } }
   end
@@ -88,9 +96,16 @@ class TutorialProcess
   private
 
   def signal(name)
+    return kill_tree if WINDOWS
+
     Process.kill(name, -pid)
   rescue Errno::ESRCH
     nil
+  end
+
+  # Windows: ends the shell and every process it started.
+  def kill_tree
+    system('taskkill', '/T', '/F', '/PID', pid.to_s, %i[out err] => File::NULL)
   end
 
   def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)

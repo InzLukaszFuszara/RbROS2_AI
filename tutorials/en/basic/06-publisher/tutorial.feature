@@ -1,6 +1,7 @@
 Feature: Publisher (talker)
   The reader publishes messages on the chatter topic and receives them with the ros2 tool.
 
+  @ctrl_c
   Scenario: ros2 topic echo receives a message from talker.rb
     Given an active ROS 2 Jazzy environment with the rbros2 gem
     When I start "ruby talker.rb" in the background

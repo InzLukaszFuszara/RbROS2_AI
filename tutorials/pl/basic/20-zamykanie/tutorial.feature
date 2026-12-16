@@ -12,6 +12,7 @@ Funkcja: Poprawne zamykanie programu
     Oraz wyjście zawiera "Sprzątam: anuluję timer"
     Oraz wyjście zawiera "Koniec, ok? = false"
 
+  @ctrl_c
   Scenariusz: Ctrl-C przerywa pętlę, a blok ensure sprząta
     Zakładając aktywne środowisko ROS 2 Jazzy z gemem rbros2
     Jeżeli uruchomię w tle "ruby graceful.rb"

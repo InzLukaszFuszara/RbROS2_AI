@@ -2,6 +2,7 @@
 Funkcja: Wydawca (talker)
   Czytelnik publikuje wiadomości na temacie chatter i odbiera je narzędziem ros2.
 
+  @ctrl_c
   Scenariusz: ros2 topic echo odbiera wiadomość z talker.rb
     Zakładając aktywne środowisko ROS 2 Jazzy z gemem rbros2
     Jeżeli uruchomię w tle "ruby talker.rb"
