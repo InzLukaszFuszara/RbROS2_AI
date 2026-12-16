@@ -301,12 +301,10 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
   `WINEDLLOVERRIDES`), micromamba kładzie pakiety noarch Pythona do
   `lib/pythonX.Y/site-packages` (setup.sh kopiuje je do `Lib\site-packages`),
   a w poleceniach `run.sh` nie wolno używać `%` (cmd rozwija `%...%`). Bez
-  Cucumbera tutoriali (brak Git Bash pod Wine).
-- Workflow `.github/workflows/windows.yml` (uruchamiany ręcznie) wykonuje
-  `BUILDING_WINDOWS.md` na prawdziwym Windowsie: testy plik po pliku
-  (`run_tests.rb`, limit 5 min), Cucumber tutoriali (Git Bash, bez scenariuszy
-  `@ctrl_c`) i benchmark. W skryptach cmd `bundle` i `gem` (pliki .bat/.cmd)
-  trzeba wołać przez `call`.
+  Cucumbera tutoriali (brak Git Bash pod Wine). W skryptach cmd `bundle` i
+  `gem` (pliki .bat/.cmd) trzeba wołać przez `call`.
+- Decyzja właściciela: CI nie używa runnerów Windows (dawny `windows.yml`
+  usunięty); wersję Windows testuje tylko Wine.
 - Na mswin `ruby.h` dołącza pełne `<windows.h>`: makra typu `ERROR` kolidują
   z identyfikatorami ROS; `rbros2.hpp` je usuwa (`#undef`).
 - MSVC kompiluje z `/EHs` (nie `/EHsc`): `longjmp` Ruby (`rb_raise`) rozwija

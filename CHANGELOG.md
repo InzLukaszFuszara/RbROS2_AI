@@ -10,7 +10,7 @@ release: [ROADMAP.md](ROADMAP.md).
 ### Added
 
 - `rake benchmark`; `examples/benchmark.rb` also measures a 64 KiB message
-  and an action goal + result round trip, and runs in the Windows workflow.
+  and an action goal + result round trip, and runs in the Windows (Wine) workflow.
 - Tutorials in `tutorials/` in English (`tutorials/en/`) and Polish
   (`tutorials/pl/`): 20 basic, 10 intermediate and 5 expert tutorials with
   runnable scripts, a bilingual React + Bootstrap website (`tutorials/site/`)
@@ -25,8 +25,8 @@ release: [ROADMAP.md](ROADMAP.md).
 - GitHub Actions workflow `.github/workflows/windows-wine.yml`: the Windows
   version is built and tested on Linux with Wine, MSVC (Visual Studio 2022
   Build Tools via msvc-wine), Ruby mswin 3.4 and 4.0 and the ROS 2 Jazzy
-  binaries for Windows. The Windows runner workflow (`windows.yml`) is now
-  started by hand only.
+  binaries for Windows. It replaces the Windows runner workflow
+  (`windows.yml`, removed), so CI no longer runs the tutorials on Windows.
 
 ### Changed
 
