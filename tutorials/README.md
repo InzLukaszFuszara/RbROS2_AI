@@ -69,7 +69,7 @@ Each scenario:
 Environment variables: `TUTORIAL_TIMEOUT` (seconds per command, default 60),
 `TUTORIAL_FIRST_DOMAIN_ID` (offset of the domain numbers).
 
-On Windows (Ruby mswin, see [BUILDING_WINDOWS.md](../BUILDING_WINDOWS.md))
+On Windows (Ruby mswin, see [BUILDING_WINE.md](../BUILDING_WINE.md))
 the commands run in Git Bash (`TUTORIAL_BASH`, default
 `C:/Program Files/Git/bin/bash.exe`) and background processes are ended with
 `taskkill /T /F`. Windows cannot send Ctrl-C to another process group, so

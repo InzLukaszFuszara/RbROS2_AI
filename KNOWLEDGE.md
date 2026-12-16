@@ -288,7 +288,7 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
   bundled). `GC.stress` na Ruby 3.3 wywraca sam interpreter (błąd
   `vm_track_constant_cache` przy samym `require`), więc testy pamięci z
   `GC.stress` rób na Ruby 3.4+.
-- Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`.
+- Budowa: `BUILDING_LINUX.md`, `BUILDING_WINE.md` (wersja Windows budowana na Linuksie przez Wine + MSVC).
 - Windows (MSVC) wymaga, by każda biblioteka, której symbole rozszerzenie
   używa bezpośrednio, była na liście `have_library` w `extconf.rb` (linker
   MSVC nie szuka ich w zależnościach innych DLL). Na Linuksie sprawdza to
@@ -303,7 +303,7 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
   na Ubuntu: Wine (WineHQ stable), MSVC z msvc-wine (`vsdownload.py --major 17`,
   w cache), Ruby mswin 3.4 i 4.0, zależności z `pixi.toml` ros2/ros2 instalowane
   przez `micromamba create --platform win-64` i binaria Jazzy
-  (`release-jazzy-20260128`); prefiks Wine ma układ z `BUILDING_WINDOWS.md`
+  (`release-jazzy-20260128`); prefiks Wine ma układ z `BUILDING_WINE.md`
   (`.github/wine/setup.sh`, polecenia przez `.github/wine/run.sh`). Pułapki:
   Ruby mswin wymaga natywnego `ucrtbase.dll` (z Windows SDK,
   `WINEDLLOVERRIDES`), micromamba kładzie pakiety noarch Pythona do

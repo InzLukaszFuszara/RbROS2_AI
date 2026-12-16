@@ -135,8 +135,8 @@ bundle exec cucumber                              # tutorial tests
 
 ## Build and installation
 
-- Linux: [BUILDING_LINUX.md](BUILDING_LINUX.md)
-- Windows: [BUILDING_WINDOWS.md](BUILDING_WINDOWS.md)
+- Linux (Ubuntu 24.04, Bazzite), including the tutorial Cucumber tests: [BUILDING_LINUX.md](BUILDING_LINUX.md)
+- Windows version (Ruby mswin + MSVC), built and tested on Linux with Wine: [BUILDING_WINE.md](BUILDING_WINE.md)
 
 - API coverage and milestones: [ROADMAP.md](ROADMAP.md)
 - Project rules: [KNOWLEDGE.md](KNOWLEDGE.md)

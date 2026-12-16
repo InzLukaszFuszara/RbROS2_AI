@@ -1,6 +1,6 @@
 # The Windows version of the gem, built and tested on Linux: MSVC (Visual
 # Studio 2022 Build Tools from msvc-wine), Ruby mswin and the ROS 2 Jazzy
-# binaries for Windows, all run by Wine. Mirrors BUILDING_WINDOWS.md.
+# binaries for Windows, all run by Wine. Mirrors BUILDING_WINE.md.
 name: Windows (Wine)
 
 on:
@@ -10,7 +10,7 @@ on:
       - .github/workflows/windows-wine.yml
       - .github/workflows/run_tests.rb
       - .github/wine/**
-      - BUILDING_WINDOWS.md
+      - BUILDING_WINE.md
       - ext/**
       - lib/**
       - test/**
@@ -26,7 +26,7 @@ jobs:
       matrix:
         ruby: ['3.4.13', '4.0.10']
     env:
-      # BUILDING_WINDOWS.md, step 2: the last Jazzy release with Windows binaries.
+      # BUILDING_WINE.md, step 5: the last Jazzy release with Windows binaries.
       ROS_RELEASE: release-jazzy-20260128
       RUBY_VERSION: ${{ matrix.ruby }}
       MSVC_DIR: /opt/msvc

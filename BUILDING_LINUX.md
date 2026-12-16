@@ -97,6 +97,33 @@ kilka minut; `MAKEFLAGS=-j$(nproc) bundle exec rake compile` używa wszystkich
 rdzeni. Testy wymagają pakietów `ros-jazzy-example-interfaces` i
 `ros-jazzy-composition` (krok 1).
 
+### Tutoriale (testy Cucumber)
+
+Każdy tutorial z katalogu `tutorials/` ma test akceptacyjny
+`tutorial.feature`, który wykonuje te same polecenia co czytelnik
+(`ruby talker.rb`, `ros2 topic echo ...`). Testy potrzebują polecenia `ros2`
+i węzłów przykładowych, więc zamiast samych bibliotek z kroku 1 zainstaluj:
+
+```bash
+sudo apt-get install -y ros-jazzy-ros-base ros-jazzy-example-interfaces ros-jazzy-composition
+```
+
+Po kompilacji (wyżej), w aktywnym środowisku ROS 2 (krok 3):
+
+```bash
+bundle exec cucumber                 # wszystkie tutoriale, PL i EN (ok. 3,5 min)
+bundle exec cucumber tutorials/pl    # tylko wersja polska
+bundle exec cucumber tutorials/pl/basic/06-wydawca/tutorial.feature
+bundle exec rake tutorials           # kompilacja + wszystkie tutoriale
+```
+
+Scenariusze ładują gem z `lib/` repozytorium; z
+`RBROS2_TUTORIALS_INSTALLED_GEM=1` używają gemu zainstalowanego w kroku 5.
+Każdy scenariusz dostaje własny `ROS_DOMAIN_ID` i
+`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, więc nie przeszkadza mu inny ruch
+ROS 2 w sieci. Szczegóły i zmienne (`TUTORIAL_TIMEOUT`): `tutorials/README.pl.md`.
+Workflow `.github/workflows/linux.yml` uruchamia te testy na Ruby 3.2, 3.4 i 4.0.
+
 ## 5. Instalacja gema
 
 Z RubyGems (po opublikowaniu gema):
@@ -131,7 +158,7 @@ ruby -e 'require "rbros2"; RbROS2.init; n = RbROS2::Node.new("hello"); n.logger.
 Bazzite to niemodyfikowalny system oparty na Fedora Atomic, a ROS 2 Jazzy ma
 pakiety binarne tylko dla Ubuntu 24.04. Zamiast instalować ROS w systemie,
 uruchom Ubuntu 24.04 w kontenerze [Distrobox](https://docs.bazzite.gg/Installing_and_Managing_Software/Distrobox/)
-(preinstalowany w Bazzite) i wykonaj w nim kroki 1–6 z tej instrukcji.
+(preinstalowany w Bazzite) i wykonaj w nim kroki 1–6 z tej instrukcji (także testy Cucumber tutoriali).
 
 ```bash
 distrobox create --name ros-jazzy --image docker.io/library/ubuntu:24.04 --home ~/distrobox/ros-jazzy
@@ -163,6 +190,7 @@ też utworzyć graficznie (Kontainer w KDE, DistroShelf w GNOME).
 | `missing ROS 2 library: rclcpp` | nie wykonano `source /opt/ros/jazzy/setup.bash` |
 | `mkmf.rb can't find header files for ruby` | zainstaluj `ruby-dev` / `ruby-full` |
 | `Gem::FilePermissionError` (`/var/lib/gems`) albo `bundle: command not found` | ustaw `GEM_HOME` (krok 2) i wykonaj `gem install bundler` |
+| Cucumber: `ros2: command not found` | zainstaluj `ros-jazzy-ros-base` (sekcja „Tutoriale” w kroku 4) i wykonaj `source /opt/ros/jazzy/setup.bash` |
 | `package 'example_interfaces' not found` w testach | zainstaluj `ros-jazzy-example-interfaces ros-jazzy-composition` (krok 1) |
 | `rmw implementation not found` przy `RbROS2.init` | zainstaluj `ros-jazzy-rmw-fastrtps-cpp` lub ustaw `RMW_IMPLEMENTATION` |
 | Bazzite: `apt-get: command not found` | polecenia wykonujesz na gospodarzu — najpierw `distrobox enter ros-jazzy` |
