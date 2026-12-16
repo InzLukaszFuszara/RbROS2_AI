@@ -210,6 +210,40 @@ auto without_gvl(F && f, rb_unblock_function_t * ubf, void * ubf_arg) -> decltyp
   return call.result;
 }
 
+// Runs f without the GVL for a short call that may wait for Ruby callbacks
+// run by other Ruby threads (e.g. Context::shutdown waiting for the rclcpp
+// signal handler thread, which waits for a Ruby worker running on_shutdown
+// callbacks). rb_thread_call_without_gvl2 skips f when an interrupt is
+// pending: f then runs with the GVL held. Use in guard().
+template<class F>
+auto release_gvl(F && f) -> decltype(f())
+{
+  using R = decltype(f());
+  struct Call
+  {
+    F * f;
+    R result{};
+    bool ran = false;
+    std::exception_ptr error;
+  } call{&f, {}, false, {}};
+  rb_thread_call_without_gvl2(
+    [](void * data) -> void * {
+      auto * c = static_cast<Call *>(data);
+      c->ran = true;
+      bool previous = gvl_released;
+      gvl_released = true;
+      try {
+        c->result = (*c->f)();
+      } catch (...) {
+        c->error = std::current_exception();
+      }
+      gvl_released = previous;
+      return nullptr;
+    }, &call, [](void *) {}, nullptr);
+  if (call.error) {std::rethrow_exception(call.error);}
+  return call.ran ? call.result : f();
+}
+
 // A Ruby Proc kept alive (GC-marked) for as long as C++ holds it.
 class Callback
 {

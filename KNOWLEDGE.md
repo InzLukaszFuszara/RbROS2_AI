@@ -44,18 +44,35 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   `RubyError` i jest ponownie zgłaszany w Ruby przez `guard`.
 - Callback wywołany z wątku spoza Ruby (wątki `MultiThreadedExecutor`,
   obsługa sygnałów, `EventsExecutor` z osobnym wątkiem timerów) trafia do
-  kolejki wątku Ruby „RbROS2 dispatcher” i czeka na wykonanie. Błąd takiego
+  kolejki wątków Ruby „RbROS2 worker N” i czeka na wykonanie. Każdy wątek
+  roboczy wykonuje jeden callback naraz; gdy wszystkie są zajęte, wątek
+  „RbROS2 dispatcher” tworzy kolejny (pula rośnie do największej liczby
+  jednocześnie czekających wątków `rclcpp`). Dzięki temu callbacki z różnych
+  grup (lub z grupy `:reentrant`) działają współbieżnie jak zwykłe wątki Ruby
+  (przeplatane przez GVL), a callback Ruby może czekać na wynik innego
+  callbacku Ruby w tym samym procesie. Dispatcher wykonuje po kolei zadania
+  asynchroniczne (`post_to_ruby`). Błąd takiego
   callbacku (oraz każdego callbacku w `MultiThreadedExecutor#spin`, gdzie
   `rclcpp` łączy własne wątki) nie może zwijać ramek C++: jest zapisywany,
   wszystkie kręcące się executory (`SpinScope`) dostają `cancel`, a metoda
   `spin*` zgłasza go ponownie (`raise_callback_error`). Kod Ruby nigdy nie
-  działa równolegle (GVL). Po zniszczeniu VM (`ruby_vm_at_exit`) callbacki są
+  działa równolegle (GVL), ale callbacki mogą się przeplatać. Po zniszczeniu VM (`ruby_vm_at_exit`) callbacki są
   pomijane. Pomijane są też callbacki wywołane przez destruktory w funkcjach
   zwalniania `TypedData` (`FreeScope` ustawia `freeing`; np. `~Node` wyłącza
   czas ROS i woła callbacki skoku czasu): przy wyjściu Ruby zwalnia wszystkie
   obiekty poza GC (`rb_during_gc()` jest fałszywe), a procy mogą być już
   zwolnione. Każda nowa funkcja `dfree` niszcząca obiekty `rclcpp` musi
   tworzyć `FreeScope`.
+- Zamykanie (`callback.cpp`, `context.cpp`): `RbROS2.shutdown` i
+  `Context#shutdown` działają bez GVL (`release_gvl`), bo inny wątek (obsługa
+  sygnałów `rclcpp`) może trzymać `init_mutex_` kontekstu, czekając na wątek
+  roboczy Ruby z callbackiem `on_shutdown`. Przy Ctrl-C wątek sygnałów
+  `rclcpp` zamyka konteksty równolegle z wyjątkiem `Interrupt` w Ruby; procedura
+  końcowa (`rb_set_end_proc`, przed zabiciem wątków Ruby) czeka na rozpoczęte
+  zamknięcia (`shutdown` unieważnionego kontekstu czeka na mutex), a przy
+  nieobsłużonym `SignalException` sama zamyka konteksty z
+  `shutdown_on_signal`. Ważnych kontekstów poza tym nie zamyka: procedury
+  `at_exit` (np. Minitest) mogą ich jeszcze używać.
 - Wiadomości: typy ładowane w czasie działania (`Message.load`) przez
   `rclcpp::get_typesupport_library` + `rosidl_typesupport_introspection_cpp`;
   publikacja/subskrypcja przez `GenericPublisher`/`GenericSubscription` w
@@ -135,7 +152,7 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   Callbacki Ruby dostają tablice (`[goal_id, goal]`), warstwa Ruby zamienia je
   na klasy `Message`. Uwaga: `GenericClient` wywołuje callback feedbacku pod
   własnym mutexem; przy `MultiThreadedExecutor` callback działa w wątku
-  dispatchera, więc wywołanie z niego metod tego samego klienta (np.
+  roboczym Ruby, więc wywołanie z niego metod tego samego klienta (np.
   `async_cancel_goal`) zakleszczy się — w executorze jednowątkowym działa.
   Serwer i klienci są `Waitable` (`to_waitable` w `lowlevel.cpp` przyjmuje też
   je); wynik `take_data` to nieprzezroczysty `Action::WaitableData`.

@@ -194,7 +194,8 @@ module RbROS2
     # (<tt>rclcpp_components::ComponentManagerIsolated<ExecutorT></tt>).
     # +executor_class+ is one of the RbROS2::Executors classes; the executor
     # given to ::new only spins the manager itself. Components implemented in
-    # Ruby run their callbacks in the Ruby dispatcher thread, one at a time.
+    # Ruby run their callbacks in Ruby worker threads (see
+    # Executors::MultiThreadedExecutor).
     class ComponentManagerIsolated < ComponentManager
       # Executor classes and the C++ executors they stand for.
       EXECUTOR_KINDS = {

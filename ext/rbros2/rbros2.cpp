@@ -112,7 +112,7 @@ VALUE m_shutdown(VALUE, VALUE context, VALUE reason)
 {
   auto ctx = NIL_P(context) ? nullptr : Wrap<rclcpp::Context>::ptr(context);
   auto why = to_str(reason);
-  return to_rb(guard([&] {return rclcpp::shutdown(ctx, why);}));
+  return to_rb(guard([&] {return release_gvl([&] {return rclcpp::shutdown(ctx, why);});}));
 }
 
 VALUE m_ok(VALUE, VALUE context)

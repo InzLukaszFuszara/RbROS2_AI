@@ -97,7 +97,7 @@ VALUE ctx_shutdown(VALUE self, VALUE reason)
 {
   auto & ctx = Ctx::ref(self);
   auto why = to_str(reason);
-  return to_rb(guard([&] {return ctx.shutdown(why);}));
+  return to_rb(guard([&] {return release_gvl([&] {return ctx.shutdown(why);});}));
 }
 
 VALUE ctx_sleep_for(VALUE self, VALUE duration)
@@ -170,10 +170,33 @@ VALUE m_on_shutdown(VALUE, VALUE context, VALUE callback)
   return callback;
 }
 
+// At exit, waits for context shutdowns started by other threads: on Ctrl-C
+// the rclcpp signal handler thread shuts the contexts down and waits for a
+// Ruby worker to run the on_shutdown callbacks, which would be dropped once
+// Ruby kills its threads. Context::shutdown on an invalidated context takes
+// its init mutex (released when the other shutdown ends) and returns. When
+// the program ends because of an unhandled signal exception (Interrupt) and
+// the rclcpp signal handlers are installed, contexts with shutdown_on_signal
+// are shut down here if the signal handler thread has not done it yet.
+// Valid contexts are left alone otherwise: at_exit handlers (e.g. Minitest)
+// may still use them.
+void wait_for_shutdowns_at_exit(VALUE)
+{
+  VALUE error = rb_gv_get("$!");
+  bool signaled = rb_obj_is_kind_of(error, rb_eSignal) && rclcpp::signal_handlers_installed();
+  auto contexts = guard([] {return rclcpp::get_contexts();});
+  for (const auto & ctx : contexts) {
+    if (ctx->is_valid() && !(signaled && ctx->get_init_options().shutdown_on_signal)) {continue;}
+    guard([&] {release_gvl([&] {return ctx->shutdown("signal handler");});});
+  }
+}
+
 }  // namespace
 
 void init_context()
 {
+  rb_set_end_proc(wait_for_shutdowns_at_exit, Qnil);
+
   VALUE io = IO::define("InitOptions");
   rb_define_method(io, "initialize", RUBY_METHOD_FUNC(io_initialize), 0);
   rb_define_method(io, "auto_initialize_logging?", RUBY_METHOD_FUNC(io_auto_initialize_logging_p), 0);

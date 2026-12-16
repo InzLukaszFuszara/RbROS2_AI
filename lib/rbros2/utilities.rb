@@ -64,7 +64,8 @@ module RbROS2
 
     # Calls the block when +context+ (global default when +nil+) shuts down;
     # returns the block (<tt>rclcpp::on_shutdown</tt>). Callbacks requested
-    # by rclcpp threads (e.g. the signal handler) run on a Ruby dispatcher thread.
+    # by rclcpp threads (e.g. the signal handler on Ctrl-C) run on a Ruby
+    # worker thread; the process waits for them before it exits.
     def on_shutdown(context = nil, &callback)
       raise ArgumentError, 'block required' unless callback
 
