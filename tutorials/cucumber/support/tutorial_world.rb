@@ -18,7 +18,7 @@ class TutorialWorld
 
   # What the ros2 command line prints when it has not discovered a running
   # node (or component container) yet.
-  NOT_DISCOVERED = ['Node not found', 'Unable to find container node'].freeze
+  NOT_DISCOVERED = ['Node not found', 'Unable to find container node', 'NodeNameNonExistentError'].freeze
 
   def run(command, timeout: TutorialEnvironment::TIMEOUT)
     note_ros2(command)

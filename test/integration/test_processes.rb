@@ -13,6 +13,8 @@ class TestProcesses < Minitest::Test
   Fibonacci = RbROS2::ActionDefinition.load('example_interfaces/action/Fibonacci')
   TIMEOUT = 30
   PERIOD = RbROS2::Duration.new(TIMEOUT)
+  # What the ros2 command line prints while it has not fully discovered a node.
+  NOT_DISCOVERED = ['Unable to find container node', 'NodeNameNonExistentError'].freeze
 
   # Child process with its combined output collected by a reader thread.
   class Child
@@ -292,7 +294,8 @@ class TestProcesses < Minitest::Test
       output, status = Open3.capture2e('ros2', 'component', *args)
       return output if status.success?
 
-      flunk output unless output.include?('Unable to find container node')
+      # The daemon may know the container's name before its services.
+      flunk output unless NOT_DISCOVERED.any? { |text| output.include?(text) }
       flunk output if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       sleep 0.5
     end
