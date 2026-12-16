@@ -17,6 +17,8 @@ release: [ROADMAP.md](ROADMAP.md).
   and Cucumber acceptance tests (`tutorials/*/*/*/tutorial.feature`,
   `bundle exec cucumber` or `rake tutorials`) that run the same commands as
   the reader against ROS 2 Jazzy. Not part of the gem package.
+- GitHub Actions workflow `.github/workflows/pages.yml` publishing the
+  tutorials website on GitHub Pages (https://inzlukaszfuszara.github.io/RbROS2_AI/).
 
 ### Changed
 

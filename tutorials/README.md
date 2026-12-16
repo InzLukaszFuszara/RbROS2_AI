@@ -20,6 +20,10 @@ Each tutorial is an `NN-name/` directory with:
 
 ## Website
 
+Published at <https://inzlukaszfuszara.github.io/RbROS2_AI/> by the GitHub Actions workflow
+`.github/workflows/pages.yml` on every push to `main` that changes
+`tutorials/` (pull requests only build it).
+
 The website (React + Bootstrap, Vite) in `tutorials/site/` reads the tutorial
 files straight from their directories, so it shows exactly the code that is
 tested. The PL/EN switch in the menu leads to the same page in the other
