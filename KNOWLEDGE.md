@@ -311,8 +311,10 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
   a w poleceniach `run.sh` nie wolno używać `%` (cmd rozwija `%...%`). Bez
   Cucumbera tutoriali (brak Git Bash pod Wine). W skryptach cmd `bundle` i
   `gem` (pliki .bat/.cmd) trzeba wołać przez `call`.
-- Decyzja właściciela: CI nie używa runnerów Windows (dawny `windows.yml`
-  usunięty); wersję Windows testuje tylko Wine.
+- Decyzja właściciela: przy pushu wersję Windows testuje tylko Wine
+  (`windows-wine.yml`). Runner Windows (`windows.yml`: binaria ROS, Ruby
+  mswin z cache.ruby-lang.org, domyślnie 4.0.10, testy, Cucumber, benchmark)
+  uruchamia się wyłącznie ręcznie (`workflow_dispatch`, pole `ruby`).
 - Na mswin `ruby.h` dołącza pełne `<windows.h>`: makra typu `ERROR` kolidują
   z identyfikatorami ROS; `rbros2.hpp` je usuwa (`#undef`).
 - MSVC kompiluje z `/EHs` (nie `/EHsc`): `longjmp` Ruby (`rb_raise`) rozwija

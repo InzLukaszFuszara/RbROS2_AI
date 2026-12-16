@@ -27,8 +27,9 @@ release: [ROADMAP.md](ROADMAP.md).
 - GitHub Actions workflow `.github/workflows/windows-wine.yml`: the Windows
   version is built and tested on Linux with Wine, MSVC (Visual Studio 2022
   Build Tools via msvc-wine), Ruby mswin 3.4 and 4.0 and the ROS 2 Jazzy
-  binaries for Windows. It replaces the Windows runner workflow
-  (`windows.yml`, removed), so CI no longer runs the tutorials on Windows.
+  binaries for Windows. The Windows runner workflow (`windows.yml`) runs
+  only by hand (`workflow_dispatch`, official Ruby mswin, 4.0.10 by default)
+  and is the only one that runs the tutorials on Windows.
 
 ### Changed
 
