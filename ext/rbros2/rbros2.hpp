@@ -29,11 +29,35 @@ extern VALUE mNodeMethods;
 // RbROS2::Lifecycle (lifecycle.cpp).
 extern VALUE mLifecycle;
 
+// True while the current thread runs a TypedData free function. Destructors
+// run there (e.g. ~Node calling time jump callbacks) must not call Ruby: when
+// Ruby exits, objects are freed outside the GC (rb_during_gc() is false) and
+// the procs may already be gone.
+inline thread_local bool freeing = false;
+
+// Marks the current thread as freeing Ruby objects for its lifetime.
+class FreeScope
+{
+public:
+  FreeScope()
+  : previous_(freeing) {freeing = true;}
+  ~FreeScope() {freeing = previous_;}
+  FreeScope(const FreeScope &) = delete;
+  FreeScope & operator=(const FreeScope &) = delete;
+
+private:
+  bool previous_;
+};
+
 // Holds a std::shared_ptr<T> inside a Ruby TypedData object.
 template<class T>
 struct Wrap
 {
-  static void dfree(void * p) {delete static_cast<std::shared_ptr<T> *>(p);}
+  static void dfree(void * p)
+  {
+    FreeScope scope;
+    delete static_cast<std::shared_ptr<T> *>(p);
+  }
   static size_t dsize(const void *) {return sizeof(std::shared_ptr<T>);}
 
   inline static VALUE klass = Qnil;

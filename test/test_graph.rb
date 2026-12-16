@@ -53,13 +53,25 @@ class TestGraph < Minitest::Test
     assert_includes @node.get_client_names_and_types_by_node(name, '/graph').keys, '/graph/list'
   end
 
+  # The node gets its own context: rmw_fastrtps shares one graph guard
+  # condition per context, so the GraphListener of a context notifies only
+  # the first of its nodes with live graph events (left over by other tests).
   def test_graph_event
-    event = @node.graph_event
-    @node.create_publisher(STRING, 'event', 10)
-    @node.wait_for_graph_change(event, LONG)
+    init_options = RbROS2::InitOptions.new
+    init_options.auto_initialize_logging = false
+    context = RbROS2::Context.new
+    context.init([], init_options)
+    options = RbROS2::NodeOptions.new
+    options.context = context
+    node = RbROS2::Node.new(name, '/graph', options: options)
+    event = node.graph_event
+    node.create_publisher(STRING, 'event', 10)
+    node.wait_for_graph_change(event, LONG)
 
     assert event.check_and_clear
     refute_predicate event, :check?
     refute RbROS2::Event.new.set
+  ensure
+    RbROS2.shutdown(context)
   end
 end

@@ -5,6 +5,20 @@ All notable changes to the `rbros2` gem. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). API coverage per
 release: [ROADMAP.md](ROADMAP.md).
 
+## [1.3.1] - 2026-12-15
+
+### Fixed
+
+- Crash when Ruby exits with live nodes (segmentation fault or
+  `terminate called after throwing an instance of 'rbros2::RubyError'`):
+  Ruby frees all objects at exit outside the GC, and `~Node` disabling the
+  ROS time override called Ruby time jump callbacks whose procs may already
+  be freed. Callbacks fired by destructors while Ruby frees objects are now
+  skipped, at exit as during GC.
+- Flaky `TestGraph#test_graph_event`: `rmw_fastrtps` shares one graph guard
+  condition per context, so a context's `GraphListener` notifies only the
+  first of its nodes with live graph events; the test uses its own context.
+
 ## [1.3.0] - 2026-12-15 — Components
 
 Public API of `rclcpp_components` (ROS 2 Jazzy): every row of the 1.3.0
@@ -244,6 +258,7 @@ Versioning: breaking changes only in a new major version.
 - `init` / `shutdown`, `Context`, `InitOptions`, `NodeOptions`, `Node`,
   `Logger`, `Duration`, `Time`, `Clock`.
 
+[1.3.1]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.0.0...v1.1.0

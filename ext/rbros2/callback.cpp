@@ -211,8 +211,10 @@ Callback::~Callback()
 void Callback::run(VALUE (* invoke)(VALUE), void * data) const
 {
   if (!ruby_alive) {return;}
-  // A callback fired by a destructor run in the GC (e.g. a time jump callback
-  // when a node is freed) cannot run Ruby code: skip it.
+  // A callback fired by a destructor run while Ruby frees objects (e.g. a
+  // time jump callback when a node is freed by the GC or at exit) cannot run
+  // Ruby code: skip it.
+  if (freeing) {return;}
   if (ruby_native_thread_p() && !gvl_released && rb_during_gc()) {return;}
   Run r{invoke, data, 0};
   if (!ruby_native_thread_p()) {
