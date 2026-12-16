@@ -9,7 +9,10 @@ ok. 10 minut z MSVC w cache), korzystając ze skryptów z `.github/wine/`, któr
 używa też ta instrukcja.
 
 Instrukcja dla **Ubuntu 24.04 (Noble)**; **Bazzite**: sekcja [Bazzite](#bazzite).
-Gem nie jest budowany ani testowany przez CI na prawdziwym Windowsie.
+Na prawdziwym Windowsie (runner `windows-2022`, bez Wine, z testami Cucumber)
+gem sprawdza workflow `.github/workflows/windows.yml`, uruchamiany tylko
+ręcznie (Actions → Windows → Run workflow, pole `ruby` z wersją Ruby mswin,
+domyślnie 4.0.10).
 
 ## Ważne: wszystko kompiluje MSVC
 

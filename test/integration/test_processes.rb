@@ -13,6 +13,8 @@ class TestProcesses < Minitest::Test
   Fibonacci = RbROS2::ActionDefinition.load('example_interfaces/action/Fibonacci')
   TIMEOUT = 30
   PERIOD = RbROS2::Duration.new(TIMEOUT)
+  # One attempt of until_answered.
+  ATTEMPT = RbROS2::Duration.new(5)
   # What the ros2 command line prints while it has not fully discovered a node.
   NOT_DISCOVERED = ['Unable to find container node', 'NodeNameNonExistentError'].freeze
 
@@ -140,10 +142,8 @@ class TestProcesses < Minitest::Test
     client = @node.create_client(AddTwoInts, service)
 
     assert client.wait_for_service(PERIOD)
-    let_server_match_client
-    future = client.async_send_request(AddTwoInts::Request.new(a: -5, b: 3))
+    future = until_answered { client.async_send_request(AddTwoInts::Request.new(a: -5, b: 3)) }
 
-    assert_equal :success, RbROS2.spin_until_future_complete(@node, future, PERIOD)
     assert_equal(-2, future.get.sum)
   end
 
@@ -164,10 +164,7 @@ class TestProcesses < Minitest::Test
     client = RbROS2::Action.create_client(@node, Fibonacci, action)
 
     assert client.wait_for_action_server(PERIOD)
-    let_server_match_client
-    goal = client.async_send_goal(Fibonacci::Goal.new(order: 3))
-
-    assert_equal :success, RbROS2.spin_until_future_complete(@node, goal, PERIOD)
+    goal = until_answered { client.async_send_goal(Fibonacci::Goal.new(order: 3)) }
     result = client.async_get_result(goal.get)
 
     assert_equal :success, RbROS2.spin_until_future_complete(@node, result, PERIOD)
@@ -241,11 +238,25 @@ class TestProcesses < Minitest::Test
   # wait_for_service only says that this client has matched the server. The
   # server process may not have matched this client's response reader yet:
   # rmw_fastrtps then waits for it only for max_blocking_time (100 ms) and
-  # drops the response ("client will not receive response"); the likely
-  # cause of requests timing out on slow GitHub runners. Gives the server
-  # process time to finish its side of the discovery.
+  # drops the response ("client will not receive response"). On slow GitHub
+  # runners the server's side of the discovery can lag by seconds (a lost
+  # discovery message is resent after the heartbeat period), so a fixed
+  # pause is not enough.
   def let_server_match_client
     sleep 1
+  end
+
+  # Sends the request made by the block again until it is answered (see
+  # let_server_match_client); returns the completed future.
+  def until_answered
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TIMEOUT
+    loop do
+      future = yield
+      status = RbROS2.spin_until_future_complete(@node, future, ATTEMPT)
+      return future if status == :success
+      raise Minitest::Assertion, "no answer in #{TIMEOUT} s (#{status})" if
+        Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    end
   end
 
   def example(script, *args, remap: {}, node_name: nil, parameters: {})
