@@ -1,7 +1,7 @@
 # Checks BUILDING_LINUX.md on Ubuntu 24.04 with ROS 2 Jazzy from
 # packages.ros.org: the gem's compile, tests, tutorials (Cucumber) and
 # installation, on the oldest supported Ruby, the previous stable and
-# Ruby 4.0.
+# Ruby 4.0, on x86_64 and ARM64 (aarch64).
 name: Linux
 
 on:
@@ -40,13 +40,14 @@ concurrency:
 
 jobs:
   build:
-    name: Ruby ${{ matrix.ruby }}
-    runs-on: ubuntu-24.04
+    name: Ruby ${{ matrix.ruby }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         ruby: ['3.2', '3.4', '4.0']
+        arch: [x86_64, arm64]
     defaults:
       run:
         # Every step sources the ROS 2 environment first.
@@ -75,6 +76,7 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           ruby -v
+          uname -m
           bundle exec rake compile
 
       - name: Tests
