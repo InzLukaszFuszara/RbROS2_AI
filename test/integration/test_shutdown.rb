@@ -9,6 +9,12 @@ require 'timeout'
 class TestShutdown < Minitest::Test
   LIB = File.expand_path('../../lib', __dir__)
 
+  # Windows has no SIGINT for one process: Ruby's Process.kill(:INT) there
+  # sends Ctrl-C to the whole console, which also stops the test runner.
+  def setup
+    skip 'Ctrl-C cannot be sent to a single process on Windows' if Gem.win_platform?
+  end
+
   PROLOGUE = <<~RUBY
     $stdout.sync = true
     require 'rbros2'

@@ -106,7 +106,7 @@ jobs:
           rem Scenarios that press Ctrl-C (@ctrl_c) need POSIX signals.
           call bundle exec cucumber --tags "not @ctrl_c" --format pretty --out C:\pixi_ws\cucumber.log
           set status=%errorlevel%
-          ruby -e "puts File.readlines('C:/pixi_ws/cucumber.log').last(12)"
+          type C:\pixi_ws\cucumber.log
           exit /b %status%
 
       - name: Install the gem and check it

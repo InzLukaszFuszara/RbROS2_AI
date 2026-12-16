@@ -20,7 +20,9 @@ module TutorialEnvironment
   FIRST_DOMAIN_ID = Integer(ENV.fetch('TUTORIAL_FIRST_DOMAIN_ID', 1))
   DOMAIN_IDS = 100
   # Git Bash would turn arguments such as /chatter into Windows paths.
-  GIT_BASH = { 'MSYS_NO_PATHCONV' => '1', 'MSYS2_ARG_CONV_EXCL' => '*' }.freeze
+  # UTF-8 locale and Python I/O so Polish text survives command lines and pipes.
+  GIT_BASH = { 'MSYS_NO_PATHCONV' => '1', 'MSYS2_ARG_CONV_EXCL' => '*', 'LANG' => 'C.UTF-8',
+               'LC_ALL' => 'C.UTF-8', 'PYTHONUTF8' => '1', 'PYTHONIOENCODING' => 'utf-8' }.freeze
 
   @scenarios = 0
 
