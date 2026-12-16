@@ -82,6 +82,16 @@ jobs:
             "@call C:\pixi_ws\ros2-windows\local_setup.bat"
           ) | Out-File -Encoding ascii C:\pixi_ws\env.bat
 
+      - name: Compiler check
+        shell: cmd
+        run: |
+          call C:\pixi_ws\env.bat
+          where cl link ruby
+          cl 2>&1 | findstr Version
+          ruby -rrbconfig -e "puts RbConfig::CONFIG.values_at('CC', 'CFLAGS', 'LDFLAGS', 'MSC_VER', 'RUNTIME_VERSION').inspect"
+          ruby -rmkmf -e "puts try_link('int main(void){return 0;}')"
+          if exist mkmf.log type mkmf.log
+
       - name: Compile the gem
         shell: cmd
         run: |
