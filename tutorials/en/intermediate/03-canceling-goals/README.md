@@ -46,5 +46,10 @@ ruby cancel_client.rb
 
 The server logs `Goal canceled`.
 
+Your progress values may be shifted: the server sends the first feedback
+right after accepting the goal, while the client registers the feedback
+callback only after it receives the goal response, so the first message is
+sometimes missed.
+
 > You can cancel all goals with `async_cancel_all_goals`, and the goals sent
 > before a given time with `async_cancel_goals_before(stamp)`.

@@ -39,7 +39,7 @@ ruby hello.rb
 You will see the gem version and the context state before and after shutdown:
 
 ```text
-rbros2 1.3.0
+rbros2 1.3.2
 ROS 2 running: true
 After shutdown: false
 ```

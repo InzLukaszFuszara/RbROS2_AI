@@ -47,5 +47,9 @@ ruby cancel_client.rb
 
 Serwer zaloguje `Cel anulowany`.
 
+Wartości postępu mogą się u ciebie przesunąć: serwer wysyła pierwszy
+feedback zaraz po przyjęciu celu, a klient rejestruje callback postępu
+dopiero po odebraniu odpowiedzi na cel, więc pierwszy komunikat bywa pominięty.
+
 > Anulować wszystkie cele możesz metodą `async_cancel_all_goals`, a cele
 > wysłane przed danym czasem - `async_cancel_goals_before(stamp)`.

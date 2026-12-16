@@ -6,13 +6,16 @@ args = RbROS2.init_and_remove_ros_arguments([$PROGRAM_NAME, *ARGV])
 AddTwoInts = RbROS2::ServiceDefinition.load('example_interfaces/srv/AddTwoInts')
 node = RbROS2::Node.new('callback_groups_demo')
 
+service = node.create_service(AddTwoInts, 'add_two_ints') do |request, response|
+  response.sum = request.a + request.b
+end
+
 # Timer and client in separate mutually exclusive groups: the client's
 # response can be handled while the timer callback is still waiting for it.
 timer_group = node.create_callback_group(:mutually_exclusive)
 # With the "one-group" argument the client joins the timer's group - see what happens.
 client_group = args[1] == 'one-group' ? timer_group : node.create_callback_group(:mutually_exclusive)
 client = node.create_client(AddTwoInts, 'add_two_ints', group: client_group)
-abort 'Service add_two_ints not available' unless client.wait_for_service(RbROS2::Duration.new(10))
 
 calls = 0
 timer = node.create_wall_timer(RbROS2::Duration.new(0, 200_000_000), group: timer_group) do
@@ -25,6 +28,6 @@ end
 
 executor = RbROS2::Executors::MultiThreadedExecutor.new
 executor.add_node(node)
-node.logger.info("Executor threads: #{executor.number_of_threads}, service: #{client.service_name}")
+node.logger.info("Executor threads: #{executor.number_of_threads}, service: #{service.service_name}")
 executor.spin
 timer.cancel

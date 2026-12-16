@@ -39,7 +39,7 @@ ruby hello.rb
 Zobaczysz wersję gemu i stan kontekstu przed i po zamknięciu:
 
 ```text
-rbros2 1.3.0
+rbros2 1.3.2
 ROS 2 działa: true
 Po shutdown: false
 ```

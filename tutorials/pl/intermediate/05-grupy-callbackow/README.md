@@ -11,9 +11,7 @@ callbacków na grupy.
 
 ## Kod
 
-Usługę udostępnia serwer z tutorialu
-[Serwer usługi](#/pl/tutorial/basic/09-serwer-uslugi) (skopiowany do tego
-katalogu jako `add_two_ints_server.rb`). Klient wywołuje ją z timera:
+Ten sam węzeł udostępnia usługę `add_two_ints` i wywołuje ją z timera:
 
 <!-- file: sync_call_in_callback.rb -->
 
@@ -28,24 +26,13 @@ katalogu jako `add_two_ints_server.rb`). Klient wywołuje ją z timera:
   może przetworzyć odpowiedź klienta.
 - `future.wait_for(timeout)` zwraca `:ready` albo `:timeout`.
 
-> Kod Ruby i tak wykonuje się w jednym wątku naraz (GVL). Czekanie
-> (`wait_for`, `spin`) zwalnia GVL, a odpowiedź na żądanie bez bloku
-> obsługuje sam `rclcpp`, bez kodu Ruby - dlatego tu wszystko działa.
-> Uwaga: gem wykonuje callbacki Ruby z wątków executora po kolei, w jednym
-> wątku „RbROS2 dispatcher”. Callback Ruby, który czeka na wynik **innego
-> callbacku Ruby** w tym samym procesie (np. na serwer usługi napisany w Ruby
-> w tym samym węźle), może więc czekać do timeoutu niezależnie od grup.
-> Dlatego serwer działa tu w osobnym procesie.
+> Kod Ruby i tak wykonuje się w jednym wątku naraz (GVL), ale czekanie
+> (`wait_for`, `spin`) zwalnia GVL, a gem wykonuje callbacki Ruby z wątków
+> executora w puli wątków Ruby (od wersji 1.3.2). Dzięki temu callback
+> timera może czekać na odpowiedź usługi napisanej w Ruby w tym samym
+> węźle - grupy callbacków działają tak jak w C++.
 
 ## Uruchomienie
-
-W pierwszym terminalu:
-
-```bash
-ruby add_two_ints_server.rb
-```
-
-W drugim:
 
 ```bash
 ruby sync_call_in_callback.rb

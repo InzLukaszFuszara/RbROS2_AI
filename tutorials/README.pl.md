@@ -33,6 +33,8 @@ npm run build   # statyczna strona w tutorials/site/dist (np. dla GitHub Pages)
 
 ## Jak testujemy tutoriale
 
+Tutoriale wymagają `rbros2` w wersji 1.3.2 lub nowszej.
+
 Testy uruchamia Cucumber z katalogu głównego repozytorium, w aktywnym
 środowisku ROS 2 Jazzy z zainstalowanymi pakietami `ros-jazzy-ros-base`,
 `ros-jazzy-example-interfaces` i `ros-jazzy-composition`:

@@ -23,9 +23,9 @@ or the user presses Ctrl-C. In both cases it is worth cleaning up.
   running.
 
 > On Ctrl-C `rclcpp` calls the shutdown callbacks from its own signal
-> handling thread, and the gem hands them over to a Ruby thread. Put
-> important clean-up in `ensure`, which is sure to run before the program
-> ends.
+> handling thread. The gem (since version 1.3.2) waits for them before the
+> program ends, so the callback's message may appear before or after the
+> messages from `rescue` and `ensure`.
 
 ## Running it
 
@@ -54,6 +54,7 @@ ruby graceful.rb
 ```text
 [INFO] [...] [graceful]: Working... (2)
 ^C[INFO] [...] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+Shutdown callback: context shut down
 Got Ctrl-C
 Cleaning up: canceling the timer
 Done, ok? = false

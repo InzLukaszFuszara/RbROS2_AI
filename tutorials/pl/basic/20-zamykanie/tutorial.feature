@@ -19,5 +19,6 @@ Funkcja: Poprawne zamykanie programu
     Jeżeli naciśnę Ctrl-C w "ruby graceful.rb"
     Wtedy "ruby graceful.rb" kończy się sukcesem
     Oraz "ruby graceful.rb" wypisze "Otrzymano Ctrl-C"
+    Oraz "ruby graceful.rb" wypisze "Callback zamykania: kontekst zamknięty"
     Oraz "ruby graceful.rb" wypisze "Sprzątam: anuluję timer"
     Oraz "ruby graceful.rb" wypisze "Koniec, ok? = false"

@@ -18,5 +18,6 @@ Feature: Shutting down cleanly
     When I press Ctrl-C in "ruby graceful.rb"
     Then "ruby graceful.rb" exits successfully
     And "ruby graceful.rb" prints "Got Ctrl-C"
+    And "ruby graceful.rb" prints "Shutdown callback: context shut down"
     And "ruby graceful.rb" prints "Cleaning up: canceling the timer"
     And "ruby graceful.rb" prints "Done, ok? = false"

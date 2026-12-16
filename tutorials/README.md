@@ -34,6 +34,8 @@ npm run build   # static site in tutorials/site/dist (e.g. for GitHub Pages)
 
 ## How the tutorials are tested
 
+The tutorials need `rbros2` 1.3.2 or newer.
+
 Cucumber runs from the repository root, in an active ROS 2 Jazzy environment
 with the packages `ros-jazzy-ros-base`, `ros-jazzy-example-interfaces` and
 `ros-jazzy-composition` installed:

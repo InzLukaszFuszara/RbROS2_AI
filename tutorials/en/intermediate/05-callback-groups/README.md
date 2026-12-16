@@ -10,9 +10,7 @@ solution is a `MultiThreadedExecutor` and splitting the callbacks into groups.
 
 ## Code
 
-The service is provided by the server from the tutorial
-[Service server](#/en/tutorial/basic/09-service-server) (copied into this
-directory as `add_two_ints_server.rb`). The client calls it from a timer:
+The same node provides the `add_two_ints` service and calls it from a timer:
 
 <!-- file: sync_call_in_callback.rb -->
 
@@ -27,24 +25,13 @@ directory as `add_two_ints_server.rb`). The client calls it from a timer:
   thread can process the client's response.
 - `future.wait_for(timeout)` returns `:ready` or `:timeout`.
 
-> Ruby code still runs in one thread at a time (GVL). Waiting (`wait_for`,
-> `spin`) releases the GVL, and the response to a request without a block is
-> handled by `rclcpp` itself, without Ruby code - that is why this works.
-> Note: the gem runs Ruby callbacks from executor threads one after another,
-> in a single "RbROS2 dispatcher" thread. A Ruby callback waiting for the
-> result of **another Ruby callback** in the same process (e.g. a Ruby service
-> server in the same node) may therefore wait until the timeout regardless of
-> the groups. That is why the server runs in a separate process here.
+> Ruby code still runs in one thread at a time (GVL), but waiting
+> (`wait_for`, `spin`) releases the GVL, and the gem runs Ruby callbacks from
+> executor threads in a pool of Ruby threads (since version 1.3.2). So the
+> timer callback can wait for the response of a Ruby service in the same
+> node - callback groups work as in C++.
 
 ## Running it
-
-In the first terminal:
-
-```bash
-ruby add_two_ints_server.rb
-```
-
-In the second:
 
 ```bash
 ruby sync_call_in_callback.rb

@@ -23,9 +23,9 @@ albo użytkownik naciska Ctrl-C. W obu przypadkach warto posprzątać.
   gdy nie jest jeszcze zamknięty.
 
 > Przy Ctrl-C `rclcpp` wywołuje callbacki zamykania z własnego wątku
-> obsługi sygnałów, a gem przekazuje je do wątku Ruby. Ważne sprzątanie
-> umieszczaj więc w `ensure`, które na pewno wykona się przed końcem
-> programu.
+> obsługi sygnałów. Gem (od wersji 1.3.2) czeka na nie przed końcem
+> programu, więc komunikat callbacku może pojawić się przed albo po
+> komunikatach z `rescue` i `ensure`.
 
 ## Uruchomienie
 
@@ -54,6 +54,7 @@ ruby graceful.rb
 ```text
 [INFO] [...] [graceful]: Pracuję... (2)
 ^C[INFO] [...] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+Callback zamykania: kontekst zamknięty
 Otrzymano Ctrl-C
 Sprzątam: anuluję timer
 Koniec, ok? = false

@@ -6,7 +6,7 @@ Feature: Canceling an action goal
     When I start "ruby fibonacci_server.rb" in the background
     And I run "ruby cancel_client.rb"
     Then the command succeeds
-    And the output contains "Progress 3: 3"
+    And the output matches "Progress 3: \d+"
     And the output contains "Cancel request: 1 goal(s) canceling"
     And the output matches "Result \(canceled\): \d+ numbers"
     And "ruby fibonacci_server.rb" prints "Goal canceled"
