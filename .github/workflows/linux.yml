@@ -1,0 +1,100 @@
+# Checks BUILDING_LINUX.md on Ubuntu 24.04 with ROS 2 Jazzy from
+# packages.ros.org: the gem's compile, tests, tutorials (Cucumber) and
+# installation, on the oldest supported Ruby, the previous stable and
+# Ruby 4.0.
+name: Linux
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/linux.yml
+      - BUILDING_LINUX.md
+      - ext/**
+      - lib/**
+      - test/**
+      - examples/**
+      - rbros2.gemspec
+      - tutorials/**
+      - '!tutorials/site/**'
+      - cucumber.yml
+      - Gemfile
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/linux.yml
+      - BUILDING_LINUX.md
+      - ext/**
+      - lib/**
+      - test/**
+      - examples/**
+      - rbros2.gemspec
+      - tutorials/**
+      - '!tutorials/site/**'
+      - cucumber.yml
+      - Gemfile
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.2', '3.4', '4.0']
+    defaults:
+      run:
+        # Every step sources the ROS 2 environment first.
+        shell: bash -e {0}
+    env:
+      MAKEFLAGS: -j4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ROS 2 Jazzy (BUILDING_LINUX.md, step 1)
+        run: |
+          sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \
+            -o /usr/share/keyrings/ros-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu noble main" \
+            | sudo tee /etc/apt/sources.list.d/ros2.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ros-jazzy-ros-base ros-jazzy-example-interfaces ros-jazzy-composition
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Compile the gem
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          ruby -v
+          bundle exec rake compile
+
+      - name: Tests
+        timeout-minutes: 20
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          bundle exec rake test TESTOPTS=-v
+
+      - name: Tutorials (Cucumber)
+        if: always()
+        timeout-minutes: 20
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          bundle exec cucumber
+
+      - name: Install the gem and check it
+        if: always()
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          gem build rbros2.gemspec
+          gem install --local rbros2-*.gem
+          cd /tmp
+          ruby -e 'require "rbros2"; RbROS2.init; n = RbROS2::Node.new("hello"); n.logger.info("ok"); RbROS2.shutdown'
