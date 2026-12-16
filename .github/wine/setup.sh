@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares a Wine prefix laid out like BUILDING_WINDOWS.md, from Linux:
+# Prepares a Wine prefix laid out like a ROS 2 Windows install (BUILDING_WINE.md):
 #   C:\ruby                         Ruby mswin ($RUBY_VERSION)
 #   C:\pixi_ws\.pixi\envs\default   ROS 2 dependencies (pixi.toml of ros2/ros2, win-64)
 #   C:\pixi_ws\ros2-windows         ROS 2 Jazzy binaries ($ROS_ZIP)

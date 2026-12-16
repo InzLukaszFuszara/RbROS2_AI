@@ -36,6 +36,12 @@ release: [ROADMAP.md](ROADMAP.md).
   compiles a bundled copy of `rclcpp_action::GenericClient` (Apache-2.0,
   from the Jazzy branch of rclcpp), so the gem builds against the last ROS 2
   Jazzy binaries for Windows (`rclcpp_action` 28.1.16).
+- `BUILDING_WINDOWS.md` is replaced by `BUILDING_WINE.md`: the Windows
+  version (Ruby mswin, MSVC from Visual Studio 2022 Build Tools via msvc-wine,
+  the ROS 2 Jazzy binaries for Windows) is built and tested on Linux with
+  Wine, on Ubuntu 24.04 and on Bazzite (Distrobox), with the scripts of the
+  `windows-wine.yml` workflow.
+- `BUILDING_LINUX.md` describes running the tutorial Cucumber tests.
 
 ### Fixed
 
@@ -57,9 +63,6 @@ release: [ROADMAP.md](ROADMAP.md).
   with a clear message on RubyInstaller (MinGW) Ruby.
 - Only the include directories of the ROS 2 packages the extension uses are
   added to the compiler command line.
-- `BUILDING_WINDOWS.md` rewritten for the current ROS 2 Jazzy binary setup
-  (pixi) and the official Ruby mswin builds (Visual Studio 2022 17.10+);
-  a GitHub Actions workflow runs it on Windows.
 
 ## [1.3.2] - 2026-12-15
 

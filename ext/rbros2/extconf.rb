@@ -4,7 +4,7 @@ require 'mkmf'
 
 # ROS 2 for Windows is built with MSVC, whose C++ ABI differs from MinGW's.
 if RUBY_PLATFORM.include?('mingw')
-  abort 'RubyInstaller (MinGW) Ruby cannot link against ROS 2 built with MSVC: use Ruby mswin (see BUILDING_WINDOWS.md)'
+  abort 'RubyInstaller (MinGW) Ruby cannot link against ROS 2 built with MSVC: use Ruby mswin (see BUILDING_WINE.md)'
 end
 
 msvc = RbConfig::CONFIG['CC'].to_s.start_with?('cl')
