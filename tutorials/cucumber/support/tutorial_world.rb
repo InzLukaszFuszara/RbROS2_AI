@@ -12,9 +12,24 @@ class TutorialWorld
     @background = {}
   end
 
+  # Seconds a ros2 command line query is repeated while it does not find
+  # the node yet (discovery race, seen on GitHub runners).
+  DISCOVERY_RETRY = 20
+
+  # What the ros2 command line prints when it has not discovered a running
+  # node (or component container) yet.
+  NOT_DISCOVERED = ['Node not found', 'Unable to find container node', 'NodeNameNonExistentError'].freeze
+
   def run(command, timeout: TutorialEnvironment::TIMEOUT)
     note_ros2(command)
-    self.last = TutorialProcess.run(command, directory, env, timeout)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + DISCOVERY_RETRY
+    loop do
+      self.last = TutorialProcess.run(command, directory, env, timeout)
+      break unless node_not_discovered?(command) && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+
+      sleep 1
+    end
+    last
   end
 
   def start(command)
@@ -34,6 +49,10 @@ class TutorialWorld
   end
 
   private
+
+  def node_not_discovered?(command)
+    command.start_with?('ros2 ') && !last.success? && NOT_DISCOVERED.any? { |text| last.output.include?(text) }
+  end
 
   def note_ros2(command)
     self.ros2_used = true if command.include?('ros2 ')

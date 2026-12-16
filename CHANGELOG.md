@@ -21,6 +21,9 @@ release: [ROADMAP.md](ROADMAP.md).
   tutorials website on GitHub Pages (https://inzlukaszfuszara.github.io/RbROS2_AI/).
 - The tutorial Cucumber tests run on Windows too (Git Bash; scenarios that
   press Ctrl-C are tagged `@ctrl_c` and skipped there).
+- GitHub Actions workflow `.github/workflows/linux.yml`: compile, tests,
+  tutorials and installation on Ubuntu 24.04 with ROS 2 Jazzy for Ruby 3.2,
+  3.4 and 4.0. Ruby 4.0 (checked with 4.0.10) needs no changes to the gem.
 - GitHub Actions workflow `.github/workflows/windows-wine.yml`: the Windows
   version is built and tested on Linux with Wine, MSVC (Visual Studio 2022
   Build Tools via msvc-wine), Ruby mswin 3.4 and 4.0 and the ROS 2 Jazzy
