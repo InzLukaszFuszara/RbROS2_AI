@@ -62,7 +62,7 @@ class TestComponentsComponentManagerIsolated < Minitest::Test
     spin_until { !received.empty? && ticks.size >= 2 }
 
     assert_match(/Hello World/, received.pop)
-    assert_equal 'RbROS2 dispatcher', ticks.pop.name
+    assert_match(/\ARbROS2 worker \d+\z/, ticks.pop.name)
     timer.cancel
 
     assert_predicate unload_node(@executor, @manager, ruby.unique_id), :success

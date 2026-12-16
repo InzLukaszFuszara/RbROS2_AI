@@ -408,6 +408,7 @@ bool exiting = false;
 // component threads still run, and class_loader is being torn down).
 void manager_free(void * p)
 {
+  FreeScope scope;
   auto * node = static_cast<std::shared_ptr<rclcpp::Node> *>(p);
   auto * hooks = dynamic_cast<ManagerHooks *>(node->get());
   if (hooks && hooks->isolated()) {

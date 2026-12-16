@@ -173,7 +173,7 @@ module RbROS2
 
   # Base class of waitables implemented in Ruby (<tt>rclcpp::Waitable</tt>).
   # The waitable is ready after #trigger; subclasses override #take_data and
-  # #execute, which run on the waiting (or dispatcher) thread.
+  # #execute, which run on the waiting (or a Ruby worker) thread.
   #
   # Native methods: +trigger+, +number_of_ready_guard_conditions+.
   class Waitable

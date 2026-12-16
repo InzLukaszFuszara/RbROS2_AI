@@ -51,6 +51,50 @@ class TestExecutor < Minitest::Test
     assert_raises(ArgumentError) { executor.spin }
   end
 
+  # A Ruby callback waiting for another Ruby callback of the same process:
+  # the service callback runs in another Ruby thread while the timer waits.
+  def test_multi_threaded_callback_waits_for_ruby_service
+    srv = RbROS2::ServiceDefinition.load('example_interfaces/srv/AddTwoInts')
+    executor = RbROS2::Executors::MultiThreadedExecutor.new(nil, 4)
+    service_name = "#{name}_add"
+    @node.create_service(srv, service_name, group: @node.create_callback_group(:mutually_exclusive)) do |rq, rs|
+      rs.sum = rq.a + rq.b
+    end
+    client = @node.create_client(srv, service_name, group: @node.create_callback_group(:mutually_exclusive))
+    results = []
+    @node.create_wall_timer(SHORT, group: @node.create_callback_group(:mutually_exclusive)) do
+      future = client.async_send_request(srv::Request.new(a: results.size, b: 10))
+      results << (future.wait_for(LONG) == :ready ? future.get.sum : :timeout)
+      executor.cancel if results.size == 3
+    end
+    executor.add_node(@node)
+    executor.spin
+
+    assert_equal [10, 11, 12], results
+  end
+
+  # Callbacks of a reentrant group run concurrently, each in its own thread.
+  def test_multi_threaded_reentrant_callbacks_run_concurrently
+    executor = RbROS2::Executors::MultiThreadedExecutor.new(nil, 4)
+    group = @node.create_callback_group(:reentrant)
+    mutex = Mutex.new
+    active = 0
+    max_active = 0
+    calls = 0
+    @node.create_wall_timer(SHORT, group: group) do
+      mutex.synchronize { max_active = [max_active, active += 1].max }
+      sleep 0.2
+      mutex.synchronize do
+        active -= 1
+        executor.cancel if (calls += 1) >= 6
+      end
+    end
+    executor.add_node(@node)
+    executor.spin
+
+    assert_operator max_active, :>=, 2
+  end
+
   def test_spin_variants
     executor = RbROS2::Executors::SingleThreadedExecutor.new
     ticks = 0
