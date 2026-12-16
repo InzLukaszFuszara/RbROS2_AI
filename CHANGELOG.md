@@ -48,6 +48,10 @@ release: [ROADMAP.md](ROADMAP.md).
 
 - Tutorial tests (Cucumber) on Windows with Ruby 4.0: the Gemfile adds
   `win32ole` there (no longer a default gem; `sys-uname` loads it).
+- Integration tests and `examples/add_two_ints_client.rb` send a service
+  request (or action goal) again when it is not answered in 5 s: a server in
+  another process may not have discovered the client yet and rmw_fastrtps
+  then drops the response (requests timed out on GitHub runners).
 - Windows: the Ruby objects of wait set entities, lifecycle nodes, managed
   entities and component managers were not found from C++ (native addresses
   were Bignums, `long` is 32-bit there); the `ros2` CLI integration tests no
