@@ -11,7 +11,6 @@ Dir['test/**/test_*.rb'].each do |file|
   $stdout.flush
   pid = Process.spawn(RbConfig.ruby, '-Ilib', '-Itest', file, '-v')
   deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + LIMIT
-  nil
   until (status = Process.wait2(pid, Process::WNOHANG)&.last)
     if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       Process.kill(:KILL, pid)

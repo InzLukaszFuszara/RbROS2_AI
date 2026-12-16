@@ -25,7 +25,6 @@ namespace generic_client = rbros2::compat;
 namespace generic_client = ::rclcpp_action;
 #endif
 
-
 // Runtime type support of an action type (pkg/action/Name): the action type
 // support handle and the introspection types of its messages.
 struct ActionType

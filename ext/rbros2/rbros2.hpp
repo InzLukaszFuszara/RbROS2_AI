@@ -181,7 +181,7 @@ auto without_gvl(F && f, rb_unblock_function_t * ubf, void * ubf_arg) -> decltyp
         auto * c = static_cast<Call *>(data);
         c->started = true;
         bool previous = gvl_released;
-      gvl_released = true;
+        gvl_released = true;
         try {
           c->result = (*c->f)();
         } catch (...) {

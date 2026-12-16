@@ -135,3 +135,6 @@ major version. The last renames happened in 0.9.0 (see
 - Documentation (`*.md`, rdoc comments' generated output): CC BY-SA 4.0 —
   [LICENSE-CC-BY-SA-4.0](LICENSE-CC-BY-SA-4.0).
 - ROS 2 / `rclcpp` is a separate work licensed under Apache-2.0 (compatible with GPL-3.0).
+- `ext/rbros2/generic_client_compat.{hpp,cpp}` are a copy of `rclcpp_action` sources
+  (Copyright 2025 Sony Group Corporation) under Apache-2.0 —
+  [LICENSE-APACHE-2.0](LICENSE-APACHE-2.0).
