@@ -20,12 +20,17 @@ class TestProcesses < Minitest::Test
 
   # Child process with its combined output collected by a reader thread.
   class Child
+    # Children not stopped yet; killed if the watchdog ends this process.
+    RUNNING = {}.compare_by_identity
+    TestWatchdog.on_abort { RUNNING.each_key(&:kill) }
+
     attr_reader :pid
 
     def initialize(*command)
       @stdin, @output, @thread = Open3.popen2e(child_env, RbConfig.ruby, *command, chdir: ROOT)
       @stdin.close
       @pid = @thread.pid
+      RUNNING[self] = true
       @lines = Queue.new
       @log = +''
       @reader = Thread.new { @output.each_line { |l| (@log << l) && (@lines << l) } }
@@ -53,6 +58,7 @@ class TestProcesses < Minitest::Test
     end
 
     def stop
+      RUNNING.delete(self)
       return unless @thread.alive?
 
       # Windows has no SIGINT for a single child process.
@@ -60,6 +66,12 @@ class TestProcesses < Minitest::Test
       Process.kill(:KILL, @pid) unless @thread.join(5)
       @thread.join
       @reader.join(1)
+    end
+
+    def kill
+      Process.kill(:KILL, @pid)
+    rescue SystemCallError
+      nil
     end
 
     def output
@@ -218,9 +230,11 @@ class TestProcesses < Minitest::Test
     assert parameters.wait_for_service(PERIOD)
     let_server_match_client
 
-    assert_equal 'Hi', parameters.get_parameter('greeting')
-    assert parameters.set_parameters([RbROS2::Parameter.new('greeting', 'Hello')]).first.successful
-    refute parameters.set_parameters([RbROS2::Parameter.new('greeting', '')]).first.successful
+    assert_equal 'Hi', until_returned { parameters.get_parameters(['greeting'], ATTEMPT) }.first.value
+    assert until_returned { parameters.set_parameters([RbROS2::Parameter.new('greeting', 'Hello')], ATTEMPT) }
+      .first.successful
+    refute until_returned { parameters.set_parameters([RbROS2::Parameter.new('greeting', '')], ATTEMPT) }
+      .first.successful
     child.expect(/greeting: Hello/)
   end
 
@@ -256,6 +270,20 @@ class TestProcesses < Minitest::Test
       return future if status == :success
       raise Minitest::Assertion, "no answer in #{TIMEOUT} s (#{status})" if
         Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    end
+  end
+
+  # Calls the SyncParametersClient method in the block (limited to ATTEMPT)
+  # again until it returns a result: the response may be lost (see
+  # let_server_match_client), and without a time limit the call would wait
+  # for it forever.
+  def until_returned
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TIMEOUT
+    loop do
+      result = yield
+      return result unless result.empty?
+
+      flunk "no answer in #{TIMEOUT} s" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
     end
   end
 

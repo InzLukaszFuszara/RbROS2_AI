@@ -2,6 +2,7 @@
 
 require 'minitest/autorun'
 require 'rbros2'
+require_relative 'watchdog'
 
 # Initializes the global context once for the whole test run.
 RbROS2.init unless RbROS2.ok?
