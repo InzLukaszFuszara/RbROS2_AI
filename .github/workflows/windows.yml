@@ -73,12 +73,14 @@ jobs:
       - name: Environment script
         shell: pwsh
         run: |
+          # pixi first: its shell hook sets PATH to a fixed value, which would
+          # drop the MSVC directories added by vcvarsall.bat before it.
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           cd C:\pixi_ws
           pixi shell-hook -s cmd | Out-File -Encoding ascii C:\pixi_ws\pixi_env.bat
           @(
-            "@call `"$vs\VC\Auxiliary\Build\vcvarsall.bat`" x64",
             "@call C:\pixi_ws\pixi_env.bat",
+            "@call `"$vs\VC\Auxiliary\Build\vcvarsall.bat`" x64",
             "@call C:\pixi_ws\ros2-windows\local_setup.bat"
           ) | Out-File -Encoding ascii C:\pixi_ws\env.bat
 
