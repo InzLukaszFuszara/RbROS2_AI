@@ -1,0 +1,27 @@
+{
+  "name": "rbros2-tutorials",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Tutoriale gemu rbros2 (React + Bootstrap)",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.9",
+    "highlight.js": "^11.11.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.7",
+    "rehype-highlight": "^7.0.2",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  }
+}

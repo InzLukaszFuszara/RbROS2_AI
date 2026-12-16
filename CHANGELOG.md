@@ -5,6 +5,17 @@ All notable changes to the `rbros2` gem. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). API coverage per
 release: [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+### Added
+
+- Tutorials in `tutorials/` in English (`tutorials/en/`) and Polish
+  (`tutorials/pl/`): 20 basic, 10 intermediate and 5 expert tutorials with
+  runnable scripts, a bilingual React + Bootstrap website (`tutorials/site/`)
+  and Cucumber acceptance tests (`tutorials/*/*/*/tutorial.feature`,
+  `bundle exec cucumber` or `rake tutorials`) that run the same commands as
+  the reader against ROS 2 Jazzy. Not part of the gem package.
+
 ## [1.3.2] - 2026-12-15
 
 ### Fixed

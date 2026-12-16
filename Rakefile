@@ -21,3 +21,8 @@ end
 RuboCop::RakeTask.new
 
 task default: %i[rubocop test]
+
+desc 'Run the tutorial acceptance tests (Cucumber, needs ROS 2 Jazzy)'
+task tutorials: :compile do
+  sh 'bundle exec cucumber'
+end
