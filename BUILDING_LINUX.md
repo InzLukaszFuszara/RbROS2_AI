@@ -59,7 +59,8 @@ source ~/.bashrc
 
 Ruby z rbenv/asdf/rvm również jest obsługiwany (nagłówki instalują się razem
 z interpreterem, a gemy trafiają do katalogu domowego, więc powyższy krok
-jest zbędny). Sprawdzenie: `ruby -v`.
+jest zbędny). Sprawdzenie: `ruby -v`. Gem jest testowany (workflow
+`.github/workflows/linux.yml`) na Ruby 3.2, 3.4 i 4.0.
 
 ## 3. Środowisko ROS 2
 

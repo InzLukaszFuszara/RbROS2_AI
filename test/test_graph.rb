@@ -69,8 +69,14 @@ class TestGraph < Minitest::Test
     node.wait_for_graph_change(event, LONG)
 
     assert event.check_and_clear
-    refute_predicate event, :check?
-    refute RbROS2::Event.new.set
+    # Later graph changes (the node's other entities being discovered) may
+    # set the graph event again at any time, so clearing is checked on an
+    # event nothing else sets.
+    other = RbROS2::Event.new
+
+    refute other.set
+    assert other.check_and_clear
+    refute_predicate other, :check?
   ensure
     RbROS2.shutdown(context)
   end

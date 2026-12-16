@@ -22,6 +22,9 @@ release: [ROADMAP.md](ROADMAP.md).
 - The tutorial Cucumber tests run on Windows too (Git Bash; scenarios that
   press Ctrl-C are tagged `@ctrl_c` and skipped there) and in the Windows
   workflow.
+- GitHub Actions workflow `.github/workflows/linux.yml`: compile, tests,
+  tutorials and installation on Ubuntu 24.04 with ROS 2 Jazzy for Ruby 3.2,
+  3.4 and 4.0. Ruby 4.0 (checked with 4.0.10) needs no changes to the gem.
 
 ### Changed
 

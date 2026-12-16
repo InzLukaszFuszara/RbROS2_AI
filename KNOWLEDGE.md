@@ -280,6 +280,14 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
 ## Środowisko
 
 - Wymagane: ROS 2 Jazzy (`/opt/ros/jazzy` lub `AMENT_PREFIX_PATH`), Ruby ≥ 3.1.
+- Sprawdzone wersje Ruby: 3.2, 3.4 i 4.0 (4.0.10: kompilacja bez
+  ostrzeżeń, wszystkie testy i scenariusze Cucumber, także z
+  `--enable-frozen-string-literal`). Workflow `.github/workflows/linux.yml`
+  testuje 3.2, 3.4 i 4.0. Gem nie używa API usuniętych w Ruby 4.0 (Ractor,
+  `rb_path_check`, `ObjectSpace._id2ref`, gemy przeniesione z default do
+  bundled). `GC.stress` na Ruby 3.3 wywraca sam interpreter (błąd
+  `vm_track_constant_cache` przy samym `require`), więc testy pamięci z
+  `GC.stress` rób na Ruby 3.4+.
 - Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`.
 - Windows (MSVC) wymaga, by każda biblioteka, której symbole rozszerzenie
   używa bezpośrednio, była na liście `have_library` w `extconf.rb` (linker
