@@ -99,6 +99,8 @@ jobs:
         run: |
           call C:\pixi_ws\env.bat
           rem bundle and gem are batch files: without call cmd would not return.
+          rem ffi (needed by cucumber) builds against libffi of the pixi environment.
+          call bundle config set --local build.ffi --with-opt-dir=C:/pixi_ws/.pixi/envs/default/Library || exit /b 1
           call bundle install || exit /b 1
           call bundle exec rake compile > C:\pixi_ws\compile.log 2>&1 || exit /b 1
 
@@ -130,7 +132,8 @@ jobs:
         run: |
           call C:\pixi_ws\env.bat
           call gem build rbros2.gemspec || exit /b 1
-          for %%f in (rbros2-*.gem) do call gem install --local %%f > C:\pixi_ws\install.log 2>&1 || exit /b 1
+          for %%f in (rbros2-*.gem) do call gem install --local %%f > C:\pixi_ws\install.log 2>&1
+          if errorlevel 1 (type C:\pixi_ws\install.log & exit /b 1)
           cd /d C:\
           ruby -e "require 'rbros2'; RbROS2.init; n = RbROS2::Node.new('hello'); n.logger.info('ok'); RbROS2.shutdown" || exit /b 1
 
@@ -153,7 +156,8 @@ jobs:
             Where-Object { $_.Name -match 'statistic|tracetools|^rmw\.|rcl_interfaces__rosidl_typesupport_cpp|introspection_cpp' } |
             ForEach-Object Name
           Write-Output "::warning title=ROS libraries::$($libs -join ', ')"
-          Get-ChildItem tmp -Recurse -Filter mkmf.log -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object {
+          Get-ChildItem tmp, C:\ruby\lib\ruby\gems -Recurse -Filter mkmf.log -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'rbros2' } | Select-Object -First 1 | ForEach-Object {
             $text = Get-Content $_.FullName -Raw
             $last = $text.LastIndexOf('have_library:')
             if ($last -ge 0) { $text = $text.Substring($last) }
