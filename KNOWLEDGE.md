@@ -148,7 +148,13 @@ Gem `rbros2` to bindingi Ruby do ROS 2 C++ API `rclcpp`
   podklasa `ServerGoalHandleBase` (jak `ServerGoalHandle<ActionT>`, destruktor
   anuluje cel bez stanu końcowego — w Ruby przy GC). Klienci: `Client` i
   `GenericClient` w Ruby to oba `rclcpp_action::GenericClient` (Jazzy ≥ 28.1.18,
-  `create_generic_client`); różnią się tylko sposobem podania typu.
+  `create_generic_client`); różnią się tylko sposobem podania typu. Przy
+  starszym `rclcpp_action` (binaria Jazzy dla Windowsa: 28.1.16) `extconf.rb`
+  włącza `RBROS2_COMPAT_GENERIC_CLIENT` i kompiluje kopię źródeł
+  `GenericClient` z gałęzi jazzy (`generic_client_compat.*`, Apache-2.0,
+  przestrzeń `rbros2::compat`; zmieniać tylko przez ponowne skopiowanie).
+  `RBROS2_COMPAT_GENERIC_CLIENT=1 rake compile` (po `rm -rf tmp`) wymusza
+  kopię na Linuksie; testy akcji muszą przechodzić w obu wariantach.
   Callbacki Ruby dostają tablice (`[goal_id, goal]`), warstwa Ruby zamienia je
   na klasy `Message`. Uwaga: `GenericClient` wywołuje callback feedbacku pod
   własnym mutexem; przy `MultiThreadedExecutor` callback działa w wątku
@@ -275,6 +281,30 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
 
 - Wymagane: ROS 2 Jazzy (`/opt/ros/jazzy` lub `AMENT_PREFIX_PATH`), Ruby ≥ 3.1.
 - Budowa: `BUILDING_LINUX.md`, `BUILDING_WINDOWS.md`.
+- Windows (MSVC) wymaga, by każda biblioteka, której symbole rozszerzenie
+  używa bezpośrednio, była na liście `have_library` w `extconf.rb` (linker
+  MSVC nie szuka ich w zależnościach innych DLL). Na Linuksie sprawdza to
+  linkowanie z `-Wl,-z,defs` (dopisane do polecenia linkera z `make -n V=1`).
+  Lista katalogów `include\<pakiet>` w `extconf.rb` też jest jawna.
+- Na Windowsie `long` ma 32 bity, więc Fixnum ma 31 bity i adres obiektu
+  C++ jako Integer jest Bignumem (nowy obiekt przy każdej konwersji).
+  `ObjectSpace::WeakMap` porównuje klucze po tożsamości, dlatego klucze
+  rejestrów (Lifecycle, Components, WaitSet) to Float (`address_key` w
+  `rbros2.hpp`, flonum). Nie używać `ULL2NUM(adres)` jako klucza WeakMap.
+- Workflow `.github/workflows/windows.yml` wykonuje `BUILDING_WINDOWS.md`
+  (binaria Jazzy z `release-jazzy-20260128`, Ruby mswin 3.4, VS 2022), testy
+  plik po pliku (`run_tests.rb`, limit 5 min) i benchmark. W skryptach cmd
+  `bundle` i `gem` (pliki .bat/.cmd) trzeba wołać przez `call`.
+- Na mswin `ruby.h` dołącza pełne `<windows.h>`: makra typu `ERROR` kolidują
+  z identyfikatorami ROS; `rbros2.hpp` je usuwa (`#undef`).
+- MSVC kompiluje z `/EHs` (nie `/EHsc`): `longjmp` Ruby (`rb_raise`) rozwija
+  na Windowsie ramki C++ jak wyjątek, a przy `/EHsc` kompilator zakłada, że
+  funkcje `extern "C"` nie rzucają, i rozwijanie woła destruktory obiektów,
+  których nie było (segfault).
+- `rb_thread_call_without_gvl2` nie woła funkcji, gdy ustawiona jest dowolna
+  flaga przerwania, także flaga timera (na Windowsie co 100 ms).
+  `without_gvl` wtedy obsługuje flagi (`rb_thread_check_ints`) i ponawia;
+  bez tego np. `spin_until_future_complete` zwracał od razu `:interrupted`.
 - Testy: `rake test`, lint: `rake rubocop`, dokumentacja: `rake rdoc`.
 
 ## Wydania

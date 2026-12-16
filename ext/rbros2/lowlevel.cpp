@@ -19,7 +19,7 @@ using MI = Wrap<rclcpp::MessageInfo>;
 using MS = Wrap<rclcpp::memory_strategy::MemoryStrategy>;
 using T = Wrap<rclcpp::TimerBase>;
 
-VALUE address(const void * p) {return p ? ULL2NUM(reinterpret_cast<uintptr_t>(p)) : Qnil;}
+VALUE address(const void * p) {return address_key(p);}
 
 // Waitable implemented in Ruby: ready when its guard condition is triggered;
 // take_data and execute call the Ruby object.

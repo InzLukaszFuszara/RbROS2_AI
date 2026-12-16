@@ -51,7 +51,8 @@ class TestProcesses < Minitest::Test
     def stop
       return unless @thread.alive?
 
-      Process.kill(:INT, @pid)
+      # Windows has no SIGINT for a single child process.
+      Process.kill(Gem.win_platform? ? :KILL : :INT, @pid)
       Process.kill(:KILL, @pid) unless @thread.join(5)
       @thread.join
       @reader.join(1)
@@ -109,10 +110,14 @@ class TestProcesses < Minitest::Test
     listener = example('listener.rb', '2', remap: { 'chatter' => topic })
     listener.expect(/Listening on/)
     spin_until { publisher.subscription_count.positive? }
+    sent = 0
     timer = @node.create_wall_timer(RbROS2::Duration.new(0, 100_000_000)) do
       publisher.publish(StringMsg.new(data: 'from test'))
+      sent += 1
     end
-    spin_until { listener.output.scan('I heard: [from test]').size >= 2 }
+    spin_until(-> { "published #{sent}, listener output: #{listener.output.inspect}" }) do
+      listener.output.scan('I heard: [from test]').size >= 2
+    end
 
     assert_predicate listener.wait, :success?
     timer.cancel
@@ -166,7 +171,7 @@ class TestProcesses < Minitest::Test
   end
 
   def test_ros2_cli_sends_goal
-    skip 'ros2 command line tools not available' unless system('ros2 action -h', %i[out err] => File::NULL)
+    require_ros2_cli('action')
     action = "/fibonacci_#{@suffix}"
     example('action_server.rb', remap: { 'fibonacci' => action }).expect(/Ready/)
     output, status = Open3.capture2e('ros2', 'action', 'send_goal', action, Fibonacci.type_name, '{order: 2}')
@@ -176,7 +181,7 @@ class TestProcesses < Minitest::Test
   end
 
   def test_ros2_cli_drives_lifecycle_talker
-    skip 'ros2 command line tools not available' unless system('ros2 lifecycle -h', %i[out err] => File::NULL)
+    require_ros2_cli('lifecycle')
     node = "lc_talker_#{@suffix}"
     topic = "lifecycle_chatter_#{@suffix}"
     talker = example('lifecycle_talker.rb', node_name: node, remap: { 'lifecycle_chatter' => topic })
@@ -199,7 +204,7 @@ class TestProcesses < Minitest::Test
   end
 
   def test_ros2_cli_loads_components
-    skip 'ros2 command line tools not available' unless system('ros2 component -h', %i[out err] => File::NULL)
+    require_ros2_cli('component')
     %w[--mt --isolated].each { |mode| check_component_container(mode) }
   end
 
@@ -218,7 +223,8 @@ class TestProcesses < Minitest::Test
 
   def test_benchmark_runs_and_exits_cleanly
     benchmark = example('benchmark.rb', '200', remap: { 'benchmark' => "benchmark_#{@suffix}",
-                                                        'benchmark_add' => "benchmark_add_#{@suffix}" })
+                                                        'benchmark_add' => "benchmark_add_#{@suffix}",
+                                                        'benchmark_fibonacci' => "benchmark_fibonacci_#{@suffix}" })
     benchmark.expect(%r{service call round trip\s+\d+ /s})
 
     assert_predicate benchmark.wait, :success?
@@ -256,12 +262,26 @@ class TestProcesses < Minitest::Test
     child.stop
   end
 
-  # Runs <tt>ros2 component</tt>.
-  def ros2_component(*args)
-    output, status = Open3.capture2e('ros2', 'component', *args)
+  # Skips the test without the ros2 command line tools. Starts the ros2
+  # daemon first, detached from any pipe: on Windows a daemon started by a
+  # command run with Open3.capture2e keeps its output pipe open, and the
+  # capture never returns.
+  def require_ros2_cli(verb)
+    skip 'ros2 command line tools not available' unless system("ros2 #{verb} -h", %i[out err] => File::NULL)
+    system('ros2', 'daemon', 'start', %i[out err] => File::NULL)
+  end
 
-    assert_predicate status, :success?, output
-    output
+  # Runs <tt>ros2 component</tt>, retrying while the CLI has not discovered the container yet.
+  def ros2_component(*args)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TIMEOUT
+    loop do
+      output, status = Open3.capture2e('ros2', 'component', *args)
+      return output if status.success?
+
+      flunk output unless output.include?('Unable to find container node')
+      flunk output if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      sleep 0.5
+    end
   end
 
   # Runs <tt>ros2 lifecycle</tt>, retrying while the CLI has not discovered the node yet.
@@ -276,9 +296,11 @@ class TestProcesses < Minitest::Test
     end
   end
 
-  def spin_until
+  def spin_until(describe = nil)
     Timeout.timeout(TIMEOUT) do
       RbROS2.spin_some(@node) until yield
     end
+  rescue Timeout::Error
+    flunk(describe ? "timed out; #{describe.call}" : 'timed out')
   end
 end

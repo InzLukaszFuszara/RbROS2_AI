@@ -12,8 +12,8 @@ namespace rbros2
 namespace
 {
 
-using rclcpp_action::GenericClient;
-using rclcpp_action::GenericClientGoalHandle;
+using generic_client::GenericClient;
+using generic_client::GenericClientGoalHandle;
 using AT = Wrap<ActionType>;
 using GH = Wrap<GenericClientGoalHandle>;
 using F = Wrap<FutureHandle>;
@@ -95,7 +95,7 @@ struct Methods
       Wrap<rcl_action_client_options_t>::ref(options);
     return W::wrap(guard([&] {
         auto h = std::make_shared<H>();
-        h->client = rclcpp_action::create_generic_client(
+        h->client = generic_client::create_generic_client(
           node.base, node.graph, node.logging, node.waitables, n, type->name, g, opts);
         h->type = type;
         h->context = node.base->get_context();

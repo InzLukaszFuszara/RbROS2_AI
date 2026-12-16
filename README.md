@@ -109,7 +109,7 @@ Runnable scripts in [examples/](examples) (after `source /opt/ros/jazzy/setup.ba
 | `lifecycle_talker.rb` | managed node publishing only while active (drive it with `ros2 lifecycle set`) |
 | `component_container.rb` | component container (`--mt`, `--isolated`) loading C++ and Ruby components with `ros2 component load` |
 | `parameters.rb` | declared parameter, validation callback, timer |
-| `benchmark.rb` | message conversion, pub/sub and service round-trip rates |
+| `benchmark.rb` | message conversion (also a 64 KiB message), pub/sub, service and action round-trip rates (`rake benchmark`) |
 
 ```sh
 ruby -Ilib examples/listener.rb &
@@ -146,3 +146,6 @@ bundle exec cucumber                              # tutorial tests
 - Documentation (`*.md`, rdoc comments' generated output): CC BY-SA 4.0 —
   [LICENSE-CC-BY-SA-4.0](LICENSE-CC-BY-SA-4.0).
 - ROS 2 / `rclcpp` is a separate work licensed under Apache-2.0 (compatible with GPL-3.0).
+- `ext/rbros2/generic_client_compat.{hpp,cpp}` are a copy of `rclcpp_action` sources
+  (Copyright 2025 Sony Group Corporation) under Apache-2.0 —
+  [LICENSE-APACHE-2.0](LICENSE-APACHE-2.0).

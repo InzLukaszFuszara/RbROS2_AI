@@ -9,12 +9,45 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ### Added
 
+- `rake benchmark`; `examples/benchmark.rb` also measures a 64 KiB message
+  and an action goal + result round trip, and runs in the Windows workflow.
 - Tutorials in `tutorials/` in English (`tutorials/en/`) and Polish
   (`tutorials/pl/`): 20 basic, 10 intermediate and 5 expert tutorials with
   runnable scripts, a bilingual React + Bootstrap website (`tutorials/site/`)
   and Cucumber acceptance tests (`tutorials/*/*/*/tutorial.feature`,
   `bundle exec cucumber` or `rake tutorials`) that run the same commands as
   the reader against ROS 2 Jazzy. Not part of the gem package.
+
+### Changed
+
+- `rclcpp_action` older than 28.1.18 is supported again: the extension then
+  compiles a bundled copy of `rclcpp_action::GenericClient` (Apache-2.0,
+  from the Jazzy branch of rclcpp), so the gem builds against the last ROS 2
+  Jazzy binaries for Windows (`rclcpp_action` 28.1.16).
+
+### Fixed
+
+- Windows: the Ruby objects of wait set entities, lifecycle nodes, managed
+  entities and component managers were not found from C++ (native addresses
+  were Bignums, `long` is 32-bit there); the `ros2` CLI integration tests no
+  longer hang and retry until the container is discovered.
+- Build against rclcpp 28.1.16: `Timer#clock` without `TimerBase::get_clock`.
+- Blocking calls (spinning, waiting for futures, sleeps) returned at once
+  without doing anything when Ruby's timer interrupt flag was set, e.g.
+  `spin_until_future_complete` returned `:interrupted`; seen on Windows.
+- Windows (MSVC): crash when a Ruby exception was raised from native code
+  (compiled with `/EHs` instead of `/EHsc`).
+- Windows (MSVC) build: link every ROS 2 library the extension references
+  directly (`rmw`, `tracetools`, `libstatistics_collector`,
+  `rcl_interfaces__rosidl_typesupport_cpp`), undefine the `ERROR` macro of
+  `<windows.h>` (breaks `CallbackReturn::ERROR`), compile with `/bigobj`,
+  default to the binary install `C:/pixi_ws/ros2-windows`, and stop early
+  with a clear message on RubyInstaller (MinGW) Ruby.
+- Only the include directories of the ROS 2 packages the extension uses are
+  added to the compiler command line.
+- `BUILDING_WINDOWS.md` rewritten for the current ROS 2 Jazzy binary setup
+  (pixi) and the official Ruby mswin builds (Visual Studio 2022 17.10+);
+  a GitHub Actions workflow runs it on Windows.
 
 ## [1.3.2] - 2026-12-15
 

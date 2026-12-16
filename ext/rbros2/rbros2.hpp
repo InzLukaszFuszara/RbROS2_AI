@@ -5,6 +5,12 @@
 #include <ruby/encoding.h>
 #include <ruby/thread.h>
 
+#ifdef _WIN32
+// On mswin ruby.h includes <windows.h>, whose ERROR macro (wingdi.h) breaks
+// rclcpp_lifecycle's CallbackReturn::ERROR.
+#undef ERROR
+#endif
+
 #include <exception>
 #include <functional>
 #include <future>
@@ -191,20 +197,31 @@ auto without_gvl(F && f, rb_unblock_function_t * ubf, void * ubf_arg) -> decltyp
     F * f;
     R result{};
     std::exception_ptr error;
-  } call{&f, {}, {}};
-  rb_thread_call_without_gvl2(
-    [](void * data) -> void * {
-      auto * c = static_cast<Call *>(data);
-      bool previous = gvl_released;
-      gvl_released = true;
-      try {
-        c->result = (*c->f)();
-      } catch (...) {
-        c->error = std::current_exception();
-      }
-      gvl_released = previous;
-      return nullptr;
-    }, &call, ubf, ubf_arg);
+    bool started = false;
+  } call{&f, {}, {}, false};
+  for (;;) {
+    rb_thread_call_without_gvl2(
+      [](void * data) -> void * {
+        auto * c = static_cast<Call *>(data);
+        c->started = true;
+        bool previous = gvl_released;
+        gvl_released = true;
+        try {
+          c->result = (*c->f)();
+        } catch (...) {
+          c->error = std::current_exception();
+        }
+        gvl_released = previous;
+        return nullptr;
+      }, &call, ubf, ubf_arg);
+    if (call.started) {break;}
+    // Ruby skips the call when any interrupt flag is set, including the
+    // timer (time slice) and postponed-job flags, which the Windows timer
+    // thread sets every 100 ms. Without a real interrupt (Thread#raise,
+    // signal), handle those flags and try again.
+    if (rb_thread_interrupted(rb_thread_current())) {throw Interrupted{};}
+    rb_thread_check_ints();
+  }
   if (call.error) {std::rethrow_exception(call.error);}
   if (rb_thread_interrupted(rb_thread_current())) {throw Interrupted{};}
   return call.result;
@@ -390,8 +407,17 @@ VALUE to_sym(const EnumName<E>(&names)[N], E value)
 }
 
 inline std::string to_str(VALUE v) {return std::string(StringValuePtr(v), RSTRING_LEN(v));}
-inline VALUE to_rb(const std::string & s) {return rb_utf8_str_new(s.data(), s.size());}
+inline VALUE to_rb(const std::string & s) {return rb_utf8_str_new(s.data(), static_cast<long>(s.size()));}
 inline VALUE to_rb(bool b) {return b ? Qtrue : Qfalse;}
+
+// Key of a native object in an ObjectSpace::WeakMap, which compares keys by
+// identity: a Float, stored as an immediate (flonum) by 64-bit Ruby. An
+// Integer address would be a heap Bignum on Windows, where long (and so a
+// Fixnum) has 32 bits, and lookups with a new Bignum would find nothing.
+inline VALUE address_key(const void * p)
+{
+  return p ? DBL2NUM(static_cast<double>(reinterpret_cast<uintptr_t>(p))) : Qnil;
+}
 
 std::vector<std::string> to_strings(VALUE array);
 VALUE to_rb(const std::vector<std::string> & strings);
