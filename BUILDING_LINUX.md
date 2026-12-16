@@ -102,6 +102,11 @@ kilka minut; `MAKEFLAGS=-j$(nproc) bundle exec rake compile` używa wszystkich
 rdzeni. Testy wymagają pakietów `ros-jazzy-example-interfaces` i
 `ros-jazzy-composition` (krok 1).
 
+Każdy test ma limit czasu 180 s (zmienna `RBROS2_TEST_TIMEOUT`, w
+sekundach); test, który go przekroczy, kończy się błędem. Nazwy testów i ich
+czasy wypisuje `bundle exec rake test TESTOPTS=-v`, a tę samą kolejność
+testów odtwarza `TESTOPTS="-v --seed=N"` z numerem z linii `Run options:`.
+
 ### Tutoriale (testy Cucumber)
 
 Każdy tutorial z katalogu `tutorials/` ma test akceptacyjny

@@ -141,17 +141,31 @@ VALUE types_to_rb(const std::vector<rclcpp::ParameterType> & types)
   return array_to_rb(types, type_to_rb);
 }
 
-// Calls f without the GVL; used for blocking rclcpp calls that spin
-// internally (SyncParametersClient). They cannot be cancelled from Ruby.
+// Hidden instance variable of a SyncParametersClient holding the executor it
+// spins (wrapped), so that a blocking call can be cancelled.
+ID id_executor;
+
+// Calls f without the GVL; used for the blocking calls of the
+// SyncParametersClient +self+, which spin its executor internally. A Ruby
+// interrupt (Ctrl-C, Thread#raise, Timeout) cancels the executor: rclcpp
+// then stops waiting for the response and the interrupt is raised.
 template<class F>
-auto blocking(F && f)
+auto blocking(VALUE self, F && f)
 {
   using R = decltype(f());
+  auto executor = Wrap<rclcpp::Executor>::ptr(rb_ivar_get(self, id_executor));
   std::optional<R> result;
+  std::exception_ptr error;
   without_gvl([&] {
-      result.emplace(f());
+      try {
+        result.emplace(f());
+      } catch (...) {
+        // Rethrown below unless an interrupt (which explains it) is pending.
+        error = std::current_exception();
+      }
       return true;
-    }, [](void *) {}, nullptr);
+    }, [](void * e) {static_cast<rclcpp::Executor *>(e)->cancel();}, executor.get());
+  if (error) {std::rethrow_exception(error);}
   return std::move(*result);
 }
 
@@ -690,15 +704,19 @@ VALUE apc_s_on_parameter_event(VALUE, VALUE node, VALUE qos, VALUE callback)
 
 VALUE spc_initialize(VALUE self, VALUE executor, VALUE node, VALUE remote, VALUE qos)
 {
-  auto e = NIL_P(executor) ? nullptr : Wrap<rclcpp::Executor>::ptr(executor);
+  // Without an executor rclcpp creates a SingleThreadedExecutor itself; it is
+  // created here instead, so that blocking() can cancel it.
+  if (NIL_P(executor)) {
+    executor = Wrap<rclcpp::Executor>::wrap(
+      guard([] {return std::make_shared<rclcpp::executors::SingleThreadedExecutor>();}));
+  }
+  auto e = Wrap<rclcpp::Executor>::ptr(executor);
   auto r = to_str(remote);
   const auto & q = Q::ref(qos);
   SPC::ptr(self) = with_node(node, [&](const auto & n) {
-        return guard([&] {
-            return e ? std::make_shared<rclcpp::SyncParametersClient>(e, n, r, q) :
-            std::make_shared<rclcpp::SyncParametersClient>(n, r, q);
-          });
+        return guard([&] {return std::make_shared<rclcpp::SyncParametersClient>(e, n, r, q);});
       });
+  rb_ivar_set(self, id_executor, executor);
   return self;
 }
 
@@ -707,14 +725,14 @@ VALUE spc_get_parameters(VALUE self, VALUE names, VALUE timeout)
   auto c = SPC::ptr(self);
   auto ns = names_of(names);
   auto t = sync_timeout_of(timeout);
-  return parameters_to_rb(guard([&] {return blocking([&] {return c->get_parameters(ns, t);});}));
+  return parameters_to_rb(guard([&] {return blocking(self, [&] {return c->get_parameters(ns, t);});}));
 }
 
 VALUE spc_has_parameter(VALUE self, VALUE name)
 {
   auto c = SPC::ptr(self);
   auto n = to_str(name);
-  return to_rb(guard([&] {return blocking([&] {return c->has_parameter(n);});}));
+  return to_rb(guard([&] {return blocking(self, [&] {return c->has_parameter(n);});}));
 }
 
 VALUE spc_get_parameter(int argc, VALUE * argv, VALUE self)
@@ -725,11 +743,11 @@ VALUE spc_get_parameter(int argc, VALUE * argv, VALUE self)
   auto n = to_str(name);
   if (argc == 1) {
     return parameter_value_to_rb(guard([&] {
-        return blocking([&] {return c->get_parameter<rclcpp::ParameterValue>(n);});
+        return blocking(self, [&] {return c->get_parameter<rclcpp::ParameterValue>(n);});
       }));
   }
   auto d = to_parameter_value(default_value);
-  return parameter_value_to_rb(guard([&] {return blocking([&] {return c->get_parameter(n, d);});}));
+  return parameter_value_to_rb(guard([&] {return blocking(self, [&] {return c->get_parameter(n, d);});}));
 }
 
 VALUE spc_describe_parameters(VALUE self, VALUE names, VALUE timeout)
@@ -737,7 +755,7 @@ VALUE spc_describe_parameters(VALUE self, VALUE names, VALUE timeout)
   auto c = SPC::ptr(self);
   auto ns = names_of(names);
   auto t = sync_timeout_of(timeout);
-  return descriptors_to_rb(guard([&] {return blocking([&] {return c->describe_parameters(ns, t);});}));
+  return descriptors_to_rb(guard([&] {return blocking(self, [&] {return c->describe_parameters(ns, t);});}));
 }
 
 VALUE spc_get_parameter_types(VALUE self, VALUE names, VALUE timeout)
@@ -745,7 +763,7 @@ VALUE spc_get_parameter_types(VALUE self, VALUE names, VALUE timeout)
   auto c = SPC::ptr(self);
   auto ns = names_of(names);
   auto t = sync_timeout_of(timeout);
-  return types_to_rb(guard([&] {return blocking([&] {return c->get_parameter_types(ns, t);});}));
+  return types_to_rb(guard([&] {return blocking(self, [&] {return c->get_parameter_types(ns, t);});}));
 }
 
 VALUE spc_set_parameters(VALUE self, VALUE parameters, VALUE timeout)
@@ -753,7 +771,7 @@ VALUE spc_set_parameters(VALUE self, VALUE parameters, VALUE timeout)
   auto c = SPC::ptr(self);
   auto ps = to_parameters(parameters);
   auto t = sync_timeout_of(timeout);
-  return results_to_rb(guard([&] {return blocking([&] {return c->set_parameters(ps, t);});}));
+  return results_to_rb(guard([&] {return blocking(self, [&] {return c->set_parameters(ps, t);});}));
 }
 
 VALUE spc_set_parameters_atomically(VALUE self, VALUE parameters, VALUE timeout)
@@ -762,7 +780,7 @@ VALUE spc_set_parameters_atomically(VALUE self, VALUE parameters, VALUE timeout)
   auto ps = to_parameters(parameters);
   auto t = sync_timeout_of(timeout);
   return struct_to_hash(kSetResult, guard([&] {
-      return blocking([&] {return c->set_parameters_atomically(ps, t);});
+      return blocking(self, [&] {return c->set_parameters_atomically(ps, t);});
     }));
 }
 
@@ -771,7 +789,7 @@ VALUE spc_delete_parameters(VALUE self, VALUE names, VALUE timeout)
   auto c = SPC::ptr(self);
   auto ns = names_of(names);
   auto t = sync_timeout_of(timeout);
-  return results_to_rb(guard([&] {return blocking([&] {return c->delete_parameters(ns, t);});}));
+  return results_to_rb(guard([&] {return blocking(self, [&] {return c->delete_parameters(ns, t);});}));
 }
 
 VALUE spc_load_parameters(VALUE self, VALUE path, VALUE timeout)
@@ -779,7 +797,7 @@ VALUE spc_load_parameters(VALUE self, VALUE path, VALUE timeout)
   auto c = SPC::ptr(self);
   auto p = to_str(path);
   auto t = sync_timeout_of(timeout);
-  return results_to_rb(guard([&] {return blocking([&] {return c->load_parameters(p, t);});}));
+  return results_to_rb(guard([&] {return blocking(self, [&] {return c->load_parameters(p, t);});}));
 }
 
 VALUE spc_list_parameters(VALUE self, VALUE prefixes, VALUE depth, VALUE timeout)
@@ -789,7 +807,7 @@ VALUE spc_list_parameters(VALUE self, VALUE prefixes, VALUE depth, VALUE timeout
   auto d = NUM2ULL(depth);
   auto t = sync_timeout_of(timeout);
   return struct_to_hash(kListResult, guard([&] {
-      return blocking([&] {return c->list_parameters(ps, d, t);});
+      return blocking(self, [&] {return c->list_parameters(ps, d, t);});
     }));
 }
 
@@ -999,6 +1017,7 @@ VALUE parameters_to_rb(const std::vector<rclcpp::Parameter> & parameters)
 
 void init_parameters()
 {
+  id_executor = rb_intern("__executor");
   VALUE pv = PV::define("ParameterValue");
   rb_define_private_method(pv, "native_initialize", RUBY_METHOD_FUNC(pv_initialize), 2);
   rb_define_singleton_method(pv, "native_from_value_msg", RUBY_METHOD_FUNC(pv_from_value_msg), 1);

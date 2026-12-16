@@ -46,6 +46,15 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ### Fixed
 
+- Blocking `SyncParametersClient` calls can be interrupted (Ctrl-C,
+  `Thread#raise`, `Timeout`): the interrupt cancels the executor the client
+  spins. Before, a call without a time limit whose response never came (e.g.
+  dropped by rmw_fastrtps) blocked the thread for good.
+- The integration test of remote parameters calls with a 5 s limit and
+  repeats unanswered calls (it hung `rake test` on Bazzite with Ruby 3.2.3).
+- Every test has a time limit (`RBROS2_TEST_TIMEOUT`, 180 s by default,
+  `test/watchdog.rb`): a test over it fails; a test that cannot be
+  interrupted ends the run after 30 s more with the backtraces of all threads.
 - Tutorial tests (Cucumber) on Windows with Ruby 4.0: the Gemfile adds
   `win32ole` there (no longer a default gem; `sys-uname` loads it).
 - Integration tests and `examples/add_two_ints_client.rb` send a service

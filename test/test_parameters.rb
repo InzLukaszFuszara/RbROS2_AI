@@ -2,6 +2,7 @@
 
 require 'test_helper'
 require 'tempfile'
+require 'timeout'
 
 class TestParameterValue < Minitest::Test
   def test_inferred_types
@@ -140,6 +141,17 @@ class TestParameterClients < Minitest::Test
     assert_equal 9, client.get_parameter('unknown', 9)
     assert_equal [:double], client.get_parameter_types(['gain'], TIMEOUT)
     assert_predicate client.set_parameters_atomically([RbROS2::Parameter.new('gain', 4.0)], TIMEOUT), :successful
+  end
+
+  # A call without a time limit waits for the response forever; a Ruby
+  # interrupt (here Timeout) stops it.
+  def test_sync_client_call_is_interruptible
+    client = RbROS2::SyncParametersClient.new(@client_node, "no_such_node_#{Process.pid}")
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    assert_raises(Timeout::Error) { Timeout.timeout(0.5) { client.get_parameter('gain') } }
+    assert_raises(Timeout::Error) { Timeout.timeout(0.5) { client.get_parameters(['gain']) } }
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 5
   end
 
   def test_yaml_parameter_map
