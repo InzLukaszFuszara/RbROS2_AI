@@ -155,8 +155,10 @@ module RbROS2
     end
 
     # <tt>rclcpp::executors::MultiThreadedExecutor</tt>. Callbacks run on
-    # rclcpp threads are executed by a Ruby dispatcher thread holding the
-    # GVL, so Ruby code never runs in parallel.
+    # rclcpp threads are executed by Ruby worker threads, one per busy rclcpp
+    # thread: callbacks of different groups (or of a reentrant group) run
+    # concurrently, interleaved by the GVL like other Ruby threads, so a
+    # callback may wait for another Ruby callback of the same process.
     class MultiThreadedExecutor < Executor
       # +number_of_threads+ - 0 uses the number of CPU cores;
       # +timeout+ - RbROS2::Duration waiting for work (+nil+ = forever).

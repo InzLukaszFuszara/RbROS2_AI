@@ -1,5 +1,6 @@
-// Ruby callbacks invoked from rclcpp: GC registry, GVL handling and the
-// dispatcher thread that runs callbacks requested by non-Ruby threads.
+// Ruby callbacks invoked from rclcpp: GC registry, GVL handling and the Ruby
+// threads (dispatcher and workers) that run callbacks requested by non-Ruby
+// threads.
 #include "rbros2.hpp"
 
 #include <ruby/vm.h>
@@ -36,8 +37,9 @@ struct Run
   int state;
 };
 
-// Work for the dispatcher thread: a synchronous callback (run, the caller
-// waits for done) or an asynchronous function (owned by the queue).
+// Work for the Ruby threads: a synchronous callback (run, the caller waits
+// for done; executed by a worker) or an asynchronous function (owned by the
+// queue; executed by the dispatcher thread, in order).
 struct Job
 {
   Run * run;
@@ -45,13 +47,27 @@ struct Job
   std::function<void()> async;
 };
 
+// A Ruby thread waiting without the GVL; wake is set by its unblocking
+// function (Thread#raise/kill, exit).
+struct Waiter
+{
+  bool wake = false;
+};
+
 std::mutex dispatch_mutex;
-std::condition_variable jobs_ready;
+std::condition_variable dispatcher_ready;
+std::condition_variable workers_ready;
 std::condition_variable jobs_done;
-std::deque<Job *> jobs;
+std::deque<Job *> async_jobs;
+std::deque<Job *> sync_jobs;
+// Workers waiting for a job, and workers requested but not yet waiting.
+size_t idle_workers = 0;
+size_t starting_workers = 0;
+// Workers the dispatcher has to create.
+size_t spawn_requests = 0;
+size_t worker_count = 0;
 bool dispatcher_started = false;
 bool dispatcher_closed = false;
-bool dispatcher_wake = false;
 bool ruby_alive = true;
 
 // Executors spinning in Ruby threads and the first unhandled callback error.
@@ -86,65 +102,79 @@ void record_error(int state)
   for (auto * executor : spinning) {executor->cancel();}
 }
 
+// Stops dispatching (a Ruby thread of the dispatcher exited, or the VM is
+// gone): queued callbacks are dropped and their callers released.
 void complete_all_jobs()
 {
   std::lock_guard<std::mutex> lock(dispatch_mutex);
   dispatcher_closed = true;
-  for (auto * job : jobs) {
-    if (job->async) {
-      delete job;
-    } else {
-      job->done = true;
-    }
-  }
-  jobs.clear();
+  for (auto * job : async_jobs) {delete job;}
+  async_jobs.clear();
+  for (auto * job : sync_jobs) {job->done = true;}
+  sync_jobs.clear();
+  jobs_done.notify_all();
+  dispatcher_ready.notify_all();
+  workers_ready.notify_all();
+}
+
+void wake_waiter(void * data)
+{
+  std::lock_guard<std::mutex> lock(dispatch_mutex);
+  static_cast<Waiter *>(data)->wake = true;
+  dispatcher_ready.notify_all();
+  workers_ready.notify_all();
+}
+
+// Runs a synchronous job with the GVL held and releases its caller.
+void run_sync_job(Job * job)
+{
+  run_with_gvl(job->run);
+  if (job->run->state) {record_error(job->run->state);}
+  job->run->state = 0;
+  std::lock_guard<std::mutex> lock(dispatch_mutex);
+  job->done = true;
   jobs_done.notify_all();
 }
 
-void * wait_for_jobs(void *)
+// Worker: runs synchronous callbacks requested by threads unknown to Ruby.
+// Each worker runs one callback at a time; the dispatcher creates more
+// workers when all are busy, so callbacks of different rclcpp threads run
+// concurrently (interleaved by the GVL like ordinary Ruby threads) and one
+// callback may wait for another.
+VALUE worker_loop(VALUE)
 {
-  std::unique_lock<std::mutex> lock(dispatch_mutex);
-  jobs_ready.wait(lock, [] {return !jobs.empty() || dispatcher_wake;});
-  dispatcher_wake = false;
-  return nullptr;
-}
-
-void wake_dispatcher(void *)
-{
-  std::lock_guard<std::mutex> lock(dispatch_mutex);
-  dispatcher_wake = true;
-  jobs_ready.notify_all();
-}
-
-VALUE dispatch_loop(VALUE)
-{
+  Waiter waiter;
+  {
+    std::lock_guard<std::mutex> lock(dispatch_mutex);
+    --starting_workers;
+  }
   for (;;) {
-    rb_thread_call_without_gvl(wait_for_jobs, nullptr, wake_dispatcher, nullptr);
-    rb_thread_check_ints();
-    for (;;) {
-      Job * job = nullptr;
-      {
-        std::lock_guard<std::mutex> lock(dispatch_mutex);
-        if (jobs.empty()) {break;}
-        job = jobs.front();
-        jobs.pop_front();
-      }
-      if (job->async) {
-        try {
-          job->async();
-        } catch (const RubyError & e) {
-          record_error(e.state);
-        } catch (...) {
+    struct Take
+    {
+      Waiter * waiter;
+      Job * job;
+    } take{&waiter, nullptr};
+    rb_thread_call_without_gvl(
+      [](void * data) -> void * {
+        auto * t = static_cast<Take *>(data);
+        std::unique_lock<std::mutex> lock(dispatch_mutex);
+        ++idle_workers;
+        workers_ready.wait(lock, [&] {
+            return !sync_jobs.empty() || dispatcher_closed || t->waiter->wake;
+          });
+        --idle_workers;
+        t->waiter->wake = false;
+        if (!sync_jobs.empty() && !dispatcher_closed) {
+          t->job = sync_jobs.front();
+          sync_jobs.pop_front();
         }
-        delete job;
-        continue;
-      }
-      run_with_gvl(job->run);
-      if (job->run->state) {record_error(job->run->state);}
-      job->run->state = 0;
+        return nullptr;
+      }, &take, wake_waiter, &waiter);
+    if (take.job) {run_sync_job(take.job);}
+    rb_thread_check_ints();
+    {
       std::lock_guard<std::mutex> lock(dispatch_mutex);
-      job->done = true;
-      jobs_done.notify_all();
+      if (dispatcher_closed) {break;}
     }
   }
   return Qnil;
@@ -153,6 +183,59 @@ VALUE dispatch_loop(VALUE)
 VALUE close_dispatcher(VALUE)
 {
   complete_all_jobs();
+  return Qnil;
+}
+
+VALUE worker_thread(void *)
+{
+  return rb_ensure(worker_loop, Qnil, close_dispatcher, Qnil);
+}
+
+// Dispatcher: runs asynchronous jobs in order and creates workers.
+VALUE dispatch_loop(VALUE)
+{
+  Waiter waiter;
+  for (;;) {
+    rb_thread_call_without_gvl(
+      [](void * data) -> void * {
+        auto * w = static_cast<Waiter *>(data);
+        std::unique_lock<std::mutex> lock(dispatch_mutex);
+        dispatcher_ready.wait(lock, [&] {
+            return !async_jobs.empty() || spawn_requests > 0 || dispatcher_closed || w->wake;
+          });
+        w->wake = false;
+        return nullptr;
+      }, &waiter, wake_waiter, &waiter);
+    rb_thread_check_ints();
+    size_t spawn = 0;
+    {
+      std::lock_guard<std::mutex> lock(dispatch_mutex);
+      if (dispatcher_closed) {break;}
+      spawn = spawn_requests;
+      spawn_requests = 0;
+    }
+    for (size_t i = 0; i < spawn; ++i) {
+      VALUE thread = rb_thread_create(worker_thread, nullptr);
+      rb_funcall(thread, rb_intern("name="), 1,
+        rb_sprintf("RbROS2 worker %" PRIuSIZE, ++worker_count));
+    }
+    for (;;) {
+      Job * job = nullptr;
+      {
+        std::lock_guard<std::mutex> lock(dispatch_mutex);
+        if (async_jobs.empty()) {break;}
+        job = async_jobs.front();
+        async_jobs.pop_front();
+      }
+      try {
+        job->async();
+      } catch (const RubyError & e) {
+        record_error(e.state);
+      } catch (...) {
+      }
+      delete job;
+    }
+  }
   return Qnil;
 }
 
@@ -169,8 +252,8 @@ void ensure_dispatcher()
   rb_funcall(thread, rb_intern("name="), 1, rb_str_new_cstr("RbROS2 dispatcher"));
 }
 
-// Runs a callback for a thread unknown to Ruby on the dispatcher thread and
-// waits for it; dropped when the dispatcher is gone.
+// Runs a callback for a thread unknown to Ruby on a worker thread and waits
+// for it; dropped when the dispatcher is gone.
 void dispatch(Run * run)
 {
   Job job{run, false, nullptr};
@@ -179,8 +262,13 @@ void dispatch(Run * run)
     std::fprintf(stderr, "[RbROS2] callback dropped: Ruby dispatcher is not running\n");
     return;
   }
-  jobs.push_back(&job);
-  jobs_ready.notify_all();
+  sync_jobs.push_back(&job);
+  if (sync_jobs.size() > idle_workers + starting_workers) {
+    ++spawn_requests;
+    ++starting_workers;
+    dispatcher_ready.notify_all();
+  }
+  workers_ready.notify_one();
   jobs_done.wait(lock, [&] {return job.done;});
 }
 
@@ -211,8 +299,10 @@ Callback::~Callback()
 void Callback::run(VALUE (* invoke)(VALUE), void * data) const
 {
   if (!ruby_alive) {return;}
-  // A callback fired by a destructor run in the GC (e.g. a time jump callback
-  // when a node is freed) cannot run Ruby code: skip it.
+  // A callback fired by a destructor run while Ruby frees objects (e.g. a
+  // time jump callback when a node is freed by the GC or at exit) cannot run
+  // Ruby code: skip it.
+  if (freeing) {return;}
   if (ruby_native_thread_p() && !gvl_released && rb_during_gc()) {return;}
   Run r{invoke, data, 0};
   if (!ruby_native_thread_p()) {
@@ -258,8 +348,8 @@ void post_to_ruby(std::function<void()> fn)
 {
   std::lock_guard<std::mutex> lock(dispatch_mutex);
   if (dispatcher_closed || !dispatcher_started || !ruby_alive) {return;}
-  jobs.push_back(new Job{nullptr, false, std::move(fn)});
-  jobs_ready.notify_all();
+  async_jobs.push_back(new Job{nullptr, false, std::move(fn)});
+  dispatcher_ready.notify_all();
 }
 
 void raise_callback_error()

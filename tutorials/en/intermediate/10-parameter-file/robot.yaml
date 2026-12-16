@@ -1,0 +1,7 @@
+/drive:
+  ros__parameters:
+    wheels:
+      count: 4
+      radius: 0.08
+    max_speed: 1.5
+    name: "rover"

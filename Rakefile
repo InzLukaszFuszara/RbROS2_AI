@@ -26,3 +26,8 @@ desc 'Run examples/benchmark.rb (message conversion, pub/sub, service and action
 task benchmark: :compile do
   ruby '-Ilib', 'examples/benchmark.rb'
 end
+
+desc 'Run the tutorial acceptance tests (Cucumber, needs ROS 2 Jazzy)'
+task tutorials: :compile do
+  sh 'bundle exec cucumber'
+end

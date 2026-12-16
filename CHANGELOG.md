@@ -11,6 +11,12 @@ release: [ROADMAP.md](ROADMAP.md).
 
 - `rake benchmark`; `examples/benchmark.rb` also measures a 64 KiB message
   and an action goal + result round trip, and runs in the Windows workflow.
+- Tutorials in `tutorials/` in English (`tutorials/en/`) and Polish
+  (`tutorials/pl/`): 20 basic, 10 intermediate and 5 expert tutorials with
+  runnable scripts, a bilingual React + Bootstrap website (`tutorials/site/`)
+  and Cucumber acceptance tests (`tutorials/*/*/*/tutorial.feature`,
+  `bundle exec cucumber` or `rake tutorials`) that run the same commands as
+  the reader against ROS 2 Jazzy. Not part of the gem package.
 
 ### Changed
 
@@ -42,6 +48,41 @@ release: [ROADMAP.md](ROADMAP.md).
 - `BUILDING_WINDOWS.md` rewritten for the current ROS 2 Jazzy binary setup
   (pixi) and the official Ruby mswin builds (Visual Studio 2022 17.10+);
   a GitHub Actions workflow runs it on Windows.
+
+## [1.3.2] - 2026-12-15
+
+### Fixed
+
+- Ruby callbacks requested by rclcpp threads (`MultiThreadedExecutor`,
+  `EventsExecutor` timer thread, isolated component managers) ran one at a
+  time in a single Ruby dispatcher thread, so callback groups had no effect
+  on Ruby code: a callback waiting for another Ruby callback of the same
+  process (e.g. a synchronous service call to a Ruby service of the same
+  node) timed out. They now run in a pool of Ruby worker threads that grows
+  while all workers are busy; callbacks of different groups, or of a
+  reentrant group, run concurrently (interleaved by the GVL).
+- `RbROS2.on_shutdown` / `Context#on_shutdown` callbacks could be lost on
+  Ctrl-C: the rclcpp signal handler thread shuts the contexts down while
+  Ruby handles `Interrupt`, and Ruby killed the dispatcher thread at exit
+  before the callbacks ran. At exit the gem now waits for shutdowns in
+  progress (and shuts down contexts with `shutdown_on_signal` when the
+  program ends with an unhandled `Interrupt`). `RbROS2.shutdown` and
+  `Context#shutdown` release the GVL, so they no longer deadlock with a
+  concurrent shutdown waiting for a Ruby callback.
+
+## [1.3.1] - 2026-12-15
+
+### Fixed
+
+- Crash when Ruby exits with live nodes (segmentation fault or
+  `terminate called after throwing an instance of 'rbros2::RubyError'`):
+  Ruby frees all objects at exit outside the GC, and `~Node` disabling the
+  ROS time override called Ruby time jump callbacks whose procs may already
+  be freed. Callbacks fired by destructors while Ruby frees objects are now
+  skipped, at exit as during GC.
+- Flaky `TestGraph#test_graph_event`: `rmw_fastrtps` shares one graph guard
+  condition per context, so a context's `GraphListener` notifies only the
+  first of its nodes with live graph events; the test uses its own context.
 
 ## [1.3.0] - 2026-12-15 — Components
 
@@ -282,6 +323,7 @@ Versioning: breaking changes only in a new major version.
 - `init` / `shutdown`, `Context`, `InitOptions`, `NodeOptions`, `Node`,
   `Logger`, `Duration`, `Time`, `Clock`.
 
+[1.3.1]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.0.0...v1.1.0
