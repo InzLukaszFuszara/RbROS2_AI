@@ -291,11 +291,22 @@ publicznej metody wymaga decyzji właściciela projektu. Nazwy zaplanowane dla
   `ObjectSpace::WeakMap` porównuje klucze po tożsamości, dlatego klucze
   rejestrów (Lifecycle, Components, WaitSet) to Float (`address_key` w
   `rbros2.hpp`, flonum). Nie używać `ULL2NUM(adres)` jako klucza WeakMap.
-- Workflow `.github/workflows/windows.yml` wykonuje `BUILDING_WINDOWS.md`
-  (binaria Jazzy z `release-jazzy-20260128`, Ruby mswin 3.4, VS 2022), testy
-  plik po pliku (`run_tests.rb`, limit 5 min), Cucumber tutoriali (Git Bash,
-  bez scenariuszy `@ctrl_c`) i benchmark. W skryptach cmd
-  `bundle` i `gem` (pliki .bat/.cmd) trzeba wołać przez `call`.
+- Wersję Windows testuje przy każdym pushu `.github/workflows/windows-wine.yml`
+  na Ubuntu: Wine (WineHQ stable), MSVC z msvc-wine (`vsdownload.py --major 17`,
+  w cache), Ruby mswin 3.4 i 4.0, zależności z `pixi.toml` ros2/ros2 instalowane
+  przez `micromamba create --platform win-64` i binaria Jazzy
+  (`release-jazzy-20260128`); prefiks Wine ma układ z `BUILDING_WINDOWS.md`
+  (`.github/wine/setup.sh`, polecenia przez `.github/wine/run.sh`). Pułapki:
+  Ruby mswin wymaga natywnego `ucrtbase.dll` (z Windows SDK,
+  `WINEDLLOVERRIDES`), micromamba kładzie pakiety noarch Pythona do
+  `lib/pythonX.Y/site-packages` (setup.sh kopiuje je do `Lib\site-packages`),
+  a w poleceniach `run.sh` nie wolno używać `%` (cmd rozwija `%...%`). Bez
+  Cucumbera tutoriali (brak Git Bash pod Wine).
+- Workflow `.github/workflows/windows.yml` (uruchamiany ręcznie) wykonuje
+  `BUILDING_WINDOWS.md` na prawdziwym Windowsie: testy plik po pliku
+  (`run_tests.rb`, limit 5 min), Cucumber tutoriali (Git Bash, bez scenariuszy
+  `@ctrl_c`) i benchmark. W skryptach cmd `bundle` i `gem` (pliki .bat/.cmd)
+  trzeba wołać przez `call`.
 - Na mswin `ruby.h` dołącza pełne `<windows.h>`: makra typu `ERROR` kolidują
   z identyfikatorami ROS; `rbros2.hpp` je usuwa (`#undef`).
 - MSVC kompiluje z `/EHs` (nie `/EHsc`): `longjmp` Ruby (`rb_raise`) rozwija

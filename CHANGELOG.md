@@ -22,6 +22,11 @@ release: [ROADMAP.md](ROADMAP.md).
 - The tutorial Cucumber tests run on Windows too (Git Bash; scenarios that
   press Ctrl-C are tagged `@ctrl_c` and skipped there) and in the Windows
   workflow.
+- GitHub Actions workflow `.github/workflows/windows-wine.yml`: the Windows
+  version is built and tested on Linux with Wine, MSVC (Visual Studio 2022
+  Build Tools via msvc-wine), Ruby mswin 3.4 and 4.0 and the ROS 2 Jazzy
+  binaries for Windows. The Windows runner workflow (`windows.yml`) is now
+  started by hand only.
 
 ### Changed
 

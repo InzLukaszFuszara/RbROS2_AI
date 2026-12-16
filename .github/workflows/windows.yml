@@ -1,21 +1,13 @@
-# Checks BUILDING_WINDOWS.md: the ROS 2 Jazzy binaries for Windows with pixi,
-# Ruby mswin and MSVC, then the gem's compile, tests, tutorials (Cucumber)
-# and installation.
+# Checks BUILDING_WINDOWS.md on a real Windows runner: the ROS 2 Jazzy
+# binaries for Windows with pixi, Ruby mswin and MSVC, then the gem's compile,
+# tests, tutorials (Cucumber) and installation.
+#
+# Started by hand only (Actions > Windows > Run workflow): pushes are checked
+# on Linux by windows-wine.yml (Wine + MSVC), which has no tutorial tests.
 name: Windows
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/windows.yml
-      - BUILDING_WINDOWS.md
-      - ext/**
-      - lib/**
-      - test/**
-      - rbros2.gemspec
-      - tutorials/**
-      - cucumber.yml
-      - Gemfile
 
 jobs:
   build:
