@@ -46,6 +46,9 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ### Fixed
 
+- Tutorial tests (Cucumber) on Windows with Ruby 4.0: the Gemfile adds
+  `win32ole` there (no longer a default gem; `sys-uname` loads it).
+
 - Windows: the Ruby objects of wait set entities, lifecycle nodes, managed
   entities and component managers were not found from C++ (native addresses
   were Bignums, `long` is 32-bit there); the `ros2` CLI integration tests no
