@@ -49,3 +49,6 @@ Subskrybent: /_ros2cli_12345 (reliable)
 ```
 
 Nazwa węzła narzędzia `ros2` zawiera numer procesu, więc u ciebie będzie inna.
+QoS może też być `best_effort`: `ros2 topic echo` dopasowuje się do wydawców,
+których już widzi (tu `reliable`), a w przeciwnym razie używa profilu
+`sensor_data`, czyli `best_effort`.

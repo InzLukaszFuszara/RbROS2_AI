@@ -49,3 +49,6 @@ Subscriber: /_ros2cli_12345 (reliable)
 ```
 
 The `ros2` tool's node name contains the process id, so yours will differ.
+The QoS can also be `best_effort`: `ros2 topic echo` matches the publishers it
+already sees (here a `reliable` one) and otherwise uses the `sensor_data`
+profile, which is `best_effort`.
