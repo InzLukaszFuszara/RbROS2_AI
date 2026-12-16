@@ -5,9 +5,7 @@ Feature: Component container
     Given an active ROS 2 Jazzy environment with the rbros2 gem
     When I start "ruby container.rb" in the background
     Then "ruby container.rb" prints "Container ready: /ComponentManager"
-    When I run "ros2 component load /ComponentManager ruby_tutorial ruby_tutorial::Echo"
-    Then the command succeeds
-    And the output contains "Loaded component 1 into '/ComponentManager' container node as '/echo'"
+    Then within 30 s the command "ros2 component load /ComponentManager ruby_tutorial ruby_tutorial::Echo" prints "Loaded component 1 into '/ComponentManager' container node as '/echo'"
     When I run "ros2 component load /ComponentManager composition composition::Talker"
     Then the command succeeds
     And the output contains "as '/talker'"

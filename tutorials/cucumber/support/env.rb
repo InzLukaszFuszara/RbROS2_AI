@@ -22,7 +22,8 @@ module TutorialEnvironment
   # Git Bash would turn arguments such as /chatter into Windows paths.
   # UTF-8 locale and Python I/O so Polish text survives command lines and pipes.
   GIT_BASH = { 'MSYS_NO_PATHCONV' => '1', 'MSYS2_ARG_CONV_EXCL' => '*', 'LANG' => 'C.UTF-8',
-               'LC_ALL' => 'C.UTF-8', 'PYTHONUTF8' => '1', 'PYTHONIOENCODING' => 'utf-8' }.freeze
+               'LC_ALL' => 'C.UTF-8', 'PYTHONUTF8' => '1', 'PYTHONIOENCODING' => 'utf-8',
+               'BASH_ENV' => File.join(__dir__, 'windows_bash_env.sh') }.freeze
 
   @scenarios = 0
 

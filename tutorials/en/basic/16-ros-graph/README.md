@@ -15,7 +15,9 @@ node can browse it - that is how tools like `ros2 node list` or
 
 - `count_subscribers('status')` and `count_publishers('status')` count the
   endpoints of a topic. Nodes discover each other asynchronously, so the
-  program waits in a loop with `RbROS2.sleep_for` until a subscriber appears.
+  program waits in a loop with `RbROS2.sleep_for` until a subscriber appears
+  together with the name of its node (DDS can announce an endpoint before the
+  node that owns it; until then the name is `_NODE_NAME_UNKNOWN_`).
 - `node_names` returns the full names of all nodes in the graph.
 - `topic_names_and_types` returns a `Hash` topic name => array of types.
 - `get_subscriptions_info_by_topic` returns details of each subscriber

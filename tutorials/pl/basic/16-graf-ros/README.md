@@ -15,7 +15,9 @@ go przeglądać - tak działają narzędzia `ros2 node list` czy
 
 - `count_subscribers('status')` i `count_publishers('status')` liczą
   uczestników tematu. Węzły odkrywają się nawzajem asynchronicznie, więc
-  program czeka w pętli z `RbROS2.sleep_for`, aż subskrybent się pojawi.
+  program czeka w pętli z `RbROS2.sleep_for`, aż subskrybent pojawi się razem
+  z nazwą swojego węzła (DDS może ogłosić uczestnika tematu przed węzłem, do
+  którego należy; do tego czasu nazwa to `_NODE_NAME_UNKNOWN_`).
 - `node_names` zwraca pełne nazwy wszystkich węzłów w grafie.
 - `topic_names_and_types` zwraca `Hash` nazwa tematu => tablica typów.
 - `get_subscriptions_info_by_topic` zwraca szczegóły każdego subskrybenta
