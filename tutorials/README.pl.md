@@ -20,6 +20,10 @@ Każdy tutorial to katalog `NN-nazwa/` z plikami:
 
 ## Strona WWW
 
+Opublikowana pod adresem <https://inzlukaszfuszara.github.io/RbROS2_AI/> przez workflow GitHub Actions
+`.github/workflows/pages.yml` przy każdym pushu do `main` zmieniającym
+`tutorials/` (w pull requestach strona jest tylko budowana).
+
 Strona (React + Bootstrap, Vite) w `tutorials/site/` czyta pliki tutoriali
 bezpośrednio z katalogów, więc pokazuje dokładnie ten kod, który jest testowany.
 Przełącznik PL/EN w menu prowadzi do tej samej strony w drugim języku.
