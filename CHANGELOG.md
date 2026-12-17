@@ -7,8 +7,15 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-17
+
 ### Added
 
+- Gem metadata: the summary and description say what the gem does and which
+  platforms are tested (x86_64-linux, aarch64-linux, Windows x64 with Ruby
+  mswin and MSVC); `documentation_uri` points to the tutorials website
+  (https://inzlukaszfuszara.github.io/RbROS2_AI/); new `supported_platforms`,
+  `ruby_versions` and `ros_distribution` entries.
 - `rake benchmark`; `examples/benchmark.rb` also measures a 64 KiB message
   and an action goal + result round trip, and runs in the Windows (Wine) workflow.
 - Tutorials in `tutorials/` in English (`tutorials/en/`) and Polish
@@ -33,6 +40,12 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ### Changed
 
+- `required_ruby_version` is `>= 3.2, < 4.1`, matching the Ruby versions
+  tested in CI (3.2, 3.4 and 4.0); Ruby 3.1 (end of life) is no longer
+  accepted.
+- README: compatibility table (Ruby, platforms, ROS 2) and links to the
+  tutorials website.
+- RuboCop targets Ruby 3.2 (`TargetRubyVersion`), like the gemspec.
 - `rclcpp_action` older than 28.1.18 is supported again: the extension then
   compiles a bundled copy of `rclcpp_action::GenericClient` (Apache-2.0,
   from the Jazzy branch of rclcpp), so the gem builds against the last ROS 2
@@ -357,6 +370,9 @@ Versioning: breaking changes only in a new major version.
 - `init` / `shutdown`, `Context`, `InitOptions`, `NodeOptions`, `Node`,
   `Logger`, `Duration`, `Time`, `Clock`.
 
+[Unreleased]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.2...v1.3.3
+[1.3.2]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.1.0...v1.2.0
