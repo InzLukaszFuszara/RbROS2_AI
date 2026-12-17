@@ -2,6 +2,11 @@
 
 require_relative 'lib/rbros2/version'
 
+keywords = %w[
+  ros ros2 rclcpp robotics robot jazzy dds middleware pubsub publisher subscriber
+  services actions lifecycle components native-extension
+]
+
 Gem::Specification.new do |spec|
   spec.name = 'rbros2'
   spec.version = RbROS2::VERSION
@@ -19,6 +24,8 @@ Gem::Specification.new do |spec|
     x86_64-linux and aarch64-linux (Ubuntu 24.04, GCC), Windows x64 with
     Ruby mswin (x64-mswin64, Visual Studio 2022). Tutorials (English and
     Polish): https://inzlukaszfuszara.github.io/RbROS2_AI/
+
+    Keywords: #{keywords.join(', ')}.
   DESC
   spec.homepage = 'https://github.com/InzLukaszFuszara/RbROS2_AI'
   spec.licenses = ['GPL-3.0-only', 'CC-BY-SA-4.0', 'Apache-2.0']
@@ -37,6 +44,7 @@ Gem::Specification.new do |spec|
     'changelog_uri' => "#{spec.homepage}/blob/main/CHANGELOG.md",
     'bug_tracker_uri' => "#{spec.homepage}/issues",
     'documentation_uri' => 'https://inzlukaszfuszara.github.io/RbROS2_AI/',
+    'keywords' => keywords.join(' '),
     'ros_distribution' => 'jazzy',
     'ruby_versions' => '3.2, 3.4, 4.0',
     'supported_platforms' => 'x86_64-linux, aarch64-linux, x64-mswin64',

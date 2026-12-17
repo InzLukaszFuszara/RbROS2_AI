@@ -14,8 +14,10 @@ release: [ROADMAP.md](ROADMAP.md).
 - Gem metadata: the summary and description say what the gem does and which
   platforms are tested (x86_64-linux, aarch64-linux, Windows x64 with Ruby
   mswin and MSVC); `documentation_uri` points to the tutorials website
-  (https://inzlukaszfuszara.github.io/RbROS2_AI/); new `supported_platforms`,
-  `ruby_versions` and `ros_distribution` entries.
+  (https://inzlukaszfuszara.github.io/RbROS2_AI/); new `keywords`,
+  `supported_platforms`, `ruby_versions` and `ros_distribution` entries; the
+  keywords are also listed at the end of the description (RubyGems search
+  looks at the summary and description).
 - `rake benchmark`; `examples/benchmark.rb` also measures a 64 KiB message
   and an action goal + result round trip, and runs in the Windows (Wine) workflow.
 - Tutorials in `tutorials/` in English (`tutorials/en/`) and Polish
