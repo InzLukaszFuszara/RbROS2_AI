@@ -13,13 +13,13 @@ class TestActionServer < Minitest::Test
     @goals = []
   end
 
-  def create_server(goal_response: :accept_and_execute, cancel_response: :accept, **options)
+  def create_server(goal_response: :accept_and_execute, cancel_response: :accept, **)
     RbROS2::Action.create_server(
       @node, FIBONACCI, @name,
       handle_goal: ->(goal_id, goal) { (@goals << [goal_id, goal]) && goal_response },
       handle_cancel: ->(_goal_handle) { cancel_response },
       handle_accepted: ->(goal_handle) { @accepted << goal_handle },
-      **options
+      **
     )
   end
 

@@ -1,7 +1,12 @@
 # RbROS2
 
-Ruby bindings (gem `rbros2`) for the ROS 2 C++ client library
-[rclcpp](https://github.com/ros2/rclcpp). Reference distribution: ROS 2 Jazzy.
+Ruby bindings for ROS 2 built on [rclcpp](https://github.com/ros2/rclcpp)
+(gem `rbros2`). Write ROS 2 nodes in idiomatic Ruby: publishers,
+subscriptions, services, actions, parameters, timers, executors, lifecycle
+nodes and components. Native C++ extension tested on Linux x86_64/ARM64 and
+Windows (MSVC), Ruby 3.2–4.0. Reference distribution: ROS 2 Jazzy.
+
+Tutorials (English and Polish): <https://inzlukaszfuszara.github.io/RbROS2_AI/>.
 
 Version 1.0 covers the whole public `rclcpp` API, version 1.1 adds
 `rclcpp_action` (action servers and clients), version 1.2 adds
@@ -9,6 +14,20 @@ Version 1.0 covers the whole public `rclcpp` API, version 1.1 adds
 (component containers): every row of the mapping
 tables in [ROADMAP.md](ROADMAP.md) is implemented or marked as not applicable
 to Ruby. Changes between releases: [CHANGELOG.md](CHANGELOG.md).
+
+## Compatibility
+
+| | Supported and tested in CI |
+| --- | --- |
+| Ruby | 3.2, 3.4, 4.0 (`required_ruby_version`: `>= 3.2, < 4.1`) |
+| ROS 2 | Jazzy (`rclcpp`, `rclcpp_action`, `rclcpp_lifecycle`, `rclcpp_components`) |
+| Linux | `x86_64-linux` and `aarch64-linux` (ARM64): Ubuntu 24.04, GCC ([linux.yml](.github/workflows/linux.yml)) |
+| Windows | x64, Ruby mswin (`x64-mswin64`) with MSVC from Visual Studio 2022 17.10+ and the ROS 2 Jazzy binaries ([windows-wine.yml](.github/workflows/windows-wine.yml), [windows.yml](.github/workflows/windows.yml)) |
+
+The gem ships as source and compiles its C++17 extension during
+installation, so one package serves every platform. RubyInstaller (MinGW)
+Ruby on Windows is not supported (the extension stops with a message); macOS
+is not tested.
 
 ## Installation
 
@@ -20,7 +39,7 @@ source /opt/ros/jazzy/setup.bash
 gem install rbros2
 ```
 
-With Bundler: `gem 'rbros2', '~> 1.2'`. Detailed guides (including building
+With Bundler: `gem 'rbros2', '~> 1.3'`. Detailed guides (including building
 from source) are listed under [Build and installation](#build-and-installation).
 
 ## Usage
