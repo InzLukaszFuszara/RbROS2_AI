@@ -406,7 +406,13 @@ VALUE to_sym(const EnumName<E>(&names)[N], E value)
   return Qnil;
 }
 
-inline std::string to_str(VALUE v) {return std::string(StringValuePtr(v), RSTRING_LEN(v));}
+inline std::string to_str(VALUE v)
+{
+  // The type has to be checked before the length is read, and C++ does not
+  // promise the order in which arguments are evaluated.
+  StringValue(v);
+  return std::string(RSTRING_PTR(v), RSTRING_LEN(v));
+}
 inline VALUE to_rb(const std::string & s) {return rb_utf8_str_new(s.data(), static_cast<long>(s.size()));}
 inline VALUE to_rb(bool b) {return b ? Qtrue : Qfalse;}
 

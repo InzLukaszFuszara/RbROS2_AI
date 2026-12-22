@@ -489,10 +489,26 @@ VALUE npi_parameter_overrides(VALUE self)
 
 VALUE no_parameter_overrides(VALUE self) {return parameters_to_rb(NO::ref(self).parameter_overrides());}
 
+// Array of [name, value] pairs taken from a Ruby Hash.
+std::vector<rclcpp::Parameter> pairs_to_parameters(VALUE pairs)
+{
+  std::vector<rclcpp::Parameter> out;
+  for (long i = 0; i < RARRAY_LEN(pairs); ++i) {
+    VALUE pair = rb_ary_entry(pairs, i);
+    auto name = to_str(rb_ary_entry(pair, 0));
+    out.emplace_back(name, to_parameter_value(rb_ary_entry(pair, 1)));
+  }
+  return out;
+}
+
 VALUE no_set_parameter_overrides(VALUE self, VALUE parameters)
 {
   auto & o = NO::ref(self);
-  o.parameter_overrides(to_parameters(parameters));
+  if (RB_TYPE_P(parameters, T_HASH)) {
+    o.parameter_overrides(pairs_to_parameters(rb_funcall(parameters, rb_intern("to_a"), 0)));
+  } else {
+    o.parameter_overrides(to_parameters(parameters));
+  }
   return parameters;
 }
 

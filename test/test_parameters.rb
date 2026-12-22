@@ -104,6 +104,18 @@ class TestNodeParameters < Minitest::Test
     assert_equal 10, node.declare_parameter('rate', 1)
     assert_kind_of RbROS2::PublisherOptions, options.parameter_event_publisher_options
   end
+
+  def test_node_options_overrides_from_hash
+    options = RbROS2::NodeOptions.new
+    options.parameter_overrides = { 'rate' => 10, 'name' => 'arm' }
+
+    assert_equal({ 'rate' => 10, 'name' => 'arm' }, options.parameter_overrides.to_h { |p| [p.name, p.value] })
+    options.parameter_overrides = [RbROS2::Parameter.new('rate', 20)]
+
+    assert_equal [20], options.parameter_overrides.map(&:value)
+    assert_raises(TypeError) { options.parameter_overrides = { rate: 10 } }
+    assert_raises(TypeError) { options.append_parameter_override(:rate, 10) }
+  end
 end
 
 class TestParameterClients < Minitest::Test
