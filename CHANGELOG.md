@@ -7,6 +7,14 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- `NodeOptions#parameter_overrides=` accepts a Hash (name => value), as its
+  documentation says; it raised `TypeError`.
+- A Symbol, Integer or `nil` given where a String is expected (for example
+  `append_parameter_override(:rate, 10)`) raises `TypeError`; it crashed the
+  process (segmentation fault).
+
 ## [1.3.3] - 2026-12-17
 
 ### Added
