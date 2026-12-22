@@ -164,7 +164,9 @@ class TestProcesses < Minitest::Test
     example('action_server.rb', remap: { 'fibonacci' => action }).expect(/Ready/)
     client = example('action_client.rb', '4', remap: { 'fibonacci' => action })
 
-    client.expect(/Feedback: \[0, 1, 1\]/)
+    # The server may publish the first feedback before the client learns the id
+    # of its goal; the client ignores such feedback.
+    client.expect(/Feedback: \[0, 1, 1[,\]]/)
 
     assert_equal '[0, 1, 1, 2, 3]', client.expect(/Result \(succeeded\): (\[.*\])/)[1]
     assert_predicate client.wait, :success?
