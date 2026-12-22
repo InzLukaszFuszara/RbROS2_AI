@@ -48,4 +48,24 @@ class TestMessage < Minitest::Test
     assert_raises(RangeError) { klass.new(data: 300).serialize }
     assert_raises(RbROS2::Error) { RbROS2::Message.load('no_pkg/msg/Missing') }
   end
+
+  def test_utf8_string_round_trip
+    klass = RbROS2::Message.load('std_msgs/msg/String')
+    msg = klass.new(data: 'Zażółć gęślą jaźń ✓')
+
+    assert_equal 'Zażółć gęślą jaźń ✓', klass.deserialize(msg.serialize).data
+  end
+
+  def test_accessors_and_equality
+    klass = RbROS2::Message.load('std_msgs/msg/Header')
+    first = klass.new(frame_id: 'a')
+    second = klass.new(frame_id: 'a')
+
+    assert_equal first, second
+    assert_equal first.hash, second.hash
+    second.frame_id = 'b'
+
+    refute_equal first, second
+    assert_equal 'b', second.to_h[:frame_id]
+  end
 end
