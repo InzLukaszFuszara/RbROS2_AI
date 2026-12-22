@@ -2,5 +2,5 @@
 
 module RbROS2
   # Gem version (see ROADMAP.md for milestones).
-  VERSION = '1.3.3'
+  VERSION = '1.3.4'
 end

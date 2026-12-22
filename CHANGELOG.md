@@ -7,6 +7,8 @@ release: [ROADMAP.md](ROADMAP.md).
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-22
+
 ### Fixed
 
 - `NodeOptions#parameter_overrides=` accepts a Hash (name => value), as its
@@ -380,7 +382,8 @@ Versioning: breaking changes only in a new major version.
 - `init` / `shutdown`, `Context`, `InitOptions`, `NodeOptions`, `Node`,
   `Logger`, `Duration`, `Time`, `Clock`.
 
-[Unreleased]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.4...HEAD
+[1.3.4]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/InzLukaszFuszara/RbROS2_AI/compare/v1.3.0...v1.3.1
